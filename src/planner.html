@@ -857,7 +857,6 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
     <section class="panel activep">
       <div class="ph"><h2>What's active</h2></div>
       <div id="effects"></div>
-      <p class="foot">Multipliers multiply, as in FromSoft games. Damage per hit: attack × buffs → enemy negation → frostbite. Attack is what the game's menu shows: 60% of the stat formula, and every enemy has defense 100, which lets exactly that through. Weapon attack, spell scaling and plain hits match the game on a Training Post without relics; buffs come from the data and aren't all checked in game. A weapon attack is the whole chain you pick in the Damage panel (R1, R2 or charged R2), hit by hit, at the motion value and physical type the game gives that moveset; a spell is its first hit. Weapons, spells and enemies come from the game's 1.03.5 data. Other numbers: <a href="https://docs.google.com/spreadsheets/d/1meXOw4jR1hh7YXVMeijWwSDIXnCw6Tk4hTZPq2qvyK4/htmlview" target="_blank" rel="noopener">Nightreign Useful Info</a> v1.03.2 and the Hexinton cheat table.</p>
     </section>
     <section class="panel" hidden>
       <div class="ph"><h2>Nightlords</h2><span class="hint">the attack picked under Damage · damage and hits to kill</span></div>
@@ -2079,7 +2078,7 @@ function renderRuns(){
   const el=$('#pg-history'); if(!el) return; _pm=null;
   if(!runs.length){ el.innerHTML=histEmpty('History'); return; }
   const list=histRuns(), shown=list.slice(0,hist.limit);
-  el.innerHTML=`<section class="panel">${histHead('History',list)}${ratingChart()}${list.length?`<p class="hhint">Newest first. Open a run, then a player for their weapons, talismans and relics.</p><div class="runs">${shown.map(histRunHtml).join('')}</div>
+  el.innerHTML=`<section class="panel">${histHead('History',list)}${ratingChart()}${list.length?`<div class="runs">${shown.map(histRunHtml).join('')}</div>
     ${list.length>shown.length?`<div class="hpager"><button class="btn" data-act="hmore">Show ${Math.min(20,list.length-shown.length)} more runs</button></div>`:''}`:''}</section>`;
   if(curPage()==='history') drawRatingChart();
 }
@@ -2118,7 +2117,7 @@ function renderStats(){
   const presetPanel=`<section class="panel"><div class="ph"><h2>Your presets</h2></div>${pall.length?`<table class="htab"><thead><tr><th>Preset</th><th>Runs</th><th>Won</th><th>Win rate</th></tr></thead><tbody>
       ${ptop.map(e=>`<tr><td>${hfLink('pre',e.p.id,esc(e.p.name)+(e.p.gone?' <span class="old">(old)</span>':''))}<span class="s2">${esc(nfName(SV_CHARS.indexOf(e.p.char)+1))}${e.p.slot&&presetCache().slots>1?' · '+esc(e.p.slot):''}${e.p.game?'':' · saved here'}${e.p.gone?' · no longer saved':e.old?` · ${e.old===e.n?'all':e.old} on an older version`:''}${e.close?` · ${e.close===e.n?'one relic different on each run':e.close+' with one relic different'}`:''}</span></td><td>${e.n}</td><td>${e.w}</td><td>${wrCell(e)}</td></tr>`).join('')}
       ${none.n?`<tr class="faintrow"><td>${hfLink('pre','none','No preset')}<span class="s2">Relics that match none of your presets</span></td><td>${none.n}</td><td>${none.w}</td><td>${wrCell(none)}</td></tr>`:''}</tbody></table>
-      <div class="hmore"><span>Runs where your relics were exactly a preset's; ones you've changed since show as older versions (the planner remembers from the first time it sees a run).${setGet().preClose?' Also counted: runs with all but one of a preset\'s relics (≈ in History).':' Settings → History can count one relic different too.'}</span>${more('p',pall.length,ptop.length)}</div>`
+      <div class="hmore"><span></span>${more('p',pall.length,ptop.length)}</div>`
       :`<p class="msg">${presetCache().C.length?'None of these runs match your presets.':'Load your save to match runs to your presets.'}</p>`}</section>`;
   h+=`<div class="hgrid">`+presetPanel+`
     <section class="panel"><div class="ph"><h2>Nightlords</h2></div><table class="htab hnl"><thead><tr><th>Nightlord</th><th>Runs</th><th>Won</th><th>Win rate</th></tr></thead><tbody>
