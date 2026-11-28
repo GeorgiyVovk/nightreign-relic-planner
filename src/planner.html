@@ -1634,7 +1634,7 @@ const slotKey = () => build.temp?'temp':build.char+'|'+curVessel();
 // preset or a Nightfarer, or press Back to my build: their Nightfarer, six relics, talismans and weapon passives. It has no vessel.
 const W6=['W','W','W','W','W','W'];
 const curCode=()=>build.temp?W6:vesselCode(build.char,curVessel());
-function exitTemp(){ if(!build.temp) return false; build.char=build.temp.prev||build.char; delete build.temp; _runRel=null; ui.pick=null; saveBuildSoon(); return true; }
+function exitTemp(){ if(!build.temp) return false; build.char=build.temp.prev||build.char; build.temp=null; _runRel=null; ui.pick=null; saveBuildSoon(); return true; }
 const gearSrc=()=>build.temp||build.combat;
 const talArr=()=>{ const g=gearSrc(); if(!Array.isArray(g.tal)) g.tal=['','']; return g.tal; };
 function curSlots(){ if(build.temp){ if(!Array.isArray(build.temp.slots)) build.temp.slots=runSlots(build.temp); return build.temp.slots; } const k=slotKey(); if(!Array.isArray(build.slots[k])) build.slots[k]=[null,null,null,null,null,null]; return build.slots[k]; }
@@ -3638,8 +3638,9 @@ async function saveBuild(){
   if(!store.buildReady){ clearTimeout(store.timer); store.timer=setTimeout(saveBuild,1000); return; }
   if(store.saving){ store.again=true; return; }
   store.saving=true;
-  try{ await store.db.doc('builds/main').update(body); }
-  catch(e){ try{ await store.db.doc('builds/main').set(body); }catch(e2){} }
+  // the whole document each time: a merge would keep fields taken out since (a teammate's build after Back to my build)
+  try{ await store.db.doc('builds/main').set(body); }
+  catch(e){ try{ await store.db.doc('builds/main').update(body); }catch(e2){} }
   store.saving=false;
   if(store.again){ store.again=false; saveBuild(); } else store.dirty=false;
 }
