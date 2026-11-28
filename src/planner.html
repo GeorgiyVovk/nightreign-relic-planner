@@ -366,6 +366,9 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .armh b{font-weight:600}
 .armw{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arm .field label{font-size:11px}
+.arm{gap:5px}
+.arm .field select{height:var(--h-sm);background-position:right 13px center,right 8px center;padding:0 26px 0 8px!important}
+.arm .field select.ph0{color:var(--muted)}
 .arm.fold{align-self:start;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
 .arm.fold .field{display:none}
 .arm.fold .armh{min-height:0}
@@ -795,15 +798,15 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
   </div>
 
   <div class="col">
-    <section class="panel grow statsp">
+    <section class="panel statsp">
       <div class="ph"><h2>Stats</h2><div class="phr"><label class="tgl" title="Count deep relics in the stats, as in Deep of Night"><input type="checkbox" id="don" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Deep of Night</span></label><div class="lvlbox"><label for="f-level">Level</label><select id="f-level"></select></div></div></div>
       <div id="stats"></div>
     </section>
+    <section class="panel">
+      <div class="ph"><h2>Bonuses</h2><span class="hint">relics, talismans and run passives, with Deep of Night as set above</span></div>
+      <div id="bonuses"></div>
+    </section>
   </div>
-  <section class="panel full">
-    <div class="ph"><h2>Relic bonuses</h2><span class="hint">what the relics, talismans and weapon passives add, with Deep of Night as set above</span></div>
-    <div id="bonuses"></div>
-  </section>
 </main>
 
 <main class="wrap pagewrap" id="pg-library" hidden>
@@ -2618,14 +2621,15 @@ function wpOptions(){ if(_wpOpts) return _wpOpts;
   const split=ids=>{ const s=[...ids].sort((a,b)=>WPASS[a][0].localeCompare(WPASS[b][0])||Math.abs(WPASS[a][3])-Math.abs(WPASS[b][3])), d=s.filter(wpEff), o=s.filter(id=>!wpEff(id));
     return (d.length?`<optgroup label="Counted in damage">${d.map(opt).join('')}</optgroup>`:'')+(o.length?`<optgroup label="Other">${o.map(opt).join('')}</optgroup>`:''); };
   const gr=Object.entries(WGRIEF).map(([id,g])=>`<option value="${id}" title="${esc(Object.entries(g[2]).map(([k,v])=>`+${v} ${ABBR[k]||k}`).join(', '))}">${esc(g[0])} +${g[1]}</option>`).join('');
-  return _wpOpts={g:none+gr,p:none+split(WPSLOT.p),d:none+split(WPSLOT.d),c:none+split(WPSLOT.c)}; }
+  const lab=k=>`<option value="0">${WP_KIND.find(x=>x[0]===k)[1]}</option>`;
+  return _wpOpts={g:lab('g')+gr,p:lab('p')+split(WPSLOT.p),d:lab('d')+split(WPSLOT.d),c:lab('c')+split(WPSLOT.c)}; }
 const armOpen=new Set();
 // Talismans & weapons on the Build page: the switch turns every weapon passive off at once (deep ones also follow Deep of Night)
 const DORM_GRP=[['off','Attack'],['def','Defense'],['stat','HP, FP, stamina & resistances'],['regen','Skills & FP']];
 function renderDorm(){ const host=$('#d-dorm'); if(!host) return; const g=gearSrc(); if(!Array.isArray(g.dorm)) g.dorm=[];
   const opts=v=>`<option value="">Pick a dormant power…</option>`+DORM_GRP.map(([k,n])=>`<optgroup label="${n}">${DORM.filter(d=>d.g===k).map(d=>`<option value="${d.id}" ${d.id===v?'selected':''}>${esc(d.n)}${d.note.includes('not counted')?' (not counted)':''}</option>`).join('')}</optgroup>`).join('');
   host.innerHTML=`<div class="dorms">${g.dorm.map((v,i)=>`<div class="dorm"><select id="dorm-${i}" data-dorm="${i}" aria-label="Dormant power ${i+1}">${opts(v)}</select><button class="btn sm ghost" data-act="dormdel" data-i="${i}" aria-label="Remove dormant power ${i+1}">×</button></div>`).join('')}</div>
-    <button class="btn sm" data-act="dormadd">+ Add dormant power</button>${g.dorm.length?'':'<p class="msg dormhint">Boons from bosses: field bosses sometimes, evergaols two, the end-of-Night bosses three. Add as many as you have.</p>'}`; }
+    <button class="btn sm" data-act="dormadd">+ Add dormant power</button>`; }
 // what you've done in the run so far: the relic and dormant-power stacks read these (they change nothing without one,
 // except Marais and Vengeance, which are the stacks of those two weapons' own passives)
 const CTRS=[['evergaol','Evergaol bosses',30],['invader','Night Invaders',30],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
@@ -2688,10 +2692,10 @@ function renderArms(c=gearSrc()){
   const host=$('#d-arms'); if(!host) return; const A=armsState(), O=wpOptions();
   if(!host.children.length){
     const card=i=>`<div class="arm${i%3===0?' held':''}" id="arm-${i}"><div class="armh"><b>${WP_SLOTN[i]}</b><span class="armw" id="arm-w${i}"></span></div><button class="btn sm ghost armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}">+ Grief, passives</button>${WP_KIND.map(([k,lab,tip],j)=>
-      `<div class="field${j>=2?' armdeep':''}"><label for="arm-${i}-${j}" title="${esc(tip)}">${lab}</label><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}">${O[k]}</select></div>`).join('')}</div>`;
+      `<div class="field${j>=2?' armdeep':''}"><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}" aria-label="${WP_SLOTN[i]}: ${lab}" title="${esc(tip)}">${O[k]}</select></div>`).join('')}</div>`;
     host.innerHTML=`<h3 class="sub">Armaments</h3><div class="arms">${[0,1,2,3,4,5].map(card).join('')}</div>`;
   }
-  A.forEach((card,i)=>card.forEach((id,j)=>{ const s=$(`#arm-${i}-${j}`); if(!s) return; if(s.value!==String(id)) s.value=String(id); s.title=!id?'':j===0?`${WGRIEF[id][0]} +${WGRIEF[id][1]}`:wpLabel(id); }));
+  A.forEach((card,i)=>card.forEach((id,j)=>{ const s=$(`#arm-${i}-${j}`); if(!s) return; if(s.value!==String(id)) s.value=String(id); s.title=WP_KIND[j][1]+(!id?'':': '+(j===0?`${WGRIEF[id][0]} +${WGRIEF[id][1]}`:wpLabel(id))); s.classList.toggle('ph0',!id); }));
   host.querySelectorAll('.armdeep').forEach(f=>{ f.hidden=!build.don; });
   // a hand with nothing picked folds to one line; picking something (or + Grief, passives) opens it
   A.forEach((card,i)=>{ const el=$('#arm-'+i); if(el) el.classList.toggle('fold',!card.some(Boolean)&&!armOpen.has(i)); });
@@ -2727,9 +2731,12 @@ function curseBlock(list){
 // Relic bonuses (Build page): every attack and defense effect of the slotted relics with its value, the always-on attack
 // bonuses multiplied up per kind on top. Effects that need a condition say which.
 function bonusList(){
-  const ch=charObj(), code=vesselCode(ch.k,curVessel()), map=new Map();
+  const ch=charObj(), code=curCode(), map=new Map(), add=id=>{ const e=EBY[id]; if(!e) return; const m=map.get(id)||{eff:e,count:0}; m.count++; map.set(id,m); };
   curSlots().forEach((rid,i)=>{ if(!rid) return; const r=relicById(rid); if(!r||(i>=3&&!build.don)||!slotOk(code,i,r)) return;
-    [...(r.effects||[]),...(r.curses||[])].forEach(id=>{ const e=EBY[id]; if(!e) return; const m=map.get(id)||{eff:e,count:0}; m.count++; map.set(id,m); }); });
+    [...(r.effects||[]),...(r.curses||[])].forEach(add); });
+  // and what the Talismans & weapons card adds: talismans, weapon passives, dormant powers, Marais and Vengeance stacks
+  talArr().forEach(t=>{ if(t) add(t); }); armsEffects().forEach(add);
+  if(build.combat.wpOn!==false){ (gearSrc().dorm||[]).forEach(id=>{ if(id) add(id); }); const S=build.combat.stacks||{}; if(+S.marais>0) add('pw_marais'); if(+S.vengeance>0) add('pw_vengeance'); }
   return [...map.values()].filter(a=>!(a.eff.ch&&a.eff.ch!==ch.k)&&effWorks(a.eff,ch.k)).map(a=>Object.assign(a,{apply:a.eff.st?a.count:1}));
 }
 function renderBonuses(){
@@ -2767,8 +2774,8 @@ function renderBonuses(){
   const tot={}; list.forEach(a=>{ const e=a.eff; if(e.cond) return; (e.dmg||[]).forEach(d=>{ if(d.byCount||d.t==='wt') return; const k=DLABEL[d.t]||d.t; tot[k]=(tot[k]||1)*Math.pow(d.m,a.apply); }); });
   const chips=Object.entries(tot).filter(([,m])=>Math.abs(m-1)>.0005).map(([k,m])=>`<span class="bchip${m<1?' neg':''}"><b>${m>1?'+':'−'}${Math.round(Math.abs(m-1)*1000)/10}%</b> ${esc(k)}</span>`).join('');
   const atk=groups(list.filter(a=>isAtk(a.eff))), def=groups(list.filter(a=>isDef(a.eff)));
-  const col=(t,arr,top)=>`<div class="bcol"><h3 class="sh3">${t}</h3>${top||''}${arr.length?`<ul class="blist">${arr.map(item).join('')}</ul>`:`<p class="msg">None from these relics.</p>`}</div>`;
-  el.innerHTML=list.length?`<div class="bgrid">${col('Attack',atk,chips?`<div class="bchips"><span class="msg">Always on:</span>${chips}</div>`:'')}${col('Defense',def)}</div>`:'<p class="msg">Put relics in the slots to see what they add.</p>';
+  const col=(t,arr,top)=>`<div class="bcol"><h3 class="sh3">${t}</h3>${top||''}${arr.length?`<ul class="blist">${arr.map(item).join('')}</ul>`:`<p class="msg">None.</p>`}</div>`;
+  el.innerHTML=list.length?`<div class="bgrid">${col('Attack',atk,chips?`<div class="bchips"><span class="msg">Always on:</span>${chips}</div>`:'')}${col('Defense',def)}</div>`:'<p class="msg">Put relics in the slots, or pick talismans, weapon passives or dormant powers, to see what they add.</p>';
 }
 function renderResults(){
   const {list,warn}=collect(); const s=calcStats(list); const c=build.combat; const boss=bossById(c.boss);
