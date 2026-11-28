@@ -790,7 +790,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
       <div id="slots"></div>
     </section>
     <section class="panel" id="gearp">
-      <div class="ph"><h2>Talismans &amp; weapons</h2><div class="phr"><button class="btn sm rst" id="gearclr" data-act="gearclear" hidden><svg class="rsti" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8A5.5 5.5 0 1 0 4.2 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.3 4.2 4.1 7 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button><label class="tgl" title="Count what you pick up in the run: the passives on your weapons and your dormant powers. Deep passives and curses also need Deep of Night."><input type="checkbox" id="wpon" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Run passives</span></label></div></div>
+      <div class="ph"><h2>Run loot</h2><div class="phr"><button class="btn sm rst" id="gearclr" data-act="gearclear" hidden><svg class="rsti" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8A5.5 5.5 0 1 0 4.2 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.3 4.2 4.1 7 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button><label class="tgl" title="Count what you pick up in the run: the passives on your weapons and your dormant powers. Deep passives and curses also need Deep of Night."><input type="checkbox" id="wpon" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Run passives</span></label></div></div>
       <div class="form tals" id="d-tals"></div>
       <div id="d-arms"></div>
       <h3 class="sub">Dormant powers</h3>
@@ -2627,7 +2627,7 @@ function wpOptions(){ if(_wpOpts) return _wpOpts;
   const lab=k=>`<option value="0">${WP_KIND.find(x=>x[0]===k)[1]}</option>`;
   return _wpOpts={g:lab('g')+gr,p:lab('p')+split(WPSLOT.p),d:lab('d')+split(WPSLOT.d),c:lab('c')+split(WPSLOT.c)}; }
 const armOpen=new Set();
-// Talismans & weapons on the Build page: the switch turns every weapon passive off at once (deep ones also follow Deep of Night)
+// Run loot on the Build page (talismans, weapons, dormant powers, counters): the switch turns every weapon passive off at once (deep ones also follow Deep of Night)
 const DORM_GRP=[['off','Attack'],['def','Defense'],['stat','HP, FP, stamina & resistances'],['regen','Skills & FP']];
 function renderDorm(){ const host=$('#d-dorm'); if(!host) return; const g=gearSrc(); if(!Array.isArray(g.dorm)) g.dorm=[];
   const opts=v=>`<option value="">Pick a dormant power…</option>`+DORM_GRP.map(([k,n])=>`<optgroup label="${n}">${DORM.filter(d=>d.g===k).map(d=>`<option value="${d.id}" ${d.id===v?'selected':''}>${esc(d.n)}${d.note.includes('not counted')?' (not counted)':''}</option>`).join('')}</optgroup>`).join('');
@@ -2737,7 +2737,7 @@ function bonusList(){
   const ch=charObj(), code=curCode(), map=new Map(), add=id=>{ const e=EBY[id]; if(!e) return; const m=map.get(id)||{eff:e,count:0}; m.count++; map.set(id,m); };
   curSlots().forEach((rid,i)=>{ if(!rid) return; const r=relicById(rid); if(!r||(i>=3&&!build.don)||!slotOk(code,i,r)) return;
     [...(r.effects||[]),...(r.curses||[])].forEach(add); });
-  // and what the Talismans & weapons card adds: talismans, weapon passives, dormant powers, Marais and Vengeance stacks
+  // and what the Run loot card adds: talismans, weapon passives, dormant powers, Marais and Vengeance stacks
   talArr().forEach(t=>{ if(t) add(t); }); armsEffects().forEach(add);
   if(build.combat.wpOn!==false){ (gearSrc().dorm||[]).forEach(id=>{ if(id) add(id); }); const S=build.combat.stacks||{}; if(+S.marais>0) add('pw_marais'); if(+S.vengeance>0) add('pw_vengeance'); }
   return [...map.values()].filter(a=>!(a.eff.ch&&a.eff.ch!==ch.k)&&effWorks(a.eff,ch.k)).map(a=>Object.assign(a,{apply:a.eff.st?a.count:1}));
