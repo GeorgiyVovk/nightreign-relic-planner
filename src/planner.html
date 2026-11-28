@@ -566,6 +566,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
 @media (max-width:760px){.bgrid{grid-template-columns:minmax(0,1fr)}}
 .bcol{min-width:0}
+/* on the Build page the list sits in the right column under the stats: Attack, then Defense, one column, so names don't wrap word by word */
+.effp .bgrid{grid-template-columns:minmax(0,1fr);gap:18px}
+.effp .blist .bv{max-width:16em}
 .bchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px}
 .bchip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--good-soft);color:var(--fg)}
 .bchip b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--good)}
@@ -802,8 +805,8 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
       <div class="ph"><h2>Stats</h2><div class="phr"><label class="tgl" title="Count deep relics in the stats, as in Deep of Night"><input type="checkbox" id="don" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Deep of Night</span></label><div class="lvlbox"><label for="f-level">Level</label><select id="f-level"></select></div></div></div>
       <div id="stats"></div>
     </section>
-    <section class="panel">
-      <div class="ph"><h2>Bonuses</h2><span class="hint">relics, talismans and run passives, with Deep of Night as set above</span></div>
+    <section class="panel grow effp">
+      <div class="ph"><h2>Active effects</h2></div>
       <div id="bonuses"></div>
     </section>
   </div>
