@@ -616,6 +616,14 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .hfsel select{width:100%;min-width:0;font-size:13px;padding-left:10px;text-overflow:ellipsis}
 .hfsel.on select{border-color:var(--accent);background-color:var(--accent-soft)}
 .hfclr{align-self:flex-end}
+/* Build page: the build (preset, Nightfarer, vessel, slots) beside the stats, then run loot beside active effects; each pair ends level */
+.buildtop{display:flex;flex-direction:column;gap:12px}
+.buildtop .presetrow,.buildtop .pickrow{margin:0}
+.slotwrap{position:relative;margin-top:4px}
+.slotwrap .slotclr{position:absolute;right:0;top:-6px;z-index:1}
+.buildtop .slotwrap{flex:1;display:flex;flex-direction:column}
+.buildtop #slots{flex:1;display:flex;flex-direction:column}
+.buildtop #slots .slotrow{flex:1}
 .tempbar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:var(--r-md);background:var(--accent-soft)}
 .tempbar > span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tempbar .msg{font-size:12px}
@@ -769,9 +777,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 <nav class="wrap pages" aria-label="Pages"><div class="tabs" id="pages" role="tablist"><button role="tab" data-page="relics" aria-pressed="true">Build</button><button role="tab" data-page="library" aria-pressed="false">Relics</button><button role="tab" data-page="damage" aria-pressed="false">Damage<span class="tlong"> calculator</span></button><button role="tab" data-page="history" aria-pressed="false">History</button><button role="tab" data-page="stats" aria-pressed="false">Stats</button></div></nav>
 
 <main class="wrap layout" id="pg-relics">
-  <div class="col">
-    <section class="panel">
-      <div class="ph"><h2>Preset &amp; Nightfarer</h2></div>
+    <section class="panel buildtop">
       <div class="tempbar" id="tempbar" hidden></div>
       <div class="presetrow">
         <select id="f-preset" aria-label="Preset"></select>
@@ -784,10 +790,11 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
           <div class="vlist" id="vlist" role="listbox" aria-label="Vessel" hidden></div>
         </div>
       </div>
+      <div class="slotwrap"><button class="btn sm rst slotclr" id="slotclr" data-act="slotclear" hidden><svg class="rsti" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8A5.5 5.5 0 1 0 4.2 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.3 4.2 4.1 7 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button><div id="slots"></div></div>
     </section>
-    <section class="panel grow">
-      <div class="ph"><h2>Slots</h2><button class="btn sm rst" id="slotclr" data-act="slotclear" hidden><svg class="rsti" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8A5.5 5.5 0 1 0 4.2 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.3 4.2 4.1 7 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button></div>
-      <div id="slots"></div>
+    <section class="panel statsp">
+      <div class="ph"><h2>Stats</h2><div class="phr"><label class="tgl" title="Count deep relics in the stats, as in Deep of Night"><input type="checkbox" id="don" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Deep of Night</span></label><div class="lvlbox"><label for="f-level">Level</label><select id="f-level"></select></div></div></div>
+      <div id="stats"></div>
     </section>
     <section class="panel" id="gearp">
       <div class="ph"><h2>Run loot</h2><div class="phr"><button class="btn sm rst" id="gearclr" data-act="gearclear" hidden><svg class="rsti" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8A5.5 5.5 0 1 0 4.2 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.4 1.3 4.2 4.1 7 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button><label class="tgl" title="Count what you pick up in the run: the passives on your weapons and your dormant powers. Deep passives and curses also need Deep of Night."><input type="checkbox" id="wpon" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Run passives</span></label></div></div>
@@ -798,18 +805,10 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
       <h3 class="sub">Run counters</h3>
       <div class="ctrs" id="d-ctrs"></div>
     </section>
-  </div>
-
-  <div class="col">
-    <section class="panel statsp">
-      <div class="ph"><h2>Stats</h2><div class="phr"><label class="tgl" title="Count deep relics in the stats, as in Deep of Night"><input type="checkbox" id="don" role="switch"><span class="knob" aria-hidden="true"></span><span class="tt">Deep of Night</span></label><div class="lvlbox"><label for="f-level">Level</label><select id="f-level"></select></div></div></div>
-      <div id="stats"></div>
-    </section>
-    <section class="panel grow effp">
+    <section class="panel effp">
       <div class="ph"><h2>Active effects</h2></div>
       <div id="bonuses"></div>
     </section>
-  </div>
 </main>
 
 <main class="wrap pagewrap" id="pg-library" hidden>
