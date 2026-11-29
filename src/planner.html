@@ -218,7 +218,10 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .gem.deep{background:#121218;background:color-mix(in srgb,var(--c) 18%,#0C0C11);box-shadow:inset 0 0 0 3px var(--c)}
 .cfilter{display:flex;align-items:center;gap:4px}
 #libcount{font-variant-numeric:tabular-nums}
-@media (max-width:560px){ .libphr,#libcolors{flex-basis:100%} }
+.libttl{display:flex;align-items:baseline;gap:10px;min-width:0}
+.libsearch{display:flex;flex-direction:column;gap:5px}
+.libsearch label{font-size:12px;font-weight:500;color:var(--fg)} .libsearch label span{color:var(--muted);font-weight:400}
+@media (max-width:560px){ #libcolors{flex-basis:100%;order:-1} }   /* on a phone the colours stay right under the filters */
 .cfilter .sep{width:1px;height:18px;background:var(--line2);margin:0 4px}
 .cf{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--surface2)}
 .cf[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background-color:var(--accent-soft)}
@@ -863,21 +866,23 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 
 <main class="wrap pagewrap" id="pg-library" hidden>
   <section class="panel">
-    <div class="ph"><h2>My relics</h2><div class="phr libphr"><span class="hint" id="libcount"></span><div class="cfilter" id="libcolors" role="group" aria-label="Filter by color"></div></div></div>
-    <div class="libbar">
-      <div class="btns">
-        <button class="btn" data-act="new">+ New relic</button>
-        <button class="btn" data-act="io">Import / Export</button>
-      </div>
+    <div class="ph"><div class="libttl"><h2>My relics</h2><span class="hint" id="libcount"></span></div>
       <div class="seg" id="libfilter">
         <button data-lf="all" aria-pressed="true">All</button>
         <button data-lf="n" aria-pressed="false">Standard</button>
         <button data-lf="d" aria-pressed="false">Deep</button>
         <button data-lf="g" aria-pressed="false" title="Relics with fixed effects: Nightlord drops, remembrance rewards and other set rewards">Guaranteed</button>
         <button data-lf="f" aria-pressed="false" id="lf-flag" hidden>Flagged</button>
+      </div></div>
+    <div class="libbar">
+      <div class="btns">
+        <button class="btn" data-act="new">+ New relic</button>
+        <button class="btn" data-act="io">Import / Export</button>
       </div>
+      <div class="cfilter" id="libcolors" role="group" aria-label="Filter by color"></div>
     </div>
-    <input class="search" id="libq" type="search" placeholder="Search effects: aff atk 2, vigor   (comma = another effect)" autocomplete="off">
+    <div class="libsearch"><label for="libq">Search effects <span>· a comma adds another effect</span></label>
+    <input class="search" id="libq" type="search" placeholder="aff atk 2, vigor" autocomplete="off"></div>
     <input type="file" id="savefile" accept=".sl2,.co2" hidden>
     <div id="library"></div>
   </section>
@@ -2587,14 +2592,14 @@ function renderLibrary(){
   const code=curCode();
   const all=relics.concat(saveRelics.length?saveRelics:GUAR_RELICS);
   const lc=ui.lc||(ui.lc=[]), cbox=$('#libcolors');
-  if(cbox){ cbox.classList.toggle('some',lc.length>0); const chip=(c,n,d)=>`<button class="cf" data-lc="${d?'d':''}${c}" aria-pressed="${lc.includes((d?'d':'')+c)}" title="${esc(n)}${d?' · deep':''}"><i class="gem c-${c}${d?' deep':''}"></i></button>`;
+  if(cbox){ cbox.classList.toggle('some',lc.length>0); const chip=(c,n,d)=>`<button class="cf" data-lc="${d?'d':''}${c}" aria-pressed="${lc.includes((d?'d':'')+c)}" title="Only ${d?'deep ':''}${esc(n.split(' · ')[1]||n)} relics (${esc(n.split(' · ')[0])}); click again to show all"><i class="gem c-${c}${d?' deep':''}"></i></button>`;
     cbox.innerHTML=COLORS.map(([c,n])=>chip(c,n,false)).join('')+'<span class="sep" aria-hidden="true"></span>'+COLORS.map(([c,n])=>chip(c,n,true)).join(''); }
-  $('#libcount').textContent = all.length ? String(all.length) : '';
+  $('#libcount').textContent = all.length ? `${all.length} relics` : '';
   if(!ui.loaded){ $('#library').innerHTML=`<div class="emptybox">Loading your relics…${ui.loadNote?'<br>'+esc(ui.loadNote):''}</div>`; return; }
   if(!all.length){ $('#library').innerHTML=`<div class="emptybox">Your relics show up here. Pull them from your game with "Load save" at the top, or make one with "+ New relic".</div>`; return; }
   let {rs,unowned}=relicList(all,ui.lf,ui.q,null); const words=parseQuery(ui.q);
   if(lc.length) rs=rs.filter(r=>lc.includes((r.deep?'d':'')+r.color));
-  if(rs.length!==all.length) $('#libcount').textContent=`${rs.length} of ${all.length}`;
+  if(rs.length!==all.length) $('#libcount').textContent=`${rs.length} of ${all.length} relics`;
   if(!rs.length){ $('#library').innerHTML=`<div class="emptybox">${ui.lf==='f'&&!words.length?'No flagged relics.':'Nothing matches.'}</div>`; return; }
   const shown=rs.slice(0,ui.limit);
   $('#library').innerHTML=`<div class="relics">${shown.map(r=>relicCard(r,false,unowned&&unowned.has(r.id))).join('')}</div>`+(rs.length>shown.length?`<div class="libmore"><button class="btn" data-act="more">Show more · ${rs.length-shown.length} left</button></div>`:'');
