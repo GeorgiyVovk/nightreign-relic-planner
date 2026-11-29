@@ -1,6 +1,6 @@
 [package]
 name = "nightreign-relic-planner"
-version = "0.73.5"
+version = "0.74.0"
 description = "Plan Elden Ring Nightreign relic loadouts from your own save"
 authors = ["GeorgiyVovk"]
 license = "MIT"
@@ -18,6 +18,10 @@ serde_json = "1"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
+
+# to hear when WebView2's own processes die (an overlay tool hooked into them, say) and come back on its own
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
 
 [profile.release]
 codegen-units = 1

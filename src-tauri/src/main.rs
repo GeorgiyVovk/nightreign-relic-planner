@@ -7,6 +7,8 @@
 // (read from the save by the planner page) and a timer started by a global hotkey. It never touches the game itself.
 // A tray icon opens the planner, shows or hides the overlay and quits; Settings > App can make the close and minimize
 // buttons hide the planner there instead, so the overlay keeps working with the window out of the way.
+// If WebView2 itself dies under it (tools that hook into other programs' drawing, like RivaTuner's on-screen display,
+// can crash it on Alt+Tab), the app starts again on its own: shown if you were in it, otherwise quietly in the tray.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
@@ -60,6 +62,8 @@ struct AppState {
     /// Settings > App: the close button, or minimizing, hides the planner in the tray instead
     close_to_tray: AtomicBool,
     min_to_tray: AtomicBool,
+    /// whether the planner window has the focus, so a restart after a crash knows whether to come to the front
+    main_focused: AtomicBool,
 }
 
 /// %APPDATA%\Nightreign
@@ -242,6 +246,7 @@ async fn overlay_show(app: AppHandle, x: Option<f64>, y: Option<f64>) -> Result<
         _ => b.position(40.0, 40.0),
     };
     let w = b.build().map_err(|e| e.to_string())?;
+    watch_crashes(&w);
     w.set_ignore_cursor_events(true).map_err(|e| e.to_string())
 }
 
@@ -399,6 +404,83 @@ fn app_tray(app: AppHandle, close: bool, min: bool) {
     st.min_to_tray.store(min, Ordering::SeqCst);
 }
 
+/// A marker in the app's folder: the last run ended in a WebView2 crash while you were elsewhere (in the game), so the
+/// restart stays in the tray instead of jumping over the game. It holds when that happened; one older than a minute is stale.
+fn quiet_restart_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join("restart-quietly"))
+}
+
+/// Listens for WebView2's processes dying under a window. The page's own process (renderer): reload it. The browser
+/// process that runs every window: nothing in this run can draw any more (the window goes blank, the overlay stops),
+/// so the app starts again; quietly in the tray when you weren't in the planner, so it doesn't jump over the game.
+/// Three crashes within a few minutes: it stays down rather than restart in a loop.
+#[cfg(windows)]
+fn watch_crashes(w: &tauri::WebviewWindow) {
+    use webview2_com::{
+        Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+            COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+        },
+        ProcessFailedEventHandler,
+    };
+    let app = w.app_handle().clone();
+    let _ = w.with_webview(move |pw| {
+        let Ok(core) = (unsafe { pw.controller().CoreWebView2() }) else { return };
+        let mut token = 0i64;
+        let _ = unsafe { core.add_ProcessFailed(
+            &ProcessFailedEventHandler::create(Box::new(move |sender, args| {
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                if let Some(a) = args {
+                    let _ = unsafe { a.ProcessFailedKind(&mut kind) };
+                }
+                if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
+                    if let Some(s) = sender {
+                        let _ = unsafe { s.Reload() };
+                    }
+                } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                    restart_after_crash(&app);
+                }
+                Ok(())
+            })),
+            &mut token,
+        ) };
+    });
+}
+#[cfg(not(windows))]
+fn watch_crashes(_w: &tauri::WebviewWindow) {}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+static RESTARTING: AtomicBool = AtomicBool::new(false);
+#[cfg_attr(not(windows), allow(dead_code))]
+fn restart_after_crash(app: &AppHandle) {
+    // every window hears the browser process die: restart once
+    if RESTARTING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let now = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let Some(dir) = app.path().app_data_dir().ok() else { return };
+    let _ = fs::create_dir_all(&dir);
+    // the last crashes, so a crash on every start can't loop
+    let log = dir.join("crash-restarts");
+    let mut times: Vec<u64> = fs::read_to_string(&log)
+        .unwrap_or_default()
+        .split_whitespace()
+        .filter_map(|t| t.parse().ok())
+        .filter(|t| now.saturating_sub(*t) < 300)
+        .collect();
+    times.push(now);
+    let _ = fs::write(&log, times.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(" "));
+    if times.len() > 3 {
+        return;
+    }
+    if !app.state::<AppState>().main_focused.load(Ordering::SeqCst) {
+        if let Some(f) = quiet_restart_file(app) {
+            let _ = fs::write(f, now.to_string());
+        }
+    }
+    app.request_restart();
+}
+
 /// Brings the planner back from the tray (or the taskbar) to the front.
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -507,6 +589,7 @@ fn main() {
             }
             let st = window.app_handle().state::<AppState>();
             match event {
+                WindowEvent::Focused(f) => st.main_focused.store(*f, Ordering::SeqCst),
                 WindowEvent::CloseRequested { api, .. } if st.close_to_tray.load(Ordering::SeqCst) => {
                     api.prevent_close();
                     let _ = window.hide();
@@ -520,10 +603,23 @@ fn main() {
         })
         .manage(AppState::default())
         .setup(|app| {
+            make_tray(app)?;
+            // the window starts hidden, so it can stay in the tray after a crash while you were in the game
             if let Some(win) = app.get_webview_window("main") {
                 fit_to_screen(&win);
+                watch_crashes(&win);
+                let quiet = quiet_restart_file(app.handle()).and_then(|f| {
+                    let t = fs::read_to_string(&f).ok();
+                    let _ = fs::remove_file(&f);
+                    t
+                });
+                let now = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+                let fresh = quiet.and_then(|t| t.trim().parse::<u64>().ok()).map(|t| now.saturating_sub(t) < 60).unwrap_or(false);
+                if !fresh {
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
             }
-            make_tray(app)?;
             if let Some(file) = picked_file(app.handle()) {
                 if let Ok(text) = fs::read_to_string(file) {
                     if let Ok(list) = serde_json::from_str::<Vec<String>>(&text) {
