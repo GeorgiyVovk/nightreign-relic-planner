@@ -6,9 +6,11 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 // the overlay card's look and logic, shared by the overlay window and the preview in Settings (inlined into the page)
-// with the game's damage type and status icons (tools/game-icons) inlined into it as data URIs
+// with the game's damage type, status and Nightlord icons (tools/game-icons) inlined into it as data URIs
 const GAME_ICONS = ['Physical', 'Strike', 'Slash', 'Pierce', 'Magic', 'Fire', 'Lightning', 'Holy',
-  'Poison', 'Rot', 'Bleed', 'Frost', 'Sleep', 'Madness', 'Blight'];
+  'Poison', 'Rot', 'Bleed', 'Frost', 'Sleep', 'Madness', 'Blight',
+  // the Nightlords' expedition medallions, by Nightlord number (NL0 Gladius … NL9 Straghess)
+  ...Array.from({ length: 10 }, (_, i) => 'NL' + i)];
 const gameImg = Object.fromEntries(GAME_ICONS.map(n => [n, 'data:image/webp;base64,' +
   fs.readFileSync(path.join(root, 'tools', 'game-icons', n.toLowerCase() + '.webp')).toString('base64')]));
 const overlayCard = fs.readFileSync(path.join(root, 'tools', 'overlay-card.js'), 'utf8')

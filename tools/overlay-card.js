@@ -18,7 +18,11 @@
 .oc-nl{gap:7px}
 .oc-name{font-family:"EB Garamond",Georgia,serif;font-size:23px;font-weight:600;line-height:1.05}
 .oc-name .oc-ev{color:var(--oc-ev)}
-.oc-id{display:flex;flex-direction:column;gap:1px}
+.oc-id{display:flex;flex-direction:column;gap:1px;min-width:0}
+/* the Nightlord's medallion beside its name */
+.oc-hd{display:flex;align-items:center;gap:10px}
+.oc-nli{flex:none;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.oc-wait .oc-nli{visibility:hidden}
 .oc-sub{font-size:12px;color:var(--oc-muted)}
 /* what the Nightlord is weak to, one row under the name: damage types | statuses, as the game's icons */
 .oc-weak{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px}
@@ -181,11 +185,12 @@
     // the Nightlord's name, its expedition's (cfg.nlName 'exp') or both, the expedition small under the name ('both');
     // what it's weak to in a row under that
     const ev = run && run.ev ? '<span class="oc-ev">Everdark</span> ' : '';
-    if (cfg.nl !== false && run) html += `<div class="oc-sec oc-nl"><div class="oc-id"><div class="oc-name">${ev}${esc(cfg.nlName === 'exp' ? run.title : run.name)}</div>${cfg.nlName === 'both' ? `<div class="oc-sub">${esc(run.title)}</div>` : ''}</div>`
+    const medal = run && IMG['NL' + run.nl] ? `<img class="oc-nli" src="${IMG['NL' + run.nl]}" alt="">` : '';
+    if (cfg.nl !== false && run) html += `<div class="oc-sec oc-nl"><div class="oc-hd">${medal}<div class="oc-id"><div class="oc-name">${ev}${esc(cfg.nlName === 'exp' ? run.title : run.name)}</div>${cfg.nlName === 'both' ? `<div class="oc-sub">${esc(run.title)}</div>` : ''}</div></div>`
       + weakHtml(run.weak) + '</div>';
     // no run yet: the Nightlord's place stays, an empty frame at the size it will take (a name, the second name line if shown,
     // a row of icons with a status bar), so the card is its real size before the run too and nothing jumps when it starts
-    else if (cfg.nl !== false) html += `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
+    else if (cfg.nl !== false) html += `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-hd"><i class="oc-nli"></i><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div></div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
     if (cfg.day !== false) html += dayHtml(cfg, day);
     if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html; state = r.state; }
     if (!html && moving) html = '<div class="oc-sec"><span class="oc-hint">Drag me</span></div>';
@@ -201,5 +206,5 @@
   }
   // the day timer while you move the overlay: Day I, first circle closing, so the bar shows
   const daySample = () => ({ s: 330, n: 1 });
-  g.NROverlayCard = { css: CSS, render, sample, daySample, icon: n => ICON[n] || '' };
+  g.NROverlayCard = { css: CSS, render, sample, daySample, icon: n => ICON[n] || '', img: n => IMG[n] || '' };
 })(window);

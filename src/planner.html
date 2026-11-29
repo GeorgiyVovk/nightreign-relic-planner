@@ -699,6 +699,15 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run > summary:hover{background:var(--hov)}
 .run > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .run .nl{font-family:var(--f-display);font-size:18px;font-weight:600;line-height:1.2;min-width:0}
+.nlm{width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:10px;box-shadow:0 0 0 1px var(--line2);flex:none}
+.nlm.sm{width:28px;height:28px;margin:0}
+/* Stats: the medallion left of the Nightlord's two lines; its Everdark row lines up under the name */
+.nlcell{display:flex;align-items:center;gap:9px;min-width:0} .nlt{min-width:0} .htab td.nlind{padding-left:37px}
+/* in a History row the medallion stands left of both lines, name and details */
+.run > summary:has(.rmed){grid-template-columns:38px minmax(0,1fr) auto;column-gap:12px}
+.run .rmed{grid-column:1;grid-row:1 / span 2;width:38px;height:38px;margin:0}
+.run > summary:has(.rmed) .nl,.run > summary:has(.rmed) .meta{grid-column:2}
+.run > summary:has(.rmed) .rt{grid-column:3}
 .run .nl small{font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
 .run .nlunk{display:inline-block;vertical-align:2px;margin-left:8px;padding:1px 7px;border-radius:999px;font-family:var(--f-body);font-size:11px;font-weight:600;color:var(--rar2);background:color-mix(in srgb,var(--rar2) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rar2) 45%,transparent)}
 .run .res{font-size:12px;font-weight:600;color:var(--bad);white-space:nowrap}
@@ -713,6 +722,8 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 @media (max-width:560px){
   .hstats{gap:6px} .hstat{padding:8px 10px} .hstat .v{font-size:20px}
   .run > summary{grid-template-columns:minmax(0,1fr)}
+  .run > summary:has(.rmed){grid-template-columns:32px minmax(0,1fr)} .run .rmed{width:32px;height:32px}
+  .run > summary:has(.rmed) .rt{grid-column:2}
   .run .rt{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 }
 .run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)} .run .dur .sec{display:none} .run[open] .dur .sec{display:inline}
@@ -1905,6 +1916,8 @@ const hist = {mode:'all', team:0, limit:20, all:{}, days:0, f:{}, open:false};  
 const NLORD=[['Gladius','Tricephalos'],['Adel','Gaping Jaw'],['Gnoster','Sentient Pest'],['Maris','Augur'],['Libra','Equilibrious Beast'],['Fulghor','Darkdrift Knight'],['Caligo','Fissure in the Fog'],['Heolstor','Night Aspect'],['Harmonia','Balancers'],['Straghess','Dreglord']];
 const nlName = n => NLORD[n%10] ? (n>=10?'Everdark ':'')+NLORD[n%10][0] : 'Nightlord '+n;
 const runNl = r => (r.u?'Everdark ':'')+nlName(r.nl);   // r.u: the run's Nightlord was the Everdark Sovereign
+// a Nightlord's expedition medallion (the game's), or nothing where the page has none
+const nlMedal = (nl,cls) => { const OC=window.NROverlayCard, src=OC&&OC.img?OC.img('NL'+(nl%10)):''; return src?`<img class="${cls||'nlm'}" src="${src}" alt="">`:''; };
 const nfName = c => SV_CHARS[c-1] || 'Nightfarer';
 const AFFN={5:'Fire',6:'Lightning',7:'Sacred',8:'Magic',9:'Cold',10:'Poison',11:'Blood'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2060,7 +2073,7 @@ function histRunHtml(r){
   const players=r.pl.map((p,i)=>`<button class="rpl rplb" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
       <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary>
-    <span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small>${r.u?'<span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</span>
+    ${nlMedal(r.nl,'nlm rmed')}<span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small>${r.u?'<span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</span>
     <span class="meta"><span class="res">${res}</span> · ${runDate(r.t)} · ${team}${flag}</span><span class="rt">${rt}</span></summary>
     <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div></div></details>`;
 }
@@ -2140,9 +2153,9 @@ function renderStats(){
   // each Nightlord's Everdark Sovereign (key nl+10) sits in a compact row right under it
   const byNl=histGroup(list,r=>[[r.nl+(r.u?10:0)]]).sort((a,b)=>(a.k%10)-(b.k%10)||a.k-b.k);
   const nlRow=(e,i)=>{ const nums=`<td>${e.n}</td><td>${e.w}</td><td>${wrCell(e)}</td>`, N=NLORD[e.k%10]||['Nightlord '+e.k,''];
-    if(e.k>=10&&i>0&&byNl[i-1].k===e.k-10) return `<tr class="evrow"><td>${hfLink('nl',e.k,'<span class="unkl">Everdark</span>')}</td>${nums}</tr>`;
+    if(e.k>=10&&i>0&&byNl[i-1].k===e.k-10) return `<tr class="evrow"><td class="nlind">${hfLink('nl',e.k,'<span class="unkl">Everdark</span>')}</td>${nums}</tr>`;
     const ev=byNl[i+1]&&byNl[i+1].k===e.k+10;
-    return `<tr${ev?' class="hasev"':''}><td>${hfLink('nl',e.k,`${e.k>=10?'<span class="unkl">Everdark</span> ':''}${esc(N[0])}`)}<span class="s2">${esc(N[1])}</span></td>${nums}</tr>`; };
+    return `<tr${ev?' class="hasev"':''}><td><span class="nlcell">${nlMedal(e.k,'nlm sm')}<span class="nlt">${hfLink('nl',e.k,`${e.k>=10?'<span class="unkl">Everdark</span> ':''}${esc(N[0])}`)}<span class="s2">${esc(N[1])}</span></span></span></td>${nums}</tr>`; };
   const byNf=histGroup(list,r=>[[r.pl[0].ch,{kills:r.pl[0].kills}]]).sort((a,b)=>b.n-a.n||a.k-b.k);
   const mates=histGroup(list,r=>r.pl.slice(1).map(p=>[p.name,{ch:p.ch}])).sort((a,b)=>b.n-a.n||b.w-a.w||a.k.localeCompare(b.k));
   const editedRuns=new Map(); list.forEach(r=>r.pl.slice(1).forEach(p=>{ if(playerEdited(p)) editedRuns.set(p.name,(editedRuns.get(p.name)||0)+1); }));
@@ -3369,7 +3382,7 @@ const ovlCfg = o => ({key:o.key,dkey:o.dkey,day:o.day,cycle:o.cycle,start:o.star
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
 const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle).map(([x,w])=>`<i class="z${z.c}" style="left:${(x/o.cycle*100).toFixed(2)}%;width:${(w/o.cycle*100).toFixed(2)}%"></i>`)).join('')}<b style="left:${(o.start/o.cycle*100).toFixed(2)}%;background:${mkAt(o,o.start)}" title="Start point"></b></div><div class="zticks"><span>0 s</span><span class="zleg"><i aria-hidden="true" style="background:${mkAt(o,o.start)}"></i>start ${o.start} s</span><span>${o.cycle} s</span></div>`;
 // what the overlay shows for the run going on now: names only, the overlay has no tables of its own
-const runCard = r => r?{name:NLORD[r.nl][0],title:NLORD[r.nl][1],don:r.mode===2,ev:r.ev,stamp:r.stamp,weak:nlWeak(r.nl,r.ev)}:null;
+const runCard = r => r?{nl:r.nl,name:NLORD[r.nl][0],title:NLORD[r.nl][1],don:r.mode===2,ev:r.ev,stamp:r.stamp,weak:nlWeak(r.nl,r.ev)}:null;
 // What a Nightlord is weak to, from its damage negation in the game data: the damage types it takes more of, the
 // biggest first, at most three. Two-phase and paired fights count every part (the worst of each type); Everdark
 // uses the Everdark Sovereign's numbers where the data has them.
