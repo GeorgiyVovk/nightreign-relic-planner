@@ -19,10 +19,11 @@
 .oc-name{font-family:"EB Garamond",Georgia,serif;font-size:23px;font-weight:600;line-height:1.05}
 .oc-name .oc-ev{color:var(--oc-ev)}
 .oc-id{display:flex;flex-direction:column;gap:1px;min-width:0}
-/* the Nightlord's medallion behind its part of the card: bigger than it, top and bottom cut off, fading to the right */
+/* the Nightlord's medallion behind its part of the card, at the right: bigger than it, top and bottom cut off, fading
+   out to the left so the name stays clear */
 .oc-nl{position:relative;isolation:isolate}
-.oc-nlbg{position:absolute;z-index:-1;left:-14px;top:-10px;bottom:-8px;width:150px;overflow:hidden;border-top-left-radius:7px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#000 30%,transparent 95%);mask-image:linear-gradient(90deg,#000 30%,transparent 95%);opacity:.42}
-.oc-nlbg img{position:absolute;left:0;top:50%;width:150px;height:150px;transform:translateY(-50%)}
+.oc-nlbg{position:absolute;z-index:-1;right:-14px;top:-10px;bottom:-8px;width:170px;overflow:hidden;border-top-right-radius:7px;pointer-events:none;-webkit-mask-image:linear-gradient(270deg,#000 35%,transparent 95%);mask-image:linear-gradient(270deg,#000 35%,transparent 95%);opacity:.5}
+.oc-nlbg img{position:absolute;right:-6px;top:50%;width:160px;height:160px;transform:translateY(-50%)}
 .oc-sub{font-size:12px;color:var(--oc-muted)}
 /* what the Nightlord is weak to, one row under the name: damage types | statuses, as the game's icons */
 .oc-weak{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px}
