@@ -723,9 +723,11 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .nlbg::before{content:"";position:absolute;z-index:-1;left:-4px;top:50%;width:var(--nlbw,120px);aspect-ratio:1;transform:translateY(-50%);background:var(--nlbg) center/contain no-repeat;-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent 92%);mask-image:linear-gradient(90deg,#000 35%,transparent 92%);opacity:var(--nlbo,.4);pointer-events:none}
 .run > summary.nlbg{--nlbw:150px}
 /* Stats: the medallion or portrait whole, in a column of its own; a Nightlord's spans its Everdark row too */
-.htab .icc{width:48px;padding:4px 10px 4px 0!important;text-align:left;vertical-align:middle}
-.htab .gic{display:block;width:46px;height:46px;max-width:none;object-fit:contain}
-@media (max-width:560px){ .htab .icc{width:40px} .htab .gic{width:38px;height:38px} .htab .gic.nfic{width:34px;height:34px} }
+.htab .icc{width:66px;padding:4px 10px 4px 0!important;text-align:left;vertical-align:middle}
+/* the medallion spans the Nightlord's and its Everdark row: it keeps the line under the pair */
+.htab tr.hasev td.icc{border-bottom:1px solid var(--line)}
+.htab .gic{display:block;width:62px;height:62px;max-width:none;object-fit:contain}
+@media (max-width:560px){ .htab .icc{width:50px} .htab .gic{width:48px;height:48px} .htab .gic.nfic{width:38px;height:38px} }
 .htab .gic.nfic{width:38px;height:38px;border-radius:8px;object-fit:cover;background:var(--surface2)}
 .htab th.nmc,.htab td.nmc{text-align:left;font-family:var(--f-body);white-space:nowrap;padding-left:10px}
 /* a Nightfarer's portrait sits at the right of a player's card, fading out to the left; the Nightfarer and level
