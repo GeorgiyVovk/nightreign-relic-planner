@@ -85,9 +85,12 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .dsum{margin:10px 0 0!important}
 .form.tals{margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.dsum b{color:var(--fg);font-weight:600}
-.tright{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
-.trow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.verline{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:16px;color:var(--muted);padding-right:2px;min-height:16px}
+.tright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+/* the page tabs, and at the end of their row the version with the update status */
+.pagebar{display:flex;align-items:stretch;gap:12px;border-bottom:1px solid var(--line)}
+.pagebar .tabs{border-bottom:0;flex:1;min-width:0}
+.verline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
+@media (max-width:600px){ .verline:not(:has(.vup)){display:none} }   /* on a phone only a new version shows there */
 .verline:empty{display:none}
 .verline .vn{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .verline button{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
@@ -803,11 +806,11 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 <header class="top">
   <div class="wrap">
     <div class="tleft"><h1>Nightreign Companion</h1></div>
-    <div class="tright"><div class="trow"><span class="savepill" id="savepill" hidden></span><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div><div class="verline" id="verline" aria-live="polite"></div></div>
+    <div class="tright"><span class="savepill" id="savepill" hidden></span><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div>
   </div>
 </header>
 
-<nav class="wrap pages" aria-label="Pages"><div class="tabs" id="pages" role="tablist"><button role="tab" data-page="relics" aria-pressed="true">Build</button><button role="tab" data-page="library" aria-pressed="false">Relics</button><button role="tab" data-page="damage" aria-pressed="false">Damage<span class="tlong"> calculator</span></button><button role="tab" data-page="history" aria-pressed="false">History</button><button role="tab" data-page="stats" aria-pressed="false">Stats</button></div></nav>
+<nav class="wrap pages" aria-label="Pages"><div class="pagebar"><div class="tabs" id="pages" role="tablist"><button role="tab" data-page="relics" aria-pressed="true">Build</button><button role="tab" data-page="library" aria-pressed="false">Relics</button><button role="tab" data-page="damage" aria-pressed="false">Damage<span class="tlong"> calculator</span></button><button role="tab" data-page="history" aria-pressed="false">History</button><button role="tab" data-page="stats" aria-pressed="false">Stats</button></div><div class="verline" id="verline" aria-live="polite"></div></div></nav>
 </div>
 
 <main class="wrap layout" id="pg-relics">
@@ -3486,7 +3489,7 @@ async function checkUpdates(quiet){
   catch(e){ upd=quiet?(was.st==='new'?was:{st:'idle'}):{st:'error'}; }
   showUpdate();
   if($('#setdlg')) openSettings();
-  else if(quiet&&upd.st==='new'&&was.v!==upd.v) toast(`Version ${upd.v} is out. Update it from the top right, under your save.`);
+  else if(quiet&&upd.st==='new'&&was.v!==upd.v) toast(`Version ${upd.v} is out. Update it from the right end of the page tabs.`);
   return upd.st; }
 // a new version stays on screen until it's installed: a button at the top, and a dot on Settings
 function showUpdate(){ const n=upd.st==='new'||(upd.st==='installing'&&upd.v);
