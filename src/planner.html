@@ -369,6 +369,8 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .arm{gap:5px}
 .arm .field select{height:var(--h-sm);background-position:right 13px center,right 8px center;padding:0 26px 0 8px!important}
 .arm .field select.ph0{color:var(--muted)}
+.arm .armg{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:5px}
+.arm .armg select:disabled{opacity:.5}
 .arm.fold{align-items:flex-start}
 .arm.fold .field{display:none}
 .arm .armadd{margin-top:auto}
@@ -2701,14 +2703,21 @@ function runToCalc(n,i){
   saveBuildSoon(); closeOv();
   history.pushState(null,'',location.pathname+location.search+'#calculator'); showPage(); renderAll(); window.scrollTo(0,0);
   toast(`${p.name}'s build from the ${runDate(r.t,1)} run is on the Build page and in the calculator${wnote}. Back to my build (Build page) or Reset puts yours back.`); }
+// the Grief picks as two: whose (Nightfarer) and how strong (+1 to +3); the build keeps the one id they make
+const GRIEF_NF=[]; const GRIEF_ID={}; Object.entries(WGRIEF).forEach(([id,g])=>{ const nf=g[0].replace(/^The /,'').replace(/'s? Grief$/,''); if(!GRIEF_NF.includes(nf)) GRIEF_NF.push(nf); GRIEF_ID[nf+'|'+g[1]]=+id; });
+const griefOf=id=>{ const g=WGRIEF[id]; return g?[g[0].replace(/^The /,'').replace(/'s? Grief$/,''),g[1]]:['',1]; };
 function renderArms(c=gearSrc()){
   const host=$('#d-arms'); if(!host) return; const A=armsState(), O=wpOptions();
   if(!host.children.length){
     const card=i=>`<div class="arm${i%3===0?' held':''}" id="arm-${i}"><div class="armh"><b>${WP_SLOTN[i]}</b><span class="armw" id="arm-w${i}"></span></div><button class="btn sm ghost armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}">+ Grief, passives</button>${WP_KIND.map(([k,lab,tip],j)=>
-      `<div class="field${j>=2?' armdeep':''}"><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}" aria-label="${WP_SLOTN[i]}: ${lab}" title="${esc(tip)}">${O[k]}</select></div>`).join('')}</div>`;
+      j===0?`<div class="field armg"><select id="arm-${i}-0" data-armg="${i}" aria-label="${WP_SLOTN[i]}: Grief, whose" title="${esc(tip)}"><option value="">Grief</option>${GRIEF_NF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><select id="arm-${i}-0l" data-armgl="${i}" aria-label="${WP_SLOTN[i]}: Grief level"><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select></div>`
+      :`<div class="field${j>=2?' armdeep':''}"><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}" aria-label="${WP_SLOTN[i]}: ${lab}" title="${esc(tip)}">${O[k]}</select></div>`).join('')}</div>`;
     host.innerHTML=`<h3 class="sub">Armaments</h3><div class="arms">${[0,1,2,3,4,5].map(card).join('')}</div>`;
   }
-  A.forEach((card,i)=>card.forEach((id,j)=>{ const s=$(`#arm-${i}-${j}`); if(!s) return; if(s.value!==String(id)) s.value=String(id); s.title=WP_KIND[j][1]+(!id?'':': '+(j===0?`${WGRIEF[id][0]} +${WGRIEF[id][1]}`:wpLabel(id))); s.classList.toggle('ph0',!id); }));
+  A.forEach((card,i)=>{ const [nf,lv]=griefOf(card[0]), c0=$(`#arm-${i}-0`), l0=$(`#arm-${i}-0l`);
+    if(c0){ c0.value=nf; c0.classList.toggle('ph0',!nf); c0.title=nf?`The ${nf}'s Grief +${lv}: `+Object.entries(WGRIEF[card[0]][2]).map(([k,v])=>`+${v} ${ABBR[k]||k}`).join(', '):'Grief'; }
+    if(l0){ l0.value=String(lv); l0.disabled=!nf; } });
+  A.forEach((card,i)=>card.forEach((id,j)=>{ if(j===0) return; const s=$(`#arm-${i}-${j}`); if(!s) return; if(s.value!==String(id)) s.value=String(id); s.title=WP_KIND[j][1]+(!id?'':': '+(j===0?`${WGRIEF[id][0]} +${WGRIEF[id][1]}`:wpLabel(id))); s.classList.toggle('ph0',!id); }));
   host.querySelectorAll('.armdeep').forEach(f=>{ f.hidden=!build.don; });
   // a hand with nothing picked folds to one line; picking something (or + Grief, passives) opens it
   A.forEach((card,i)=>{ const el=$('#arm-'+i); if(el) el.classList.toggle('fold',!card.some(Boolean)&&!armOpen.has(i)); });
@@ -3854,6 +3863,8 @@ document.addEventListener('change', ev=>{
     if(t.id==='en-pick') st.id=+t.value; else if(t.id==='en-mode'){ st.depth=+t.value; calcState().don=st.depth>0; } else if(t.id==='en-day2') st.day2=t.checked; else st.aura=t.checked;
     saveBuildSoon(); renderEnemy(); renderCombat(); renderResults(); return; }
   if(t.dataset.cond){ build.combat.cond[t.dataset.cond]=t.checked; t.closest('.cond').classList.toggle('on',t.checked); saveBuildSoon(); renderResults(); return; }
+  if(t.dataset.armg!=null||t.dataset.armgl!=null){ const i=+(t.dataset.armg??t.dataset.armgl), A=armsState(), nf=$(`#arm-${i}-0`).value, lv=+$(`#arm-${i}-0l`).value||1;
+    A[i][0]=nf?(GRIEF_ID[nf+'|'+lv]||0):0; saveBuildSoon(); renderSlots(); renderCombat(); renderResults(); return; }
   if(t.dataset.arm!=null){ const A=armsState(); A[+t.dataset.arm][+t.dataset.ap]=+t.value||0; saveBuildSoon(); renderSlots(); renderCombat(); renderResults(); return; }
   if(t.dataset.tal!=null){ talArr()[+t.dataset.tal]=t.value; saveBuildSoon(); renderSlots(); renderCombat(); renderResults(); return; }
   if(t.dataset.dorm!=null){ const g=gearSrc(); (g.dorm=g.dorm||[])[+t.dataset.dorm]=t.value; saveBuildSoon(); renderSlots(); renderCombat(); renderResults(); return; }
