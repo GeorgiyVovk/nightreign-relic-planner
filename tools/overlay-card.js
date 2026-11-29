@@ -39,7 +39,7 @@
 .oc-dl{display:flex;align-items:baseline;gap:8px;font-size:14px;white-space:nowrap}
 .oc-dn{font-size:12px;color:var(--oc-muted)}
 .oc-dt b{font-weight:600;font-variant-numeric:tabular-nums}
-.oc-idle .oc-dt{color:var(--oc-muted)}
+.oc-idle .oc-dt{color:var(--oc-muted);white-space:normal;min-width:0}   /* a long hotkey name wraps instead of running out of the card */
 .oc-dtrack{position:relative;height:6px;border-radius:3px;background:rgba(175,195,227,.18);overflow:hidden}
 .oc-dtrack i{position:absolute;top:0;bottom:0;background:var(--oc-bad);opacity:.75}
 .oc-dtrack s{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.45)}
@@ -126,7 +126,7 @@
   function dayHtml(cfg, day) {
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff';
     const bar = s => `<div class="oc-dtrack" style="--mkc:${mkc}">${DAY_CLOSE.map(([a, b]) => `<i style="left:${(a / DAY_END * 100).toFixed(2)}%;width:${((b - a) / DAY_END * 100).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${(Math.min(s, DAY_END) / DAY_END * 100).toFixed(2)}%"></s><b style="left:${(Math.min(s, DAY_END) / DAY_END * 100).toFixed(2)}%"></b>`}</div>`;
-    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `Double-press ${esc(keyName(cfg.dkey) || 'the hotkey')} at DAY I`}</span></div>${bar(null)}</div>`;
+    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${esc(keyName(cfg.dkey) || 'Hotkey')} twice at DAY I`}</span></div>${bar(null)}</div>`;
     const s = day.s, n = day.n === 2 ? 'Day II' : 'Day I';
     const txt = s < 270 ? `Circle in <b>${mmss(270 - s)}</b>` : s < 450 ? `Circle closing <b>${mmss(450 - s)}</b>` : s < 660 ? `Next circle in <b>${mmss(660 - s)}</b>` : s < DAY_END ? `Boss in <b>${mmss(DAY_END - s)}</b>` : 'Night boss';
     return `<div class="oc-sec oc-day"><div class="oc-dl"><span class="oc-dn">${n}</span><span class="oc-dt">${txt}</span></div>${bar(s)}</div>`;
@@ -162,7 +162,7 @@
     }
     // before the timer starts: one quiet line naming the hotkey, like the day timer's (the big numbers and the bar come
     // when it runs); after that there are no labels at all
-    const ready = () => `<div class="oc-sec oc-tm oc-idle"><div class="oc-dl"><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `Double-press ${esc(keyName(cfg.key) || 'the hotkey')} when the status shows`}</span></div></div>`;
+    const ready = () => `<div class="oc-sec oc-tm oc-idle"><div class="oc-dl"><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `${esc(keyName(cfg.key) || 'Hotkey')} twice at the status`}</span></div></div>`;
     function full(x) {
       const bar = cfg.showBar !== false, nums = cfg.showTime !== false, names = cfg.showZone !== false;
       if (x == null) return { state: 'idle', html: ready() };
