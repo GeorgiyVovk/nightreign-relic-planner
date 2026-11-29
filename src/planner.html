@@ -2971,8 +2971,11 @@ function renderDamagePage(){
     if(cs.sp[5]){ const o=withSpellCharge(!cs.ch,()=>hitOn(list,boss,'normal')); ln+=`<div class="line"><span>${cs.ch?'Not charged':'Charged'}</span><b>${o.dmg>0?int(o.dmg):'—'}</b><span>per hit</span></div>`; }
     if(ln) d+=`<div class="lines">${ln}</div>`; }
   else { const xs=kinds.map(([k,n])=>[n,hitOn(list,boss,k)]); if(!xs.every(([,x])=>one(x))) d+=`<div class="lines">${xs.map(([n,x])=>`<div class="line"><span>${n}</span><b>${x.base>0?fx(x.dmg/x.base):'—'}</b><span>buffs</span></div>`).join('')}</div>`; }
-  d+=`<ul class="brk">${merged.length?merged.map(f=>`<li><span title="${esc(f.label)}">${esc(f.label)} <span class="msg">· ${f.p}</span></span><span class="num ${f.m<1?'dn':''}">${fx(f.m)}</span></li>`).join(''):'<li><span>No buffs</span><span></span></li>'}<li class="tot"><span>${vsN} vs ${esc(boss.n)}: ${negV===0?'no resistance':negV<0?`weak ${-negV}%`:`resists ${negV}%`}</span><span class="num">${fx(1-negV/100)}</span></li></ul>`;
-  $('#dmgfor').textContent = curEnemy().dummy ? boss.n : `${boss.n} · ${['solo','duo','trio'][enemyState().players-1]}`;
+  // the buffs and the enemy's resistance to this hit, each only when there is one
+  const brk=merged.map(f=>`<li><span title="${esc(f.label)}">${esc(f.label)} <span class="msg">· ${f.p}</span></span><span class="num ${f.m<1?'dn':''}">${fx(f.m)}</span></li>`).join('')
+    +(negV!==0?`<li class="tot"><span>${vsN} vs ${esc(boss.n)}: ${negV<0?`weak ${-negV}%`:`resists ${negV}%`}</span><span class="num">${fx(1-negV/100)}</span></li>`:'');
+  if(brk) d+=`<ul class="brk">${brk}</ul>`;
+  $('#dmgfor').textContent = '';   // the enemy is picked right above
   $('#dmgout').innerHTML=d;
 
   // nightlords table
