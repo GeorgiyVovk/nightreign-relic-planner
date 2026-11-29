@@ -715,8 +715,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .nlbg{position:relative;overflow:hidden;isolation:isolate}
 .nlbg::before{content:"";position:absolute;z-index:-1;left:-4px;top:50%;width:var(--nlbw,120px);aspect-ratio:1;transform:translateY(-50%);background:var(--nlbg) center/contain no-repeat;-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent 92%);mask-image:linear-gradient(90deg,#000 35%,transparent 92%);opacity:var(--nlbo,.4);pointer-events:none}
 .run > summary.nlbg{--nlbw:150px} .htab td.nlbg{--nlbw:110px;--nlbo:.32} .htab td.nlbg[class*=nfb]{--nlbw:120px;--nlbo:.4}
-/* a Nightfarer's portrait sits at the right of a player's card, fading out to the left */
-.rpl.nlbg::before{left:auto;right:-6px;--nlbw:150px;-webkit-mask-image:linear-gradient(270deg,#000 30%,transparent 95%);mask-image:linear-gradient(270deg,#000 30%,transparent 95%)}
+/* a Nightfarer's portrait sits in a player's card right after the end of the "Weapons, talismans and relics" line
+   (about 200 px in), fading out before the Nightfarer's name at the right */
+.rpl.nlbg::before{left:196px;--nlbw:140px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 55%,transparent 95%);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 55%,transparent 95%)}
 .run .nl small{font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
 .run .nlunk{display:inline-block;vertical-align:2px;margin-left:8px;padding:1px 7px;border-radius:999px;font-family:var(--f-body);font-size:11px;font-weight:600;color:var(--rar2);background:color-mix(in srgb,var(--rar2) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rar2) 45%,transparent)}
 .run .res{font-size:12px;font-weight:600;color:var(--bad);white-space:nowrap}
