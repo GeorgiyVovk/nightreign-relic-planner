@@ -395,7 +395,15 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .arm .armg select:disabled{opacity:.5}
 .arm.fold{align-items:flex-start}
 .arm.fold .field{display:none}
-.arm .armadd{margin-top:auto}
+/* an empty hand: a dashed box with a big plus, like an empty relic slot */
+.arm.fold{border:2px dashed var(--line2);padding:9px}
+.arm .armadd{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:84px;margin:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.arm .armadd:hover{color:var(--fg);background-image:linear-gradient(var(--hov),var(--hov))}
+.arm .armadd .plus{position:relative;width:26px;height:26px}
+.arm .armadd .plus::before,.arm .armadd .plus::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;border-radius:2px}
+.arm .armadd .plus::before{width:26px;height:4px} .arm .armadd .plus::after{width:4px;height:26px}
+.arm .armadd .al{font-size:13px;font-weight:600}
+@media (max-width:560px){ .arm .armadd{min-height:0;flex-direction:row;padding:8px 0} .arm .armadd .plus{width:18px;height:18px} .arm .armadd .plus::before{width:18px;height:3px} .arm .armadd .plus::after{width:3px;height:18px} }
 .arm:not(.fold) .armadd{display:none}
 .arm .field select{font-size:13px;padding:0 8px}
 #combat .conds{min-height:28px}   /* a checkbox showing up doesn't move the cards under it */
@@ -2743,7 +2751,7 @@ const griefOf=id=>{ const g=WGRIEF[id]; return g?[g[0].replace(/^The /,'').repla
 function renderArms(c=gearSrc()){
   const host=$('#d-arms'); if(!host) return; const A=armsState(), O=wpOptions();
   if(!host.children.length){
-    const card=i=>`<div class="arm${i%3===0?' held':''}" id="arm-${i}"><div class="armh"><b>${WP_SLOTN[i]}</b><span class="armw" id="arm-w${i}"></span></div><button class="btn sm ghost armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}">+ Grief, passives</button>${WP_KIND.map(([k,lab,tip],j)=>
+    const card=i=>`<div class="arm${i%3===0?' held':''}" id="arm-${i}"><div class="armh"><b>${WP_SLOTN[i]}</b><span class="armw" id="arm-w${i}"></span></div><button class="armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}"><span class="plus" aria-hidden="true"></span><span class="al">Grief, passives</span></button>${WP_KIND.map(([k,lab,tip],j)=>
       j===0?`<div class="field armg"><select id="arm-${i}-0" data-armg="${i}" aria-label="${WP_SLOTN[i]}: Grief, whose" title="${esc(tip)}"><option value="">Grief</option>${GRIEF_NF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><select id="arm-${i}-0l" data-armgl="${i}" aria-label="${WP_SLOTN[i]}: Grief level"><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select></div>`
       :`<div class="field${j>=2?' armdeep':''}"><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}" aria-label="${WP_SLOTN[i]}: ${lab}" title="${esc(tip)}">${O[k]}</select></div>`).join('')}</div>`;
     host.innerHTML=`<h3 class="sub">Armaments</h3><div class="arms">${[0,1,2,3,4,5].map(card).join('')}</div>`;
@@ -2753,7 +2761,7 @@ function renderArms(c=gearSrc()){
     if(l0){ l0.value=String(lv); l0.disabled=!nf; } });
   A.forEach((card,i)=>card.forEach((id,j)=>{ if(j===0) return; const s=$(`#arm-${i}-${j}`); if(!s) return; if(s.value!==String(id)) s.value=String(id); s.title=WP_KIND[j][1]+(!id?'':': '+(j===0?`${WGRIEF[id][0]} +${WGRIEF[id][1]}`:wpLabel(id))); s.classList.toggle('ph0',!id); }));
   host.querySelectorAll('.armdeep').forEach(f=>{ f.hidden=!build.don; });
-  // a hand with nothing picked folds to one line; picking something (or + Grief, passives) opens it
+  // a hand with nothing picked shows a big plus; picking something (or the plus) opens it
   A.forEach((card,i)=>{ const el=$('#arm-'+i); if(el) el.classList.toggle('fold',!card.some(Boolean)&&!armOpen.has(i)); });
   const cs=curSpell(), w0=$('#arm-w0'), w3=$('#arm-w3');
   if(w0) w0.textContent='in hand · '+(cs?cs.cat[0]:weaponState().name); if(w3) w3.textContent='in hand';
