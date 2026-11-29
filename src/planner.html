@@ -726,6 +726,15 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .htab .icc{width:66px;padding:4px 10px 4px 0!important;text-align:left;vertical-align:middle}
 /* the medallion spans the Nightlord's and its Everdark row: it keeps the line under the pair */
 .htab tr.hasev td.icc{border-bottom:1px solid var(--line)}
+/* Nightlords: the medallion as on the overlay, big and faded, behind the name across the Nightlord's and its Everdark
+   rows (cut to the pair's height, fading out to the right) */
+.hnl{position:relative;isolation:isolate}
+.htab td.icc.nlwide,.hnl th.icc{width:4px;padding:0!important}
+.htab td.icc.nlwide{position:relative}
+.hnl td.nmc,.hnl th.nmc,.hnl tr.evrow td.nmc{padding-left:14px}
+.nlbgw{position:absolute;z-index:-1;left:0;top:0;bottom:0;width:190px;overflow:hidden;pointer-events:none;opacity:.36;-webkit-mask-image:linear-gradient(90deg,#000 25%,transparent 90%);mask-image:linear-gradient(90deg,#000 25%,transparent 90%)}
+.htab .nlbgw .gic{position:absolute;left:-6px;top:50%;width:150px;height:150px;transform:translateY(-50%)}
+@media (max-width:560px){ .nlbgw{width:150px} .htab .nlbgw .gic{width:120px;height:120px} }
 .htab .gic{display:block;width:62px;height:62px;max-width:none;object-fit:contain}
 @media (max-width:560px){ .htab .icc{width:50px} .htab .gic{width:48px;height:48px} .htab .gic.nfic{width:38px;height:38px} }
 .htab .gic.nfic{width:38px;height:38px;border-radius:8px;object-fit:cover;background:var(--surface2)}
@@ -2191,7 +2200,7 @@ function renderStats(){
     if(e.k>=10&&i>0&&byNl[i-1].k===e.k-10) return `<tr class="evrow"><td class="nmc">${hfLink('nl',e.k,'<span class="unkl">Everdark</span>')}</td>${nums}</tr>`;
     const ev=byNl[i+1]&&byNl[i+1].k===e.k+10;
     // the medallion, whole, beside the name and its Everdark row
-    return `<tr${ev?' class="hasev"':''}><td class="icc" rowspan="${ev?2:1}">${gameIcon('NL'+(e.k%10))}</td><td class="nmc">${hfLink('nl',e.k,`${e.k>=10?'<span class="unkl">Everdark</span> ':''}${esc(N[0])}`)}<span class="s2">${esc(N[1])}</span></td>${nums}</tr>`; };
+    return `<tr${ev?' class="hasev"':''}><td class="icc nlwide" rowspan="${ev?2:1}"><span class="nlbgw" aria-hidden="true">${gameIcon('NL'+(e.k%10))}</span></td><td class="nmc">${hfLink('nl',e.k,`${e.k>=10?'<span class="unkl">Everdark</span> ':''}${esc(N[0])}`)}<span class="s2">${esc(N[1])}</span></td>${nums}</tr>`; };
   const byNf=histGroup(list,r=>[[r.pl[0].ch,{kills:r.pl[0].kills}]]).sort((a,b)=>b.n-a.n||a.k-b.k);
   const mates=histGroup(list,r=>r.pl.slice(1).map(p=>[p.name,{ch:p.ch}])).sort((a,b)=>b.n-a.n||b.w-a.w||a.k.localeCompare(b.k));
   const editedRuns=new Map(); list.forEach(r=>r.pl.slice(1).forEach(p=>{ if(playerEdited(p)) editedRuns.set(p.name,(editedRuns.get(p.name)||0)+1); }));
