@@ -189,7 +189,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 @media (max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}
   /* one column: the result comes right after the weapon, the enemy's full sheet after it */
   #pg-damage > .col{display:contents}
-  #pg-damage .buildp{order:1} #pg-damage .wgroup{order:2} #pg-damage .damagep{order:3} #pg-damage .enemyp{order:5} #pg-damage .activep{order:6} #pg-damage > .col > [hidden]{order:7}}
+  #pg-damage .buildp{order:1} #pg-damage .wgroup{order:2} #pg-damage .enemyp{order:3} #pg-damage .damagep{order:4} #pg-damage .activep{order:6} #pg-damage .endetp{order:7} #pg-damage > .col > [hidden]{order:8}}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;min-width:0}
@@ -730,6 +730,13 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 /* Nightlords: the medallion as on the overlay, big and faded, behind the name across the Nightlord's and its Everdark
    rows (cut to the pair's height, fading out to the right) */
 .hnl{position:relative;isolation:isolate}
+/* calculator: the enemy's own numbers, folded at the bottom of the right column */
+#endet > summary{cursor:pointer;list-style:none;margin:0;display:flex;align-items:baseline;gap:10px}
+#endet > summary::-webkit-details-marker{display:none}
+#endet > summary h2::after{content:"";display:inline-block;margin-left:10px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:6px solid var(--muted);vertical-align:2px;transition:transform .15s}
+#endet[open] > summary h2::after{transform:rotate(90deg)}
+#endet[open] > summary{margin-bottom:12px}
+#combat .conds:empty{display:none}
 .htab td.icc.nlwide,.hnl th.icc{width:4px;padding:0!important}
 .htab td.icc.nlwide{position:relative}
 .hnl td.nmc,.hnl th.nmc,.hnl tr.evrow td.nmc{padding-left:14px}
@@ -947,6 +954,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
       <div class="ph"><h2>What's active</h2></div>
       <div id="effects"></div>
     </section>
+    <section class="panel endetp"><details id="endet"><summary class="ph"><h2>Enemy details</h2><span class="hint">HP, stance, damage negation, resistances</span></summary><div id="enemydet"></div></details></section>
     <section class="panel" hidden>
       <div class="ph"><h2>Nightlords</h2><span class="hint">the attack picked under Damage · damage and hits to kill</span></div>
       <div id="bosses"></div>
@@ -1804,7 +1812,9 @@ function condOn(c, ctx){
   if(c==='spch') return isSpellMode() && !!(curSpell()||{}).ch;   // set by the Charged switch, on a spell that charges
   return !!ctx.cond[c];
 }
-function ctxFrom(over){ const c=build.combat, sm=isSpellMode(); return {cond:Object.assign({},c.cond,(over&&over.cond)||{}),hp:c.hp,wtype:sm?'catalyst':curWeapon().w[1],sk:sm?weaponState().mode:null,stacks:c.stacks||{},boss:(over&&over.boss)||bossById(c.boss)}; }
+// your HP for the calculator: full or low (20%); older saves' 85–99% counts as full, 20–85% as low
+const hpNow=()=>{ const h=build.combat.hp; return h==='crit'||h==='low'?'crit':'full'; };
+function ctxFrom(over){ const c=build.combat, sm=isSpellMode(); return {cond:Object.assign({},c.cond,(over&&over.cond)||{}),hp:hpNow(),wtype:sm?'catalyst':curWeapon().w[1],sk:sm?weaponState().mode:null,stacks:c.stacks||{},boss:(over&&over.boss)||bossById(c.boss)}; }
 const isSp = part => part==='spell'||part==='sphys';
 function applies(t,kind,part,el,ctx){
   switch(t){
@@ -2391,9 +2401,10 @@ function renderEnemy(){
   if(st.depth>0&&e.mut) h+=tg('en-aura',st.aura,'Red aura',`Mutated in Deep of Night: ×${e.mut} HP and more damage`);
   h+=`</div><p class="enwhere">${e.dummy?'Training dummy: no damage negation, no status resistance, nothing scales its HP':esc(ENEMY_CATS[e.cat])}</p>`;
   { const c=build.combat, b=bossOf(e);
-    h+=`<div class="sub ensub">On the enemy</div><div class="conds enconds">${ENEMY_DEBUFFS.filter(d=>debuffFits(d,b)).map(d=>{ const imm=d.st&&immune(b,d.st), on=!!c.cond[d.k]&&!imm;
+    const ec=`<div class="sub ensub">On the enemy</div><div class="conds enconds">${ENEMY_DEBUFFS.filter(d=>debuffFits(d,b)).map(d=>{ const imm=d.st&&immune(b,d.st), on=!!c.cond[d.k]&&!imm;
       if(d.max){ const n=Math.min(d.max,+c.cond[d.k]||0); return `<button class="cond ${n?'on':''}" data-stk="${d.k}" aria-pressed="${n>0}" title="${esc(d.t)}"><span class="cbox" aria-hidden="true">${n?'×'+n:''}</span>${d.n}</button>`; }
-      return `<label class="cond ${on?'on':''} ${imm?'na':''}" title="${esc(imm?`${e.n} is immune`:d.t)}"><input type="checkbox" data-cond="${d.k}" ${on?'checked':''} ${imm?'disabled':''}>${d.n}${imm?' (immune)':''}</label>`; }).join('')}</div>`; }
+      return `<label class="cond ${on?'on':''} ${imm?'na':''}" title="${esc(imm?`${e.n} is immune`:d.t)}"><input type="checkbox" data-cond="${d.k}" ${on?'checked':''} ${imm?'disabled':''}>${d.n}${imm?' (immune)':''}</label>`; }).join('')}</div>`;
+    h+=ec; }   // what's on the enemy stays on the enemy's card
   const grp=t=>`<div class="tr grp">${t}</div>`;
   const row=(label,val,o={})=>`<div class="tr${o.cls2?' '+o.cls2:''}"${o.t?` title="${esc(o.t)}"`:''}><span class="tl">${o.c?`<i style="--c:var(--${o.c})"></i>`:''}${label}</span><span class="tv ${o.cls||''}">${val}</span></div>`;
   const mul=v=>'×'+(+v.toFixed(3));
@@ -2415,8 +2426,9 @@ function renderEnemy(){
   const peers=EN.filter(z=>z.cat===e.cat).map(z=>enemyNow(z,st).hp), ref=Math.max(...peers,x.hp);
   const bar=`<div class="sbar hp"><div class="bk"><span class="bl">HP</span></div><div class="bv">${int(x.hp)}</div><div class="track"><i style="width:${Math.min(100,x.hp/ref*100).toFixed(1)}%"></i></div></div>`;
   const blank=`<div class="sbar blank" aria-hidden="true"><div class="bk">&nbsp;</div><div class="bv">&nbsp;</div><div class="track" style="visibility:hidden"></div></div>`;
-  h+=`<div class="stable">${col(bar,'Stance & HP',colA)}${col(blank,'Damage Negation',colB)}${col(blank,'Resistance',colC)}</div>`;
+  // the numbers go in Enemy details at the bottom (folded until you open it); the picker stays up top
   host.innerHTML=h;
+  const det=$('#enemydet'); if(det) det.innerHTML=`<div class="stable">${col(bar,'Stance & HP',colA)}${col(blank,'Damage Negation',colB)}${col(blank,'Resistance',colC)}</div>`;
 }
 function renderStore(){ renderSavePill(); }
 function renderSavePill(){
@@ -2819,7 +2831,7 @@ function renderCombat0(){
 
   $('#combat').innerHTML = `
   <div class="sub">Right now</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><span class="msg">Your HP</span><div class="seg">${[['full','100%'],['high','85–99%'],['low','20–85%'],['crit','< 20%']].map(([k,n])=>`<button data-hp="${k}" aria-pressed="${c.hp===k}">${n}</button>`).join('')}</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><span class="msg">Your HP</span><div class="seg">${[['full','100%'],['crit','20%']].map(([k,n])=>`<button data-hp="${k}" aria-pressed="${hpNow()===k}">${n}</button>`).join('')}</div></div>
   <div class="conds">${condHtml}</div>
   ${stacks?`<div class="stacks">${stacks}</div>`:''}`;
 }
@@ -2934,7 +2946,7 @@ function renderDamagePage(){
   // the same switch as on the weapon / catalyst card: two-handed for a weapon, charged for a spell
   const tgl2=MV?`<label class="tgl" title="Same switch as on the weapon card"><input type="checkbox" id="d-two" role="switch" ${MV.two?'checked':''}><span class="knob" aria-hidden="true"></span><span class="tt">Two-handed</span></label>`
     :`<label class="tgl" title="${cs&&cs.sp[5]?'Same switch as on the catalyst card':esc(`${cs?cs.sp[1]:'This spell'} can't be charged`)}"><input type="checkbox" id="d-two" role="switch" ${cs&&cs.ch?'checked':''} ${cs&&cs.sp[5]?'':'disabled'}><span class="knob" aria-hidden="true"></span><span class="tt">Charged</span></label>`;
-  const hand=MV?(MV.two?'two':'one')+'-handed':'', seg=MV?`<div class="atkrow"><div class="seg" role="group" aria-label="Attack">${['r1','r2','ch'].map(k=>`<button data-atk="${k}" aria-pressed="${MV.atk===k}" ${MV.has[k]?'':'disabled title="Not on this weapon"'}>${ATK_NAME[k]}</button>`).join('')}</div>${tgl2}</div>`:`<div class="atkrow">${tgl2}</div>`;
+  const hand=MV?(MV.two?'two':'one')+'-handed':'', seg=MV?`<div class="atkrow"><div class="seg" role="group" aria-label="Attack">${['r1','r2','ch'].map(k=>`<button data-atk="${k}" aria-pressed="${MV.atk===k}" ${MV.has[k]?'':'disabled title="Not on this weapon"'}>${ATK_NAME[k]}</button>`).join('')}</div></div>`:`<div class="atkrow"></div>`;
   // the big number is one button press, the first of the chain (every hit it lands, e.g. Raider's charged R2 hits twice);
   // the chain itself is in the table under it
   const p0=MV?MV.hits.filter(h=>h.press===0):[], one1=CH.press[0]>0?CH.press[0]:0;
