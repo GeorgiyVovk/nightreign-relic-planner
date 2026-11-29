@@ -1,4 +1,4 @@
-// Nightreign Relic Planner: desktop shell.
+// Nightreign Companion: desktop shell.
 // Shows the planner page and gives it read-only access to Nightreign save files:
 // list them, read one, let the user pick one, and say when the game rewrites it.
 // Settings > Updates checks GitHub for a newer release; the installed app downloads, checks the signature of and
@@ -411,12 +411,12 @@ fn show_main(app: &AppHandle) {
 /// The tray icon: a left click opens the planner; the menu opens it, shows or hides the overlay (as its hotkey does)
 /// and quits, which closes the app for real whatever the close button does.
 fn make_tray(app: &tauri::App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open the planner", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Nightreign Companion", true, None::<&str>)?;
     let overlay = MenuItem::with_id(app, "overlay", "Show or hide the overlay", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &overlay, &PredefinedMenuItem::separator(app)?, &quit])?;
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("Nightreign Relic Planner")
+        .tooltip("Nightreign Companion")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
@@ -537,7 +537,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, open_releases, app_installed, update_check, update_install])
         .run(tauri::generate_context!())
-        .expect("error while running Nightreign Relic Planner");
+        .expect("error while running Nightreign Companion");
 }
 
 #[cfg(test)]

@@ -87,7 +87,7 @@ jobs:
             $v = (Get-Content package.json | ConvertFrom-Json).version
             $latest = [ordered]@{
               version = $v
-              notes = "Nightreign Relic Planner $v"
+              notes = "Nightreign Companion $v"
               pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
               platforms = @{ "windows-x86_64" = @{
                 signature = (Get-Content $sig.FullName -Raw).Trim()
@@ -111,7 +111,7 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
-          name: Nightreign Relic Planner ${{ steps.ver.outputs.v }}
+          name: Nightreign Companion ${{ steps.ver.outputs.v }}
           make_latest: true
           files: |
             out/*.exe

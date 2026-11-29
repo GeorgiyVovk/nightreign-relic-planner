@@ -1,4 +1,4 @@
-<title>Nightreign Relic Planner</title>
+<title>Nightreign Companion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -85,7 +85,26 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .dsum{margin:10px 0 0!important}
 .form.tals{margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.dsum b{color:var(--fg);font-weight:600}
-.tright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tright{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+.trow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.verline{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:16px;color:var(--muted);padding-right:2px;min-height:16px}
+.verline:empty{display:none}
+.verline .vn{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.verline button{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.verline button:hover:not(:disabled){color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.verline button:disabled{cursor:default}
+.verline .ok{color:var(--good)}
+.verline .bad{color:var(--bad)}
+.verline .vup{color:var(--accent);font-weight:600}
+.verline .vup::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.verline .spin{width:10px;height:10px;flex:none;border-radius:50%;border:1.5px solid var(--line2);border-top-color:var(--accent)}
+@media (prefers-reduced-motion: no-preference){ .verline .spin{animation:spin .8s linear infinite} }
+/* the title, the save and the page tabs stay at the top while the page scrolls */
+html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
+.chrome{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;margin-bottom:16px;transition:background-color .15s,box-shadow .15s}
+.chrome.stuck{background:var(--bg);box-shadow:0 8px 18px -12px rgba(0,0,0,.55)}
+.chrome .pages{padding-block:0}
+@media (max-width:560px){ .chrome{position:static} }   /* on a phone it would eat a fifth of the screen */
 .ovrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ovrow3{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 .zones{display:flex;flex-direction:column;gap:8px}
@@ -780,14 +799,16 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .htip b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;color:var(--fg)}
 </style>
 
+<div class="chrome" id="chrome">
 <header class="top">
   <div class="wrap">
-    <div class="tleft"><h1>Nightreign Relic Planner</h1></div>
-    <div class="tright"><span class="savepill" id="savepill" hidden></span><button class="btn sm pri" id="updbtn" data-act="updnow" hidden></button><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div>
+    <div class="tleft"><h1>Nightreign Companion</h1></div>
+    <div class="tright"><div class="trow"><span class="savepill" id="savepill" hidden></span><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div><div class="verline" id="verline" aria-live="polite"></div></div>
   </div>
 </header>
 
 <nav class="wrap pages" aria-label="Pages"><div class="tabs" id="pages" role="tablist"><button role="tab" data-page="relics" aria-pressed="true">Build</button><button role="tab" data-page="library" aria-pressed="false">Relics</button><button role="tab" data-page="damage" aria-pressed="false">Damage<span class="tlong"> calculator</span></button><button role="tab" data-page="history" aria-pressed="false">History</button><button role="tab" data-page="stats" aria-pressed="false">Stats</button></div></nav>
+</div>
 
 <main class="wrap layout" id="pg-relics">
     <section class="panel buildtop">
@@ -2047,7 +2068,7 @@ function histGear(p){
     const ps=w.slice(2,5).filter(Boolean).map(x=>WPASS[x]?`<li${WPASS[x][1]&4?' class="curse"':''}>${esc(wpLabel(x))}</li>`:WGRIEF[x]?`<li>${esc(WGRIEF[x][0])} +${WGRIEF[x][1]}</li>`:'').join('');
     const rar=wRar(w[0],w[5]), hero=typeof rar==='string';
     const sp=[w[6],w[7]].map(spName).filter(Boolean);
-    return `<div class="gitem gw"${rar==null?'':` style="--rc:${hero?'var(--fg)':`var(--rar${rar})`}" title="${hero?(+rar.slice(1)===p.ch?'Starting weapon':'From a Night invader'):RARN[rar]}"`}><div class="gname">${n?esc(n):`<span class="unk" title="Not in the game data the planner has (item ${w[0]})">Unknown weapon</span>`}${sk?`<span class="gsub"> · ${esc(sk)}</span>`:''}</div>${sp.length?`<div class="gspell">${sp.map(esc).join(' · ')}</div>`:''}${ps?`<ul class="gfx">${ps}</ul>`:''}</div>`; }).join('');
+    return `<div class="gitem gw"${rar==null?'':` style="--rc:${hero?'var(--fg)':`var(--rar${rar})`}" title="${hero?(+rar.slice(1)===p.ch?'Starting weapon':'From a Night invader'):RARN[rar]}"`}><div class="gname">${n?esc(n):`<span class="unk" title="Not in the game data the app has (item ${w[0]})">Unknown weapon</span>`}${sk?`<span class="gsub"> · ${esc(sk)}</span>`:''}</div>${sp.length?`<div class="gspell">${sp.map(esc).join(' · ')}</div>`:''}${ps?`<ul class="gfx">${ps}</ul>`:''}</div>`; }).join('');
   const tal=(p.t||[]).map(x=>`<div class="gitem"><div class="gname">${esc(TALN[x]||'Talisman '+x)}</div></div>`).join('');
   const isDeep=x=>(RITEM.get(x[0])||'R0')[1]==='2', nf=nfName(p.ch);
   const std=(p.rel||[]).filter(x=>!isDeep(x)).map(x=>histRelic(x,nf)).join(''), dp=(p.rel||[]).filter(isDeep).map(x=>histRelic(x,nf)).join('');
@@ -2993,7 +3014,7 @@ function renderPicker(q){
   else { o.querySelector('#plist').innerHTML=listHtml||'<div class="emptybox">Nothing found</div>'; const tb=o.querySelector('.dlg > .seg'); if(tb&&tabs) tb.outerHTML=tabs; }
 }
 function exportJson(){ return JSON.stringify({version:1,relics:relics.map(r=>({name:r.name||'',color:r.color,deep:!!r.deep,effects:(r.effects||[]).map(e=>EBY[e]?EBY[e].n:e),curses:(r.curses||[]).map(e=>EBY[e]?EBY[e].n:e)}))},null,2); }
-const CE_LUA = `-- Nightreign Relic Planner: export relics from game memory (read-only, writes nothing)
+const CE_LUA = `-- Nightreign Companion: export relics from game memory (read-only, writes nothing)
 -- Needs the Hexinton table attached to nightreign.exe (symbols CSGaitem and GameDataMan)
 local function rp(a) local ok,v=pcall(readPointer,a) if ok then return v end end
 local function ri(a) local ok,v=pcall(readInteger,a,true) if ok then return v end end
@@ -3216,7 +3237,7 @@ const profGrid = (list,cur) => { const lp=lastPlayed(list);
 function openSaveDlg(st){
   st=st||{step:'intro'}; let body=''; endBusyToast();
   if(APP && st.step==='intro'){ openSaveDlg({step:'busy',msg:'Looking for your saves…'}); APP.listSaves().then(r=>{ appSaves=r.saves||[]; openSaveDlg({step:'applist',root:r.root}); }).catch(()=>openSaveDlg({step:'applist'})); return; }
-  if(st.step==='applist') body=`<p class="msg" style="margin:0">Pick a save. The planner keeps an eye on it and updates your relics every time the game saves. Relics you made by hand are replaced. The save itself is only read, never changed.</p>
+  if(st.step==='applist') body=`<p class="msg" style="margin:0">Pick a save. The app keeps an eye on it and updates your relics every time the game saves. Relics you made by hand are replaced. The save itself is only read, never changed.</p>
     ${appSaves.length?`<div class="savelist">${appSaves.map((x,i)=>`<button class="saveitem" data-act="appsave" data-i="${i}"><b>${x.kind==='seamless'?'Seamless Co-op':'Normal game'}</b><span class="mono">${esc(x.file)}</span><span class="msg">${esc(new Date(x.mtime).toLocaleString())}</span></button>`).join('')}</div>`:`<p class="msg bad" style="margin:0">No saves found${st.root?` in ${esc(st.root)}`:''}.</p>`}
     <div class="dh"><span></span><button class="btn" data-act="apppick">Browse…</button></div>`;
   else if(st.step==='intro') body=`<p class="msg" style="margin:0">Pick your save file. Everything in My relics, including relics you made by hand, is replaced with what's in the save. The file itself is only read here in the browser, never changed.</p>
@@ -3273,6 +3294,7 @@ async function importSaveSlot(slot, opt={}){
     return;
   }
   const hs=slot.hist||[]; lastRowsSig=JSON.stringify([rows,slot.presets||[]]);
+  try{ localStorage.setItem(LS_PROF,slot.name||''); }catch(e){}   // the profile you chose: restarts and reloads open this one
   closeOv(); toast(`Loading ${slot.name}: ${rows.length} relics…`,'busy');   // the dialog goes at once; storing takes a moment
   if(hs.length){ setRuns(hs,Date.now()); await storeRuns(); }
   const err=await storeSaveRows(rows,info);
@@ -3295,9 +3317,10 @@ async function loadAppSave(p, opt={}){
     if(!slots.length) throw new SaveParseError('No relics found in this save.');
     lastProfiles=slots;
     if(appSavePath!==p){ appSavePath=p; try{ localStorage.setItem(LS_APP,p); }catch(e){} APP.watchSave(p); renderStore(); }
-    // loading a save yourself asks which character when it has more than one; the automatic reloads keep the one you
-    // picked, or take the one you played your last run on
-    let slot=slots.length===1?slots[0]:opt.quiet?((saveInfo&&slots.find(x=>x.name===saveInfo.name))||lastPlayed(slots)||slots[0]):null;
+    // loading a save yourself asks which profile when it has more than one; restarts and automatic reloads keep the one you
+    // picked, else take the one you played your last run on (not just the first one in the save)
+    let mine=''; try{ mine=localStorage.getItem(LS_PROF)||''; }catch(e){}
+    let slot=slots.length===1?slots[0]:opt.quiet?((mine&&slots.find(x=>x.name===mine))||lastPlayed(slots)||(saveInfo&&slots.find(x=>x.name===saveInfo.name))||slots[0]):null;
     if(!slot){ pendingSave=slots; openSaveDlg({step:'pick',slots}); return; }
     await importSaveSlot(slot,{quiet:!!opt.quiet});
   }catch(e){
@@ -3306,11 +3329,11 @@ async function loadAppSave(p, opt={}){
   }
 }
 // overlay (desktop app only): settings live in localStorage, which the overlay window shares
-const OVL_KEY='nr-overlay', OVL_RUN='nr-overlay-run';
+const OVL_KEY='nr-overlay', OVL_RUN='nr-overlay-run', LS_PROF='nrp.profile';
 // Hotkeys are any key, with Ctrl, Alt, Shift or Win if you like, written as the app registers them: "F8", "Ctrl+Shift+KeyO".
 const HK_OK=/^((Ctrl|Alt|Shift|Super)\+)*[A-Za-z][A-Za-z0-9]*$/;
 const keyName=k=>!k?'Off':k.split('+').map(t=>t==='Super'?'Win':t.replace(/^Key(?=[A-Z]$)/,'').replace(/^Digit(?=\d$)/,'').replace(/^Numpad/,'Num ').replace(/^Arrow/,'')).join(' + ');
-// a key with no Ctrl, Alt or Shift that the game may use (letters, digits, Space...): the game won't get it while the planner is open
+// a key with no Ctrl, Alt or Shift that the game may use (letters, digits, Space...): the game won't get it while the app is open
 const hkPlain=k=>!!k&&!k.includes('+')&&!/^(F\d+|Numpad.*|Insert|Home|End|PageUp|PageDown|Pause|ScrollLock|PrintScreen)$/.test(k);
 let keyRec=null;   // 'key', 'tkey' or 'dkey' while Settings waits for you to press a key
 const HK_NAME={key:'Dreglord timer',tkey:'show/hide',dkey:'day timer'};
@@ -3364,7 +3387,7 @@ function setCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||nul
   try{ localStorage.setItem(OVL_RUN,JSON.stringify(runCard(curRun))); }catch(e){}
   if(APP&&APP.overlay&&ovlGet().on) APP.overlay.run(runCard(curRun));
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
-function ovlRunStatus(){ if(!appSavePath) return 'Load your save in the planner: the Nightlord is read from it.';
+function ovlRunStatus(){ if(!appSavePath) return 'Load your save in the app: the Nightlord is read from it.';
   if(!curRun) return 'No run going on in your save right now.';
   const c=runCard(curRun); return `Run going on now: <b>${c.ev?'<span class="ev">Everdark</span> ':''}${esc(c.name)}</b>, ${esc(c.title)}${c.don?' · Deep of Night':''}`; }
 async function ovlApply(o){ const O=APP&&APP.overlay; if(!O) return;
@@ -3383,7 +3406,7 @@ function overlayPage(){ const o=ovlGet();
       <p class="msg">A small card on top of the game. Works with the game in borderless or windowed mode.</p>
       <div class="btns"><button class="btn" data-act="ovmove" ${o.on?'':'disabled'}>${ovlMoving?'Done moving':'Move'}</button></div>
       ${o.on?'':'<p class="msg">Turn on Show the overlay to move it.</p>'}
-      ${APP&&APP.overlay&&APP.overlay.toggleKey?hkField('tkey','Show/hide hotkey',o.tkey,'Shows or hides the overlay from inside the game, while the planner is open'):''}
+      ${APP&&APP.overlay&&APP.overlay.toggleKey?hkField('tkey','Show/hide hotkey',o.tkey,'Shows or hides the overlay from inside the game, while the app is open'):''}
       <div class="field ovbg"><label for="ov-tr">Background transparency <output id="ov-trv" for="ov-tr">${o.tr}%</output></label><input type="range" id="ov-tr" min="0" max="100" step="5" value="${o.tr}" aria-describedby="ov-trh"><span class="fhelp" id="ov-trh">How much of the game shows through the card's dark background.</span></div></div>
     <div class="ovsec"><h5 class="sh3">Nightlord</h5><div class="ovnlrow">${ovTgl('ov-nl',o.nl,"Show this run's Nightlord")}
       <div class="seg" role="group" aria-label="Name on the card"><button data-act="ovname" data-v="boss" aria-pressed="${o.nlName==='boss'}">Nightlord</button><button data-act="ovname" data-v="exp" aria-pressed="${o.nlName==='exp'}">Expedition</button><button data-act="ovname" data-v="both" aria-pressed="${o.nlName==='both'}">Both</button></div></div>
@@ -3425,13 +3448,13 @@ const exampleRun=()=>{ const r=runs[0]; return r&&NLORD[r.nl%10]?{nl:r.nl%10,mod
 function ovPreview(){ const el=$('#ov-prev'), OC=window.NROverlayCard; if(!el||!OC){ clearInterval(prevTimer); prevTimer=null; return; }
   // the preview is the card the overlay shows right now, same size: this run's Nightlord (the example only while you move it,
   // as the overlay does), and the timer where the overlay's is (Ready until it runs; mid safe zone while you move it)
-  const o=ovlGet(), cfg=ovlCfg(o), ex=cfg.nl&&!curRun&&ovlMoving;
+  const o=ovlGet(), cfg=ovlCfg(o), last=!curRun&&!ovlMoving&&runs.length&&NLORD[runs[0].nl%10]?exampleRun():null, ex=cfg.nl&&!curRun&&(ovlMoving||!!last);
   const tRun=cfg.timer&&ovTimerEpoch?((+o.start||0)+(Date.now()-ovTimerEpoch)/1000)%Math.max(1,+o.cycle||20):null;
   const t=!cfg.timer?null:tRun!=null?tRun:ovlMoving?OC.sample(cfg):null;
   const day=!cfg.day?null:ovDayEpoch?{s:(Date.now()-ovDayEpoch)/1000,n:ovDayN}:ovlMoving&&OC.daySample?OC.daySample():null;
-  const r=OC.render(cfg, cfg.nl?(curRun?runCard(curRun):ovlMoving?runCard(exampleRun()):null):null, t, ovlMoving, day);
+  const r=OC.render(cfg, cfg.nl?(curRun?runCard(curRun):ovlMoving?runCard(exampleRun()):last?runCard(last):null):null, t, ovlMoving, day);
   el.className=r.cls; el.innerHTML=r.html; el.hidden=r.empty; el.style.setProperty('--oc-bga',r.bga); const none=$('#ov-prevnone'); if(none) none.hidden=!r.empty;
-  const cap=$('#ov-prevcap'); if(cap) cap.textContent=ovlMoving?'The card as the overlay shows it while you move it'+(ex?": your last run's Nightlord as an example":'')+'.':'The card as the overlay shows it now'+(cfg.nl&&!curRun?', no run yet':'')+(cfg.timer&&tRun==null?'. Test runs the timer':'')+'.'; }
+  const cap=$('#ov-prevcap'); if(cap) cap.textContent=ovlMoving?'The card as the overlay shows it while you move it'+(ex?": your last run's Nightlord as an example":'')+'.':(cfg.nl&&last?"No run going on: your last run's Nightlord. The overlay shows the next one when the run starts":'The card as the overlay shows it now'+(cfg.nl&&!curRun?', no run yet':''))+(cfg.timer&&tRun==null?'. Test runs the timer':'')+'.'; }
 function startPreview(){ const OC=window.NROverlayCard;
   if(!OC){ const none=$('#ov-prevnone'); if(none){ none.textContent="The preview couldn't load."; none.hidden=false; } return; }
   if(!$('#oc-css')){ const st=document.createElement('style'); st.id='oc-css'; st.textContent=OC.css; document.head.appendChild(st); }
@@ -3458,20 +3481,30 @@ async function latestVersion(){
 }
 async function checkUpdates(quiet){
   if(!APP||upd.st==='checking'||upd.st==='installing') return;
-  const was=upd; upd={st:'checking'}; if($('#setdlg')) openSettings();
+  const was=upd; upd={st:'checking'}; showUpdate(); if($('#setdlg')) openSettings();
   try{ const r=await latestVersion(), at=Date.now(); upd=r.v&&verNewer(r.v,APP_VER)?{st:'new',v:r.v,date:r.date,at}:{st:'latest',at}; }
   catch(e){ upd=quiet?(was.st==='new'?was:{st:'idle'}):{st:'error'}; }
   showUpdate();
   if($('#setdlg')) openSettings();
-  else if(quiet&&upd.st==='new'&&was.v!==upd.v) toast(`Version ${upd.v} is out. Update it from the button at the top.`);
+  else if(quiet&&upd.st==='new'&&was.v!==upd.v) toast(`Version ${upd.v} is out. Update it from the top right, under your save.`);
   return upd.st; }
 // a new version stays on screen until it's installed: a button at the top, and a dot on Settings
 function showUpdate(){ const n=upd.st==='new'||(upd.st==='installing'&&upd.v);
   const b=$('#ovbtn'); if(b){ b.classList.toggle('has-upd',!!n); b.title=n?`Settings: version ${upd.v} is out`:'Settings'; }
   // one click updates: the installed app downloads, installs and reopens itself (progress in the notification at the top);
   // the portable exe can't replace itself, so it opens the release page
-  const u=$('#updbtn'); if(u){ u.hidden=!n; const busy=upd.st==='installing'; u.disabled=busy;
-    if(n){ u.textContent=busy?'Updating…':`Update to ${upd.v}`; u.title=busy?'Updating: the app closes and opens again':appInstalled&&!upd.noSelf?`Install version ${upd.v} now: the app closes and opens again`:`Version ${upd.v} is out: opens the release page`; } } }
+  // under the save: this version, and whether it's the latest (a click checks again, or installs the new one)
+  const L=$('#verline'); if(!L) return; const vn=`<span class="vn">v${esc(APP_VER)}</span>`;
+  if(!APP){ L.innerHTML=vn; return; }
+  const at=upd.at?new Date(upd.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  let s;
+  if(upd.st==='installing') s=`<button disabled><i class="spin" aria-hidden="true"></i>${esc(upd.prog||'Updating…')}</button>`;
+  else if(n) s=`<button class="vup" data-act="updnow" title="${appInstalled&&!upd.noSelf?`Install version ${esc(upd.v)} now: the app closes and opens again`:`Version ${esc(upd.v)} is out: opens the release page`}">Update to ${esc(upd.v)}</button>`;
+  else if(upd.st==='checking') s=`<button disabled><i class="spin" aria-hidden="true"></i>Checking…</button>`;
+  else if(upd.st==='latest') s=`<button class="ok" data-act="updcheck" title="Checked at ${at}. Click to check again">Up to date</button>`;
+  else if(upd.st==='error') s=`<button class="bad" data-act="updcheck" title="Couldn't reach GitHub. Click to try again">Couldn't check</button>`;
+  else s=`<button data-act="updcheck">Check for updates</button>`;
+  L.innerHTML=`${vn}<span aria-hidden="true">·</span>${s}`; }
 // when the app starts (a retry a minute later if GitHub can't be reached) and every 30 minutes while it's open
 let updTimer=null;
 function scheduleUpdateChecks(){
@@ -3482,7 +3515,7 @@ async function installUpdate(){
   if(!APP||!APP.updateInstall||upd.st!=='new') return;
   upd.st='installing'; upd.err=''; upd.prog='Downloading…'; showUpdate(); if($('#setdlg')) openSettings();
   toast(`Updating to ${upd.v}: ${upd.prog}`,'busy');
-  const stop=APP.onUpdateProgress(([got,total])=>{ upd.prog=total?`Downloading… ${Math.min(100,Math.round(got/total*100))}%`:`Downloading… ${(got/1048576).toFixed(1)} MB`; if(got&&total&&got>=total) upd.prog='Installing…'; const el=$('#upd-prog'); if(el) el.textContent=upd.prog; toast(`Updating to ${upd.v}: ${upd.prog}${upd.prog==='Installing…'?' The app closes and opens again.':''}`,'busy'); });
+  const stop=APP.onUpdateProgress(([got,total])=>{ upd.prog=total?`Downloading… ${Math.min(100,Math.round(got/total*100))}%`:`Downloading… ${(got/1048576).toFixed(1)} MB`; if(got&&total&&got>=total) upd.prog='Installing…'; showUpdate(); const el=$('#upd-prog'); if(el) el.textContent=upd.prog; toast(`Updating to ${upd.v}: ${upd.prog}${upd.prog==='Installing…'?' The app closes and opens again.':''}`,'busy'); });
   try{ await APP.updateInstall(); }
   catch(e){ stop(); upd.st='new'; const m=String(e||'');
     // a release built without the update files can't install itself: send people to the release page
@@ -3513,8 +3546,8 @@ if(!APP){ const b=document.getElementById('ovbtn'); if(b) b.hidden=false; }
 // the app's tray icon is always there; these make the close and minimize buttons hide the planner in it
 function windowSetPage(){ const s=setGet();
   return `<h4 class="spt">Window</h4>
-    <div class="ovsec"><p class="msg">While the app runs, its icon sits in the tray next to the clock (Windows may tuck it behind the ^ arrow). Click it to open the planner; right-click it to show or hide the overlay, or to quit.</p></div>
-    <div class="ovsec">${ovTgl('set-closetray',!!s.closeTray,'Close button hides the planner in the tray')}
+    <div class="ovsec"><p class="msg">While the app runs, its icon sits in the tray next to the clock (Windows may tuck it behind the ^ arrow). Click it to open the app; right-click it to show or hide the overlay, or to quit.</p></div>
+    <div class="ovsec">${ovTgl('set-closetray',!!s.closeTray,'Close button hides the app in the tray')}
       <p class="msg">The ✕ keeps the app running, so the overlay and the save watcher carry on while you play. To close the app for real, right-click the tray icon and pick Quit.</p></div>
     <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}
       <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>`; }
@@ -3536,7 +3569,7 @@ function openOverlayDlg(){ openSettings('overlay'); }
 // a hotkey: press the button, then the key (with Ctrl, Alt, Shift or Win if you like); Esc cancels, Remove clears it
 function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k;
   return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l" aria-describedby="${id}-h">${rec?'Press a key… Esc cancels':`<kbd>${esc(keyName(val))}</kbd>`}</button>${val&&!rec?`<button class="btn sm ghost" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey">Remove</button>`:''}</div>
-    <span class="fhelp" id="${id}-h">${help}</span>${!rec&&hkPlain(val)?`<span class="fhelp hkwarn">The game won't get ${esc(keyName(val))} while the planner is open. Add Ctrl, Alt or Shift, or pick a key you don't play with.</span>`:''}</div>`; }
+    <span class="fhelp" id="${id}-h">${help}</span>${!rec&&hkPlain(val)?`<span class="fhelp hkwarn">The game won't get ${esc(keyName(val))} while the app is open. Add Ctrl, Alt or Shift, or pick a key you don't play with.</span>`:''}</div>`; }
 async function setHotkey(which,combo){ keyRec=null; const o=ovlGet(), prev=o[which], taken=Object.keys(HK_NAME).find(k=>k!==which&&combo&&o[k]===combo);
   if(taken){ toast(`${keyName(combo)} is already the ${HK_NAME[taken]} hotkey`,'bad'); openSettings('overlay'); return; }
   const apply=async n=>{ if(which==='tkey') await APP.overlay.toggleKey(n.tkey); else if(which==='dkey'){ if(n.on) await APP.overlay.dayKey(n.day?n.dkey:''); } else if(n.on) await APP.overlay.hotkey(n.timer?n.key:''); if(n.on) APP.overlay.config(ovlCfg(n)); };
@@ -3585,7 +3618,7 @@ async function storeSaveRows(rows, info){
     for(let i=0;i<chunks;i++) await db.doc('save/c'+i).set({stamp:info.at,rows:rows.slice(i*N,(i+1)*N)});
     await db.doc('save/meta').set({stamp:info.at,chunks,name:info.name,file:info.file||'',count:info.count,at:info.at});
     for(let i=chunks;i<old;i++){ try{ await db.doc('save/c'+i).delete(); }catch(e){} }
-  }catch(e){ return e&&e.code==='quota_exceeded' ? 'Your planner storage is full, so the relic list could not be kept.' : "Loaded, but the relic list couldn't be saved to your account. Try again."; }
+  }catch(e){ return e&&e.code==='quota_exceeded' ? 'Your browser storage is full, so the relic list could not be kept.' : "Loaded, but the relic list couldn't be saved to your account. Try again."; }
   return null;
 }
 
@@ -3944,4 +3977,11 @@ document.addEventListener('mousedown',ev=>{ const sel=ev.target.closest&&ev.targ
 document.addEventListener('keydown',ev=>{ const sel=ev.target; if(ssOpen||!ssWants(sel)) return;
   if(ev.key==='Enter'||ev.key===' '||(ev.altKey&&ev.key==='ArrowDown')){ ev.preventDefault(); ssOpenFor(sel); } },true);
 addEventListener('resize',()=>ssClose(false)); document.addEventListener('scroll',ev=>{ if(ssOpen&&!ssOpen.pop.contains(ev.target)) ssClose(false); },true);
+/* ============ STICKY TOP ============ */
+// the title, save and tabs stay at the top; once the page scrolls under them they get a solid background
+(function(){ const c=$('#chrome'); if(!c) return;
+  const h=()=>document.documentElement.style.setProperty('--chrome-h',(c.offsetHeight+8)+'px');
+  const st=()=>c.classList.toggle('stuck',scrollY>2);
+  addEventListener('scroll',st,{passive:true}); addEventListener('resize',h); if(window.ResizeObserver) new ResizeObserver(h).observe(c); h(); st(); })();
+showUpdate();
 </script>

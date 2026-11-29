@@ -1,4 +1,4 @@
-Nightreign Relic Planner — third-party notices
+Nightreign Companion — third-party notices
 
 Not affiliated with FromSoftware or Bandai Namco. ELDEN RING NIGHTREIGN and its game data belong to their owners.
 
