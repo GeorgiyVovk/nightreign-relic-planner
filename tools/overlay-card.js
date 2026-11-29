@@ -39,7 +39,7 @@
 .oc-dl{display:flex;align-items:baseline;gap:8px;font-size:14px;white-space:nowrap}
 .oc-dn{font-size:12px;color:var(--oc-muted)}
 .oc-dt b{font-weight:600;font-variant-numeric:tabular-nums}
-.oc-day.oc-idle .oc-dt{color:var(--oc-muted)}
+.oc-idle .oc-dt{color:var(--oc-muted)}
 .oc-dtrack{position:relative;height:6px;border-radius:3px;background:rgba(175,195,227,.18);overflow:hidden}
 .oc-dtrack i{position:absolute;top:0;bottom:0;background:var(--oc-bad);opacity:.75}
 .oc-dtrack s{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.45)}
@@ -60,8 +60,6 @@
 .oc-trackw b{position:absolute;top:0;bottom:0;width:var(--mk,3px);margin-left:calc(var(--mk,3px) / -2);background:var(--mkc,#fff);border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
 .oc-tm.oc-safe .oc-big,.oc-tm.oc-safe .oc-zl,.oc-tm.oc-safe .oc-zbig{color:var(--oc-good)}
 .oc-tm.oc-danger .oc-big,.oc-tm.oc-danger .oc-zl,.oc-tm.oc-danger .oc-zbig{color:var(--oc-bad)}
-.oc-idle .oc-big{font-size:22px;color:var(--oc-muted);font-weight:500}
-.oc-idle .oc-main{min-height:38px;align-items:center}
 /* the frame takes the zone's colour, thick enough to read without the bar; drawn inside, so nothing moves */
 .oc.oc-alert{border-color:var(--oc-bad);box-shadow:inset 0 0 0 2px var(--oc-bad)}
 .oc.oc-calm{border-color:var(--oc-good);box-shadow:inset 0 0 0 2px var(--oc-good)}
@@ -73,7 +71,6 @@
 .oc-simple.oc-safe{background:#3E9B60} .oc-simple.oc-danger{background:#D2483A} .oc-simple.oc-run{background:#F2F4F8}
 .oc-tm.oc-simple.oc-safe .oc-zbig,.oc-tm.oc-simple.oc-danger .oc-zbig{color:#fff}
 .oc-simple .oc-main{min-height:38px;align-items:center}
-.oc-simple.oc-idle .oc-zbig{color:var(--oc-muted);font-weight:500;letter-spacing:0;text-transform:none;font-size:22px}
 `;
   // "Ctrl+Shift+KeyO" as people say it: Ctrl + Shift + O
   const keyName = k => String(k || '').split('+').filter(Boolean).map(t => t === 'Super' ? 'Win' : t.replace(/^Key(?=[A-Z]$)/, '').replace(/^Digit(?=\d$)/, '').replace(/^Numpad/, 'Num ').replace(/^Arrow/, '')).join(' + ');
@@ -163,11 +160,12 @@
       const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff';
       return `<div class="oc-trackw" style="--mk:${mk}px;--mkc:${mkc}"><div class="oc-track" style="height:${h}px">${segs.join('')}${at == null ? '' : `<s style="width:${at}%"></s>`}</div>${at == null ? '' : `<b style="left:${at}%"></b>`}</div>`;
     }
-    // before the timer starts it says Ready and names the hotkey; after that there are no labels at all
-    const ready = simple => `<div class="oc-sec oc-tm ${simple ? 'oc-simple ' : ''}oc-idle"><div class="oc-main"><span class="${simple ? 'oc-zbig' : 'oc-big'}">Ready</span></div><span class="oc-hint">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `Double-press ${esc(keyName(cfg.key) || 'the hotkey')} when the status shows`}</span>`;
+    // before the timer starts: one quiet line naming the hotkey, like the day timer's (the big numbers and the bar come
+    // when it runs); after that there are no labels at all
+    const ready = () => `<div class="oc-sec oc-tm oc-idle"><div class="oc-dl"><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `Double-press ${esc(keyName(cfg.key) || 'the hotkey')} when the status shows`}</span></div></div>`;
     function full(x) {
       const bar = cfg.showBar !== false, nums = cfg.showTime !== false, names = cfg.showZone !== false;
-      if (x == null) return { state: 'idle', html: ready(false) + (bar ? track(null) : '') + '</div>' };
+      if (x == null) return { state: 'idle', html: ready() };
       const z = zoneAt(x), nx = nextChange(x), state = stateOf(z);
       // without the seconds, the zone name takes the big line (nothing there outside a zone)
       const main = nums ? `<div class="oc-main"><span class="oc-big">${x.toFixed(1)}<small>s</small></span>${z && names ? `<span class="oc-zl">${zname(z)}</span>` : ''}</div><span class="oc-hint">${nx || '&nbsp;'}</span>`
@@ -175,7 +173,7 @@
       return { state, html: `<div class="oc-sec oc-tm oc-${state}">${main}${bar ? track(x) : ''}</div>` };
     }
     function simple(x) {
-      if (x == null) return { state: 'idle', html: ready(true) + '</div>' };
+      if (x == null) return { state: 'idle', html: ready() };
       const z = zoneAt(x), state = stateOf(z);
       return { state, html: `<div class="oc-sec oc-tm oc-simple oc-${state}"><div class="oc-main"><span class="oc-zbig">${cfg.showZone !== false ? zname(z) : ''}</span></div></div>` };
     }
@@ -196,7 +194,7 @@
     const bga = Math.min(100, Math.max(0, cfg.bg == null || isNaN(+cfg.bg) ? 70 : +cfg.bg)) / 100;
     return { html, cls, empty: !html, state, bga };
   }
-  // the timer's place while you move the overlay: mid safe zone, so the card shows as it does in a run, not Ready
+  // the timer's place while you move the overlay: mid safe zone, so the card shows as it does in a run, not idle
   function sample(cfg) {
     const C = Math.max(1, +(cfg || {}).cycle || 20), z = ((cfg || {}).zones || []).find(z => z.c === 'g' && z.a !== z.b);
     return z ? (z.a + ((z.b - z.a + C) % C) / 2) % C : +(cfg || {}).start || 0;

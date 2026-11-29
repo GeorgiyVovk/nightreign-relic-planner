@@ -41,7 +41,7 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
     T.core.invoke('overlay_fit', {h, w}).catch(() => {});
   }
   // while you move it, the card looks as it will in a run: the planner's example Nightlord when no run is going on,
-  // and the timer as if running (mid safe zone) instead of Ready
+  // and the timer as if running (mid safe zone) instead of the idle line
   // the planner's preview shows this same card: it hears when the cycle started (wall clock) or that it isn't running
   let sent = '';
   const wall = p => p ? Date.now() - (performance.now() - p) : null;

@@ -3450,7 +3450,7 @@ let prevTimer=null, ovTimerEpoch=null, ovDayEpoch=null, ovDayN=0;   // the overl
 const exampleRun=()=>{ const r=runs[0]; return r&&NLORD[r.nl%10]?{nl:r.nl%10,mode:r.mode,ev:!!r.u}:{nl:5,mode:2,ev:false}; };
 function ovPreview(){ const el=$('#ov-prev'), OC=window.NROverlayCard; if(!el||!OC){ clearInterval(prevTimer); prevTimer=null; return; }
   // the preview is the card the overlay shows right now, same size: this run's Nightlord (the example only while you move it,
-  // as the overlay does), and the timer where the overlay's is (Ready until it runs; mid safe zone while you move it)
+  // as the overlay does), and the timer where the overlay's is (one line until it runs; mid safe zone while you move it)
   const o=ovlGet(), cfg=ovlCfg(o), last=!curRun&&!ovlMoving&&runs.length&&NLORD[runs[0].nl%10]?exampleRun():null, ex=cfg.nl&&!curRun&&(ovlMoving||!!last);
   const tRun=cfg.timer&&ovTimerEpoch?((+o.start||0)+(Date.now()-ovTimerEpoch)/1000)%Math.max(1,+o.cycle||20):null;
   const t=!cfg.timer?null:tRun!=null?tRun:ovlMoving?OC.sample(cfg):null;
