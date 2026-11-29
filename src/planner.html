@@ -714,7 +714,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
    bottom are cut off, fading out to the right (.nlb0 … .nlb9 set --nlbg, made once from the game icons) */
 .nlbg{position:relative;overflow:hidden;isolation:isolate}
 .nlbg::before{content:"";position:absolute;z-index:-1;left:-4px;top:50%;width:var(--nlbw,120px);aspect-ratio:1;transform:translateY(-50%);background:var(--nlbg) center/contain no-repeat;-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent 92%);mask-image:linear-gradient(90deg,#000 35%,transparent 92%);opacity:var(--nlbo,.4);pointer-events:none}
-.run > summary.nlbg{--nlbw:150px} .htab td.nlbg{--nlbw:110px;--nlbo:.32}
+.run > summary.nlbg{--nlbw:150px} .htab td.nlbg{--nlbw:110px;--nlbo:.32} .htab td.nlbg[class*=nfb]{--nlbw:120px;--nlbo:.4}
+/* a Nightfarer's portrait sits at the right of a player's card, fading out to the left */
+.rpl.nlbg::before{left:auto;right:-6px;--nlbw:150px;-webkit-mask-image:linear-gradient(270deg,#000 30%,transparent 95%);mask-image:linear-gradient(270deg,#000 30%,transparent 95%)}
 .run .nl small{font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
 .run .nlunk{display:inline-block;vertical-align:2px;margin-left:8px;padding:1px 7px;border-radius:999px;font-family:var(--f-body);font-size:11px;font-weight:600;color:var(--rar2);background:color-mix(in srgb,var(--rar2) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rar2) 45%,transparent)}
 .run .res{font-size:12px;font-weight:600;color:var(--bad);white-space:nowrap}
@@ -1926,8 +1928,11 @@ const runNl = r => (r.u?'Everdark ':'')+nlName(r.nl);   // r.u: the run's Nightl
 // a Nightlord's expedition medallion (the game's), or nothing where the page has none
 // a Nightlord's medallion as a row's background: the class that sets it, or nothing where the page has no medallions
 const nlBg = nl => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NL'+(nl%10))?` nlbg nlb${nl%10}`:''; };
+// a Nightfarer's portrait the same way (Nightfarer number 1 Wylder … 10 Undertaker)
+const nfBg = c => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NF'+c)?` nlbg nfb${c}`:''; };
 (()=>{ const OC=window.NROverlayCard; if(!OC||!OC.img) return; const st=document.createElement('style');
-  st.textContent=Array.from({length:10},(_,i)=>OC.img('NL'+i)?`.nlb${i}{--nlbg:url("${OC.img('NL'+i)}")}`:'').join('\n'); document.head.append(st); })();
+  st.textContent=Array.from({length:10},(_,i)=>OC.img('NL'+i)?`.nlb${i}{--nlbg:url("${OC.img('NL'+i)}")}`:'').join('\n')
+    +Array.from({length:10},(_,i)=>OC.img('NF'+(i+1))?`.nfb${i+1}{--nlbg:url("${OC.img('NF'+(i+1))}")}`:'').join('\n'); document.head.append(st); })();
 const nfName = c => SV_CHARS[c-1] || 'Nightfarer';
 const AFFN={5:'Fire',6:'Lightning',7:'Sacred',8:'Magic',9:'Cold',10:'Poison',11:'Blood'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2080,7 +2085,7 @@ function histRunHtml(r){
   const rt=don?`<span>${dur}Depth ${r.db}</span><span>${int(r.rb)} → ${int(rAfter(r))} <span class="${d>0?'up':d<0?'down':''}">${d>0?'+':''}${d?int(d):'±0'}</span></span>`:`<span>${dur}Normal</span>`;
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
-  const players=r.pl.map((p,i)=>`<button class="rpl rplb" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
+  const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
       <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary class="${nlBg(r.nl).trim()}">
     <span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small>${r.u?'<span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</span>
@@ -2189,7 +2194,7 @@ function renderStats(){
       ${byNl.map(nlRow).join('')}</tbody>
       </table></section>
     <section class="panel"><div class="ph"><h2>Your Nightfarers</h2></div><table class="htab"><thead><tr><th>Nightfarer</th><th>Runs</th><th>Won</th><th>Win rate</th><th>Kills/run</th></tr></thead><tbody>
-      ${byNf.map(e=>`<tr><td>${hfLink('nf',e.k,nfName(e.k))}</td><td>${e.n}</td><td>${e.w}</td><td>${wrCell(e)}</td><td title="Average per run">${Math.round(e.kills/e.n)}</td></tr>`).join('')}</tbody></table>
+      ${byNf.map(e=>`<tr><td class="${nfBg(e.k).trim()}">${hfLink('nf',e.k,nfName(e.k))}</td><td>${e.n}</td><td>${e.w}</td><td>${wrCell(e)}</td><td title="Average per run">${Math.round(e.kills/e.n)}</td></tr>`).join('')}</tbody></table>
 </section>
     <section class="panel"><div class="ph"><h2>Teammates</h2></div>${top.length?`<table class="htab"><thead><tr><th>Player</th><th>Runs</th><th>Won</th><th>Win rate</th></tr></thead><tbody>
       ${top.map(e=>`<tr><td>${hfLink('mate',e.k,esc(e.k))}<span class="s2">${[...e.chars.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>nfName(c)).join(', ')}${editedRuns.get(e.k)?` · <span class="redit">edited relics in ${editedRuns.get(e.k)===1?'1 run':editedRuns.get(e.k)+' runs'}</span>`:''}</span></td><td>${e.n}</td><td>${e.w}</td><td>${wrCell(e)}</td></tr>`).join('')}</tbody></table><div class="hmore">${editedRuns.size?`<span class="redit">Edited relics seen on: ${esc([...editedRuns.keys()].join(', '))}</span>`:''}${more('m',mates.length,top.length)}</div>`:`<p class="msg">Only solo runs here.</p>`}</section>
