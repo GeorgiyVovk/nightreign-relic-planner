@@ -191,6 +191,15 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
   #pg-damage > .col{display:contents}
   #pg-damage .buildp{order:1} #pg-damage .wgroup{order:2} #pg-damage .enemyp{order:3} #pg-damage .damagep{order:4} #pg-damage .activep{order:6} #pg-damage .endetp{order:7} #pg-damage > .col > [hidden]{order:8}}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+/* calculator, two columns: the Build and Enemy cards side by side at one height, then the weapon on the left and the
+   damage, what's active and the enemy's details down the right */
+@media (min-width:1001px){
+  #pg-damage{grid-template-rows:auto auto auto 1fr}
+  #pg-damage > .col{display:contents}
+  #pg-damage .buildp{grid-column:1;grid-row:1} #pg-damage .enemyp{grid-column:2;grid-row:1}
+  #pg-damage .wgroup{grid-column:1;grid-row:2 / span 3;align-self:start}
+  #pg-damage .damagep{grid-column:2;grid-row:2;align-self:start} #pg-damage .activep{grid-column:2;grid-row:3;align-self:start} #pg-damage .endetp{grid-column:2;grid-row:4;align-self:start}
+  #pg-damage > .col > [hidden]{display:none} }
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;min-width:0}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -2399,7 +2408,7 @@ function renderEnemy(){
   let h=`<div class="enrow"><select id="en-pick" aria-label="Enemy">${opts}</select>`;
   if(e.d2!==1) h+=tg('en-day2',st.day2,'Day 2',`On the second day this enemy has ×${e.d2} HP`);
   if(st.depth>0&&e.mut) h+=tg('en-aura',st.aura,'Red aura',`Mutated in Deep of Night: ×${e.mut} HP and more damage`);
-  h+=`</div><p class="enwhere">${e.dummy?'Training dummy: no damage negation, no status resistance, nothing scales its HP':esc(ENEMY_CATS[e.cat])}</p>`;
+  h+=`</div>`;
   { const c=build.combat, b=bossOf(e);
     const ec=`<div class="sub ensub">On the enemy</div><div class="conds enconds">${ENEMY_DEBUFFS.filter(d=>debuffFits(d,b)).map(d=>{ const imm=d.st&&immune(b,d.st), on=!!c.cond[d.k]&&!imm;
       if(d.max){ const n=Math.min(d.max,+c.cond[d.k]||0); return `<button class="cond ${n?'on':''}" data-stk="${d.k}" aria-pressed="${n>0}" title="${esc(d.t)}"><span class="cbox" aria-hidden="true">${n?'×'+n:''}</span>${d.n}</button>`; }
