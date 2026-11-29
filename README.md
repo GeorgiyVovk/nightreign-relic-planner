@@ -51,6 +51,8 @@ The numbers come from the game's regulation; the formulas that join them are mea
 
 Other buffs, boss HP and negation, and status buildup come from the data and aren't checked in game yet. Every number measured in game is a case in `tools/measured.js`, and each build checks the calculator still gives it.
 
+Pickers with a long list (weapon passives, dormant powers, talismans, weapons, spells, enemies, presets) open a list you can type into: every word you type has to be in the name; arrows and Enter pick, Esc closes.
+
 ## Settings
 
 The gear button in the header opens Settings, with its pages down the left (the website has only History):
