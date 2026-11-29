@@ -21,7 +21,7 @@
 .oc-id{display:flex;flex-direction:column;gap:1px;min-width:0}
 /* the Nightlord's medallion beside its name */
 .oc-hd{display:flex;align-items:center;gap:10px}
-.oc-nli{flex:none;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.oc-nli{flex:none;width:36px;height:36px}
 .oc-wait .oc-nli{visibility:hidden}
 .oc-sub{font-size:12px;color:var(--oc-muted)}
 /* what the Nightlord is weak to, one row under the name: damage types | statuses, as the game's icons */
