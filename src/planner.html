@@ -241,7 +241,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 /* slots */
 .slotrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:620px){.slotrow{grid-template-columns:minmax(0,1fr)}}
-.slotlabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.slotlabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px;font-family:var(--f-display);font-size:15px;font-weight:600;color:var(--muted)}
 .slotlabel:first-child{margin-top:0}
 .slot{border:1px dashed var(--line2);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:92px;background:var(--surface2);min-width:0}
 .slot.filled{border:2px solid var(--c);background:var(--surface)}
@@ -530,6 +530,9 @@ table.bt{border-collapse:collapse;width:100%;font-size:12px;min-width:600px}
 .enrow{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-bottom:16px}
 .enrow select{flex:1 1 240px;min-width:0;font-weight:600}
 .sbar.ar{--c:var(--accent)}
+.sbar.ar .bk{font-size:12px;font-weight:500;letter-spacing:0}
+.sbar.ar .bl{color:var(--muted)}
+.sbar.ar .track{display:none}
 .enwhere{margin:-8px 0 14px;font-size:12px;color:var(--muted)}
 .enwhere.dgear{margin:6px 0 14px}
 @media (max-width:560px){.sbar.blank{display:none}}
@@ -952,7 +955,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
   </div>
   <div class="col">
     <section class="panel enemyp">
-      <div class="ph"><h2>Enemy</h2><div class="phr"><div class="seg" id="enplayers" role="group" aria-label="Players"><button data-enp="1" aria-pressed="true">Solo</button><button data-enp="2" aria-pressed="false">Duo</button><button data-enp="3" aria-pressed="false">Trio</button></div><div class="lvlbox"><label for="en-mode">Mode</label><select id="en-mode"><option value="0">Normal</option><option value="1">Depth 1</option><option value="2">Depth 2</option><option value="3">Depth 3</option><option value="4">Depth 4</option><option value="5">Depth 5</option></select></div></div></div>
+      <div class="ph"><h2>Enemy</h2><div class="phr"><div class="seg" id="enplayers" role="group" aria-label="Players"><button data-enp="1" aria-pressed="true">Solo</button><button data-enp="2" aria-pressed="false">Duo</button><button data-enp="3" aria-pressed="false">Trio</button></div><div class="lvlbox"><select id="en-mode" aria-label="Mode"><option value="0">Normal</option><option value="1">Depth 1</option><option value="2">Depth 2</option><option value="3">Depth 3</option><option value="4">Depth 4</option><option value="5">Depth 5</option></select></div></div></div>
       <div id="enemy"></div>
     </section>
     <section class="panel damagep">
@@ -2358,17 +2361,16 @@ function renderWeapon(a){
   STAT5.forEach((k,i)=>{ const c=r.coef[i]; if(c>0) colB.push(row(STATN[k],`${grade(c)} · ${int(c)}`,{t:`Your ${STATN[k]}: ${r.stats[i]}`})); });
   if(!colB.length) colB.push(row('None','—',{cls:'faint'}));
   const colC=[];
-  if(!r.status.length) colC.push(row('None','—',{cls:'faint'}));
   r.status.forEach(({k,val})=>{ const st=STATUS[resIdx(k)]; colC.push(row(st[1],int(Math.round(val)),{c:st[3],t:'Buildup per hit'})); });
   // a "Starting armament inflicts …" relic adds its buildup to the starting weapon
   if(rel){ const SR={start_poison:['poison',35],start_frost:['frost',35],start_bleed:['bleed',25]};
-    collect().list.forEach(x=>{ const z=x.ok&&SR[x.eff.id]; if(!z) return; const st=STATUS[resIdx(z[0])]; if(!st) return; if(!r.status.length&&colC.length===1) colC.length=0;
+    collect().list.forEach(x=>{ const z=x.ok&&SR[x.eff.id]; if(!z) return; const st=STATUS[resIdx(z[0])]; if(!st) return; 
       colC.push(row(`${st[1]} <span class="frel">from relic</span>`,int(z[1]),{c:st[3],t:`Your "${x.eff.n}" relic: buildup per hit`})); }); }
   const n=Math.max(colA.length,colB.length,colC.length);
   const col=(b,title,rows)=>`<div class="scol">${b}<h3 class="sh3">${title}</h3><div class="trows" style="--n:${n}">${rows.join('')}</div></div>`;
-  const bar=`<div class="sbar ar"><div class="bk"><span class="bl">ATTACK POWER</span></div><div class="bv">${int(r.total)}</div><div class="track"><i style="width:${Math.min(100,r.total/250*100).toFixed(1)}%"></i></div></div>`;
+  const bar=`<div class="sbar ar"><div class="bk"><span class="bl">Attack power</span></div><div class="bv">${int(r.total)}</div><div class="track"><i style="width:${Math.min(100,r.total/250*100).toFixed(1)}%"></i></div></div>`;
   const blank=`<div class="sbar blank" aria-hidden="true"><div class="bk">&nbsp;</div><div class="bv">&nbsp;</div><div class="track" style="visibility:hidden"></div></div>`;
-  h+=`<div class="stable">${col(bar,'Attack',colA)}${col(blank,'Scaling',colB)}${col(blank,'Status buildup',colC)}</div>`;
+  h+=`<div class="stable">${col(bar,'Attack',colA)}${col(blank,'Scaling',colB)}${colC.length?col(blank,'Status buildup',colC):''}</div>`;   // no buildup: no column
   host.innerHTML=h;
 }
 function renderSpell(a,cs){
@@ -2839,7 +2841,6 @@ function renderCombat0(){
   const opt=(arr,v)=>arr.map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
 
   $('#combat').innerHTML = `
-  <div class="sub">Right now</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><span class="msg">Your HP</span><div class="seg">${[['full','100%'],['crit','20%']].map(([k,n])=>`<button data-hp="${k}" aria-pressed="${hpNow()===k}">${n}</button>`).join('')}</div></div>
   <div class="conds">${condHtml}</div>
   ${stacks?`<div class="stacks">${stacks}</div>`:''}`;
@@ -2959,8 +2960,11 @@ function renderDamagePage(){
   // the big number is one button press, the first of the chain (every hit it lands, e.g. Raider's charged R2 hits twice);
   // the chain itself is in the table under it
   const p0=MV?MV.hits.filter(h=>h.press===0):[], one1=CH.press[0]>0?CH.press[0]:0;
-  const mvLine=MV?`<span>Motion value <b>${p0.map(h=>`${+h.mv[0].toFixed(1)}%${h.hits>1?` ×${h.hits}`:''}`).join(' + ')}</b> · ${p0[0].plabel}, ${hand}</span>`:'';
-  let d=seg+`<div class="hero"><div class="big">${one1?int(one1):'—'}<small> ${spm?'per cast':'per press'}</small></div><div class="meta"><span>${spm?`Buffs on the ${cs.ch?'charged ':''}${SPELL_KIND[cs.k].one.toLowerCase()} <b>${f2(mainEl?elTot:physTot)}</b>`:`Buffs on the physical part <b>${f2(physTot)}</b>`}</span>${mvLine}<span>Vs. a bare hit, defense included <b>${r.base>0?f2(r.dmg/r.base):'—'}</b></span><span>${hp?`${esc(boss.n)} HP <b>${int(hp)}</b> → <b>${hits??'—'}</b> ${spm?'casts':multi?'presses round the chain':'presses'}`:'HP unknown for this boss'}</span></div></div>`;
+  // beside the big number: only what changes it (buffs, the enemy), and how many to kill it
+  const bufT=spm?(mainEl?elTot:physTot):physTot, vsT=r.base>0?r.dmg/r.base:1;
+  const heroMeta=(Math.abs(bufT-1)>0.0005?`<span>Buffs <b>${f2(bufT)}</b></span>`:'')+(Math.abs(vsT-1)>0.0005?`<span>Vs. ${esc(boss.n)} <b>${f2(vsT)}</b></span>`:'')
+    +`<span>${hp?`<b>${hits??'—'}</b> ${spm?'casts':'presses'} to kill <span class="msg">· ${int(hp)} HP</span>`:'HP unknown for this boss'}</span>`;
+  let d=seg+`<div class="hero"><div class="big">${one1?int(one1):'—'}<small> ${spm?'per cast':'per press'}</small></div><div class="meta">${heroMeta}</div></div>`;
   if(multi) d+=`<table class="chaint"><thead><tr><th>Hit</th><th>Type</th><th class="r">Motion value</th><th class="r">Damage</th></tr></thead><tbody>${CH.hs.map(x=>`<tr><td>${x.h.label.replace(/^[^-]+-/,'')}${x.h.hits>1?` <span class="msg">×${x.h.hits}</span>`:''}</td><td>${(PTYPES.find(p=>p[0]===x.h.ptype)||PTYPES[0])[1]}</td><td class="r">${+x.h.mv[0].toFixed(1)}%</td><td class="r b">${int(x.dmg)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Chain</td><td class="r b">${int(CH.total)}</td></tr></tfoot></table>`;
   // the weapon's status buildup against this enemy
   if(MV){ const cw=curWeapon(), en=enemyNow(), stv=weaponAR(cw,s.a).status;
