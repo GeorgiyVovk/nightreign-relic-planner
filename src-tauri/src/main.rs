@@ -11,7 +11,8 @@
 // can crash it on Alt+Tab), the app starts again on its own: shown if you were in it, otherwise quietly in the tray.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -64,6 +65,17 @@ struct AppState {
     min_to_tray: AtomicBool,
     /// whether the planner window has the focus, so a restart after a crash knows whether to come to the front
     main_focused: AtomicBool,
+    /// Settings > Backups: the save to copy when the app closes or from the tray, and how many copies to keep
+    backup: Mutex<BackupCfg>,
+}
+
+#[derive(Default, Clone)]
+struct BackupCfg {
+    path: String,
+    label: String,
+    on_close: bool,
+    max: u32,
+    tz_min: i64,
 }
 
 /// %APPDATA%\Nightreign
@@ -299,6 +311,227 @@ fn data_save(json: String, app: AppHandle) -> Result<(), String> {
     fs::rename(&tmp, &f).map_err(|e| e.to_string())
 }
 
+// ---- Save backups ----
+// Copies of the save go to the app's own folder (…\AppData\Roaming\io.github.georgiyvovk.nightreign-relic-planner\backups).
+// The save itself is only read; putting a backup back is left to the player (close the game, copy it over the save).
+// index.json keeps, per copy: which save it came from, what was on it, why it was made, and whether it's pinned
+// (pinned copies are never removed and don't count towards the limit).
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+struct BackupMeta {
+    src: String,
+    label: String,
+    reason: String,
+    at: f64,
+    hash: String,
+    #[serde(default)]
+    pinned: bool,
+}
+
+#[derive(Serialize)]
+struct BackupItem {
+    name: String,
+    size: u64,
+    #[serde(flatten)]
+    meta: BackupMeta,
+}
+
+#[derive(Serialize)]
+struct BackupResult {
+    name: String,
+    skipped: bool,
+    at: f64,
+}
+
+#[derive(Serialize)]
+struct BackupStateOut {
+    latest: Option<f64>,
+    current: bool,
+}
+
+fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let d = app.path().app_data_dir().map_err(|e| e.to_string())?.join("backups");
+    fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    Ok(d)
+}
+
+fn load_index(dir: &Path) -> BTreeMap<String, BackupMeta> {
+    let mut idx: BTreeMap<String, BackupMeta> =
+        fs::read_to_string(dir.join("index.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    // copies the player deleted by hand leave the list
+    idx.retain(|name, _| dir.join(name).is_file());
+    idx
+}
+
+fn save_index(dir: &Path, idx: &BTreeMap<String, BackupMeta>) {
+    let _ = fs::write(dir.join("index.json"), serde_json::to_string_pretty(idx).unwrap_or_default());
+}
+
+/// FNV-1a: a fingerprint of the save, so the same save isn't copied twice in a row
+fn fingerprint(b: &[u8]) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for x in b {
+        h ^= *x as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("{:016x}", h)
+}
+
+fn now_ms() -> f64 {
+    std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
+}
+
+/// "2026-12-01 03-26-05" in the player's local time (tz_min: minutes east of UTC)
+fn stamp_name(ms: f64, tz_min: i64) -> String {
+    let secs = (ms / 1000.0) as i64 + tz_min * 60;
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    // days since 1970-01-01 to a date (Howard Hinnant's civil_from_days)
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", y, m, d, rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
+/// Removes the oldest unpinned copies past the limit (0 = no limit).
+fn prune(dir: &Path, idx: &mut BTreeMap<String, BackupMeta>, max: u32) {
+    if max == 0 {
+        return;
+    }
+    let mut free: Vec<(String, f64)> = idx.iter().filter(|(_, m)| !m.pinned).map(|(n, m)| (n.clone(), m.at)).collect();
+    free.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    for (name, _) in free.into_iter().skip(max as usize) {
+        let _ = fs::remove_file(dir.join(&name));
+        idx.remove(&name);
+    }
+}
+
+fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, tz_min: i64) -> Result<BackupResult, String> {
+    let bytes = fs::read(src).map_err(|e| e.to_string())?;
+    let hash = fingerprint(&bytes);
+    let dir = backup_dir(app)?;
+    let mut idx = load_index(&dir);
+    let src_s = src.to_string_lossy().to_string();
+    // the newest copy of this save is already this exact save: nothing to do
+    if let Some((name, m)) = idx.iter().filter(|(_, m)| m.src == src_s).max_by(|a, b| a.1.at.partial_cmp(&b.1.at).unwrap_or(std::cmp::Ordering::Equal)) {
+        if m.hash == hash {
+            return Ok(BackupResult { name: name.clone(), skipped: true, at: m.at });
+        }
+    }
+    let at = now_ms();
+    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "save".into());
+    let ext = src.extension().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sl2".into());
+    let base = format!("{} {} {}", stem, stamp_name(at, tz_min), reason);
+    let mut name = format!("{}.{}", base, ext);
+    let mut n = 2;
+    while dir.join(&name).exists() {
+        name = format!("{} ({}).{}", base, n, ext);
+        n += 1;
+    }
+    fs::write(dir.join(&name), &bytes).map_err(|e| e.to_string())?;
+    idx.insert(name.clone(), BackupMeta { src: src_s, label: label.into(), reason: reason.into(), at, hash, pinned: false });
+    prune(&dir, &mut idx, max);
+    save_index(&dir, &idx);
+    Ok(BackupResult { name, skipped: false, at })
+}
+
+/// What the app should copy on close and from the tray, kept up to date by the page.
+#[tauri::command]
+fn backup_config(path: String, label: String, on_close: bool, max: u32, tz_min: i64, state: State<AppState>) {
+    let ok = readable(Path::new(&path), &state);
+    if let Ok(mut c) = state.backup.lock() {
+        *c = BackupCfg { path: if ok { path } else { String::new() }, label, on_close, max, tz_min };
+    }
+}
+
+#[tauri::command]
+fn backup_now(path: String, reason: String, label: String, max: u32, tz_min: i64, app: AppHandle, state: State<AppState>) -> Result<BackupResult, String> {
+    let p = PathBuf::from(&path);
+    if !readable(&p, &state) {
+        return Err("Not allowed".into());
+    }
+    let reason: String = reason.chars().filter(|c| c.is_ascii_alphanumeric()).take(12).collect();
+    do_backup(&app, &p, if reason.is_empty() { "manual" } else { &reason }, &label, max, tz_min)
+}
+
+#[tauri::command]
+fn backup_list(app: AppHandle) -> Result<Vec<BackupItem>, String> {
+    let dir = backup_dir(&app)?;
+    let idx = load_index(&dir);
+    save_index(&dir, &idx);
+    let mut out: Vec<BackupItem> = idx
+        .into_iter()
+        .map(|(name, meta)| BackupItem { size: fs::metadata(dir.join(&name)).map(|m| m.len()).unwrap_or(0), name, meta })
+        .collect();
+    out.sort_by(|a, b| b.meta.at.partial_cmp(&a.meta.at).unwrap_or(std::cmp::Ordering::Equal));
+    Ok(out)
+}
+
+#[tauri::command]
+fn backup_pin(name: String, pinned: bool, app: AppHandle) -> Result<(), String> {
+    let dir = backup_dir(&app)?;
+    let mut idx = load_index(&dir);
+    let m = idx.get_mut(&name).ok_or("No such backup")?;
+    m.pinned = pinned;
+    save_index(&dir, &idx);
+    Ok(())
+}
+
+/// Applies a new limit right away (the oldest unpinned copies past it go).
+#[tauri::command]
+fn backup_prune(max: u32, app: AppHandle) -> Result<(), String> {
+    let dir = backup_dir(&app)?;
+    let mut idx = load_index(&dir);
+    prune(&dir, &mut idx, max);
+    save_index(&dir, &idx);
+    Ok(())
+}
+
+/// When this save was last copied, and whether that copy is the save as it is now.
+#[tauri::command]
+fn backup_state(path: String, app: AppHandle, state: State<AppState>) -> Result<BackupStateOut, String> {
+    let p = PathBuf::from(&path);
+    if !readable(&p, &state) {
+        return Err("Not allowed".into());
+    }
+    let dir = backup_dir(&app)?;
+    let idx = load_index(&dir);
+    let latest = idx.values().filter(|m| m.src == path).max_by(|a, b| a.at.partial_cmp(&b.at).unwrap_or(std::cmp::Ordering::Equal)).cloned();
+    let current = match (&latest, fs::read(&p)) {
+        (Some(m), Ok(b)) => m.hash == fingerprint(&b),
+        _ => false,
+    };
+    Ok(BackupStateOut { latest: latest.map(|m| m.at), current })
+}
+
+/// Opens the backups folder in Explorer (the path is the app's own, the page passes nothing).
+#[tauri::command]
+fn open_backups(app: AppHandle) -> Result<(), String> {
+    let dir = backup_dir(&app)?;
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(&dir).spawn();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&dir).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&dir).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// A backup the app makes by itself (closing, the tray): with what the page last told it.
+fn backup_from_config(app: &AppHandle, reason: &str, only_if_on_close: bool) {
+    let cfg = app.state::<AppState>().backup.lock().map(|c| c.clone()).unwrap_or_default();
+    if cfg.path.is_empty() || (only_if_on_close && !cfg.on_close) {
+        return;
+    }
+    let r = do_backup(app, Path::new(&cfg.path), reason, &cfg.label, cfg.max, cfg.tz_min);
+    let _ = app.emit("backup:done", r.ok().map(|x| x.skipped));
+}
+
 const RELEASES: &str = "https://github.com/GeorgiyVovk/nightreign-relic-planner/releases/latest";
 
 /// Opens the app's latest release page in the default browser, for Settings > Updates.
@@ -523,9 +756,10 @@ fn show_main(app: &AppHandle) {
 /// and quits, which closes the app for real whatever the close button does.
 fn make_tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Nightreign Companion", true, None::<&str>)?;
+    let backup = MenuItem::with_id(app, "backup", "Back up the save now", true, None::<&str>)?;
     let overlay = MenuItem::with_id(app, "overlay", "Show or hide the overlay", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &overlay, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &overlay, &backup, &PredefinedMenuItem::separator(app)?, &quit])?;
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Nightreign Companion")
         .menu(&menu)
@@ -535,6 +769,7 @@ fn make_tray(app: &tauri::App) -> tauri::Result<()> {
             "overlay" => {
                 let _ = app.emit("overlay:toggle", ());
             }
+            "backup" => backup_from_config(app, "tray", false),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -660,14 +895,41 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, open_releases, app_installed, update_check, update_install, data_load, data_save])
-        .run(tauri::generate_context!())
-        .expect("error while running Nightreign Companion");
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save])
+        .build(tauri::generate_context!())
+        .expect("error while running Nightreign Companion")
+        // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
+        .run(|app, ev| {
+            if let tauri::RunEvent::Exit = ev {
+                backup_from_config(app, "close", true);
+            }
+        });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn backup_names_and_limit() {
+        assert_eq!(stamp_name(0.0, 0), "1970-01-01 00-00-00");
+        assert_eq!(stamp_name(1_795_994_497_000.0, 60), "2026-12-01 01-01-37");
+        assert_eq!(stamp_name(951_782_400_000.0, 0), "2000-02-29 00-00-00");
+        let tmp = std::env::temp_dir().join(format!("nrp-bk-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        let mut idx = BTreeMap::new();
+        for i in 0..5 {
+            let n = format!("b{}.sl2", i);
+            fs::write(tmp.join(&n), b"x").unwrap();
+            idx.insert(n, BackupMeta { at: i as f64, pinned: i == 0, ..Default::default() });
+        }
+        prune(&tmp, &mut idx, 2);
+        let mut left: Vec<_> = idx.keys().cloned().collect();
+        left.sort();
+        assert_eq!(left, vec!["b0.sl2", "b3.sl2", "b4.sl2"], "the two newest stay, and the pinned one");
+        assert!(!tmp.join("b1.sl2").exists());
+        let _ = fs::remove_dir_all(&tmp);
+    }
 
     #[test]
     fn save_names() {
