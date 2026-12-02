@@ -95,6 +95,8 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .savepill .bkseg svg{flex:none}
 .savepill .bkseg.ok{color:var(--good)} .savepill .bkseg.due{color:var(--warn)} .savepill .bkseg.busy{color:var(--muted)}
 .savepill .bkseg:hover{text-decoration:none;filter:brightness(1.25)}
+@keyframes bkblink{50%{opacity:.25}}
+@media (prefers-reduced-motion: no-preference){ .savepill .bkseg.none{animation:bkblink 1.2s ease-in-out infinite} }
 .bkbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
 .bkrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
@@ -3696,7 +3698,7 @@ const BK_ICON='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" strok
 function renderBkChip(){ const b=$('#bkchip'); if(!b) return;
   const L=bkState.latest?new Date(bkState.latest):null, today=L&&L.toDateString()===new Date().toDateString();
   const t=L?L.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'', d=L&&!today?L.toLocaleDateString([],{day:'numeric',month:'short'})+' ':'';
-  b.className='bkseg'+(bkState.busy?' busy':bkState.current?' ok':' due');
+  b.className='bkseg'+(bkState.busy?' busy':bkState.current?' ok':' due'+(bkState.latest?'':' none'));   // none: no backup of this save at all
   b.innerHTML=BK_ICON; b.setAttribute('aria-label',bkState.busy?'Backing up the save':bkState.current?`Backed up ${today?t:d.trim()}`:'Back up the save');
   b.title=bkState.busy?'Backing up…':bkState.current?`Backed up ${d}${t}`:bkState.latest?`Last backup ${d}${t}. The save has changed since: click to back it up`:'No backup yet: click to back up the save'; }
 function backupsSetPage(){ const c=bkCfg();
