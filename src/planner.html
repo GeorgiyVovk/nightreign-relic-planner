@@ -3680,7 +3680,14 @@ function windowSetPage(){ const s=setGet();
     <div class="ovsec">${ovTgl('set-closetray',!!s.closeTray,'Close button hides the app in the tray')}
       <p class="msg">The ✕ keeps the app running, so the overlay and the save watcher carry on while you play. To close the app for real, right-click the tray icon and pick Quit.</p></div>
     <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}
-      <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>`; }
+      <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>
+    ${APP.autostart?`<div class="ovsec">${ovTgl('set-autostart',autoSt.on,'Start with Windows')}
+      ${ovTgl('set-autotray',autoSt.tray,'Start in the tray',!autoSt.on)}
+      <p class="msg">${autoSt.err?`<span class="bad">Couldn't change it: ${esc(autoSt.err)}</span>`:'In the tray, the overlay and backups still run; the window opens from the tray icon. The tray menu has Start with Windows too.'}</p></div>`:''}`; }
+// Start with Windows: the app keeps it (the registry's Run entry and a marker file), the page only shows and changes it
+let autoSt={on:false,tray:false,err:''};
+async function autoRefresh(){ if(!APP||!APP.autostart) return; try{ const a=await APP.autostart.get(); autoSt={on:!!a.on,tray:!!a.tray,err:''}; }catch(e){} if($('#setdlg')&&setPage==='window') openSettings('window'); }
+async function autoSet(on,tray){ try{ const a=await APP.autostart.set(on,tray); autoSt={on:!!a.on,tray:!!a.tray,err:''}; }catch(e){ autoSt.err=String(e); } if($('#setdlg')&&setPage==='window') openSettings('window'); }
 /* ============ SAVE BACKUPS (desktop app) ============ */
 // Copies of the save in the app's folder; the save itself is only read. When: after each run, after a victory, when the app
 // starts, when it closes (the app does that one itself, with what bkSync last told it). Pinned copies don't count to the limit.
@@ -3765,6 +3772,7 @@ async function startApp(){
   if(!APP) return;
   try{ localStorage.removeItem(OVL_RUN); }catch(e){}   // a run remembered from last time is stale until the save is read again
   trayApply();
+  if(APP.autostart){ autoRefresh(); APP.autostart.onChange(a=>{ autoSt={on:!!a.on,tray:!!a.tray,err:''}; if($('#setdlg')&&setPage==='window') openSettings('window'); }); }
   if(APP.overlay){ const b=$('#ovbtn'); if(b) b.hidden=false; const o=ovlGet();
     // the show/hide hotkey works whether the overlay is on or off, so it can bring it back from inside the game
     if(APP.overlay.onTimer) APP.overlay.onTimer(p=>{ ovTimerEpoch=p&&p.epoch?+p.epoch:null; ovDayEpoch=p&&p.dayEpoch?+p.dayEpoch:null; ovDayN=p&&+p.day||0; });
@@ -4068,6 +4076,8 @@ document.addEventListener('change', ev=>{
     if(runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }
   if(t.id==='set-preclose'){ const o=setGet(); o.preClose=t.checked; setSave(o); renderHistory(); return; }
+  if(t.id==='set-autostart'){ autoSet(t.checked,autoSt.tray); return; }
+  if(t.id==='set-autotray'){ autoSet(autoSt.on,t.checked); return; }
   if(t.id==='set-closetray'||t.id==='set-mintray'){ const o=setGet(); o[t.id==='set-closetray'?'closeTray':'minTray']=t.checked; setSave(o); trayApply(); return; }
   if(t.id==='set-updstart'){ const o=setGet(); o.updStart=t.checked; setSave(o); if(t.checked&&!updTimer) scheduleUpdateChecks(); return; }
   if(t.id==='ov-sa'||t.id==='ov-sb'){ const o=ovlGet(); o.safe[t.id==='ov-sa'?'a':'b']=+t.value; delete o.zones;

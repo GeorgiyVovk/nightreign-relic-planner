@@ -25,7 +25,7 @@ use std::{
 };
 use tauri::{
     ipc::Response,
-    menu::{Menu, MenuItem, PredefinedMenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
@@ -743,6 +743,61 @@ fn restart_after_crash(app: &AppHandle) {
     app.request_restart();
 }
 
+/// Start with Windows (Settings > Window, and the tray menu). The Run entry in the registry is the plugin's; it starts the
+/// app with --autostart. A marker in the app's folder says to stay in the tray then instead of opening the window.
+fn start_in_tray_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join("start-in-tray"))
+}
+
+#[derive(serde::Serialize, Clone)]
+struct Autostart {
+    on: bool,
+    tray: bool,
+}
+
+fn autostart_now(app: &AppHandle) -> Autostart {
+    use tauri_plugin_autostart::ManagerExt;
+    Autostart {
+        on: app.autolaunch().is_enabled().unwrap_or(false),
+        tray: start_in_tray_file(app).map(|f| f.exists()).unwrap_or(false),
+    }
+}
+
+/// The tray menu's Start with Windows tick, kept in step with the setting.
+struct AutostartItem(CheckMenuItem<tauri::Wry>);
+
+fn autostart_changed(app: &AppHandle) -> Autostart {
+    let a = autostart_now(app);
+    if let Some(item) = app.try_state::<AutostartItem>() {
+        let _ = item.0.set_checked(a.on);
+    }
+    let _ = app.emit("autostart:changed", a.clone());
+    a
+}
+
+#[tauri::command]
+fn autostart_get(app: AppHandle) -> Autostart {
+    autostart_now(&app)
+}
+
+#[tauri::command]
+fn autostart_set(app: AppHandle, on: bool, tray: bool) -> Result<Autostart, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let al = app.autolaunch();
+    if on { al.enable() } else { al.disable() }.map_err(|e| e.to_string())?;
+    if let Some(f) = start_in_tray_file(&app) {
+        if tray {
+            if let Some(d) = f.parent() {
+                let _ = fs::create_dir_all(d);
+            }
+            fs::write(&f, "1").map_err(|e| e.to_string())?;
+        } else {
+            let _ = fs::remove_file(&f);
+        }
+    }
+    Ok(autostart_changed(&app))
+}
+
 /// Brings the planner back from the tray (or the taskbar) to the front.
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -758,8 +813,10 @@ fn make_tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Nightreign Companion", true, None::<&str>)?;
     let backup = MenuItem::with_id(app, "backup", "Back up the save now", true, None::<&str>)?;
     let overlay = MenuItem::with_id(app, "overlay", "Show or hide the overlay", true, None::<&str>)?;
+    let auto = CheckMenuItem::with_id(app, "autostart", "Start with Windows", true, autostart_now(app.handle()).on, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &overlay, &backup, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &overlay, &backup, &PredefinedMenuItem::separator(app)?, &auto, &PredefinedMenuItem::separator(app)?, &quit])?;
+    app.manage(AutostartItem(auto));
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Nightreign Companion")
         .menu(&menu)
@@ -770,6 +827,12 @@ fn make_tray(app: &tauri::App) -> tauri::Result<()> {
                 let _ = app.emit("overlay:toggle", ());
             }
             "backup" => backup_from_config(app, "tray", false),
+            "autostart" => {
+                use tauri_plugin_autostart::ManagerExt;
+                let al = app.autolaunch();
+                let _ = if al.is_enabled().unwrap_or(false) { al.disable() } else { al.enable() };
+                autostart_changed(app);
+            }
             "quit" => app.exit(0),
             _ => {}
         })
@@ -825,6 +888,7 @@ fn main() {
         // starting the app again while it runs (say, hidden in the tray) brings back the one that's open
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         // the planner window opens where and as big as you left it (maximized too); the overlay places itself
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -879,7 +943,9 @@ fn main() {
                 });
                 let now = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
                 let fresh = quiet.and_then(|t| t.trim().parse::<u64>().ok()).map(|t| now.saturating_sub(t) < 60).unwrap_or(false);
-                if !fresh {
+                // started with Windows, set to stay in the tray: the window opens from the tray icon
+                let tray_start = std::env::args().any(|a| a == "--autostart") && autostart_now(app.handle()).tray;
+                if !fresh && !tray_start {
                     let _ = win.show();
                     let _ = win.set_focus();
                 }
@@ -895,7 +961,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first

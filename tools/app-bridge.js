@@ -18,6 +18,12 @@
     version: () => T.app.getVersion(),
     // Settings > Window: whether the close button (close) and minimizing (min) hide the planner in the tray
     tray: (close, min) => invoke('app_tray', { close: !!close, min: !!min }),
+    // Settings > Window: start with Windows, and whether it then stays in the tray; the tray menu can flip the first
+    autostart: {
+      get: () => invoke('autostart_get'),
+      set: (on, tray) => invoke('autostart_set', { on: !!on, tray: !!tray }),
+      onChange: (cb) => { listen('autostart:changed', (e) => cb(e.payload || {})); },
+    },
     // the latest release page on GitHub, in the default browser (the address is fixed in the app)
     openReleases: () => invoke('open_releases'),
     // updates: the installed app downloads, verifies and installs a new version itself; the portable exe can't
