@@ -89,13 +89,12 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 /* the page tabs, and at the end of their row the version with the update status */
 .pagebar{display:flex;align-items:stretch;gap:12px;border-bottom:1px solid var(--line)}
 .pagebar .tabs{border-bottom:0;flex:1;min-width:0}
-.bkchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
-.bkchip:hover{color:var(--fg);border-color:var(--line2)}
-.bkchip.ok{color:var(--good)} .bkchip.due{color:var(--fg)}
-.bkchip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.bkchip .ck{width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
-.bkchip .spin{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line2);border-top-color:var(--accent)}
-@media (prefers-reduced-motion: no-preference){ .bkchip .spin{animation:spin .8s linear infinite} }
+.savepill > *{white-space:nowrap}
+@media (max-width:440px){ .savepill .fn,.savepill .fn + .sep{display:none} }   /* a phone: the profile, count and backup fit without the file name */
+.savepill .bkseg{display:inline-flex;align-items:center;gap:5px;width:76px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.savepill .bkseg svg{flex:none}
+.savepill .bkseg.ok{color:var(--good)} .savepill .bkseg.due{color:var(--warn)} .savepill .bkseg.busy{color:var(--muted)}
+.savepill .bkseg:hover{text-decoration:none} .savepill .bkseg:hover .bkt{text-decoration:underline;text-underline-offset:3px}
 .bkbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
 .bkrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
@@ -890,7 +889,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 <header class="top">
   <div class="wrap">
     <div class="tleft"><h1>Nightreign Companion</h1></div>
-    <div class="tright"><span class="savepill" id="savepill" hidden></span><button class="bkchip" id="bkchip" data-act="bknow" hidden></button><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div>
+    <div class="tright"><span class="savepill" id="savepill" hidden></span><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div>
   </div>
 </header>
 
@@ -2481,7 +2480,8 @@ function renderSavePill(){
   if(!saveRelics.length){ sp.innerHTML=`<button class="nm" data-act="loadsave" title="Pull your relics from the game's save file">Load save</button>`; return; }
   const k=flaggedCount(), live=APP&&appSavePath?appSavePath.split(/[\\/]/).pop():'';
   const fn=(saveInfo&&saveInfo.file)||'';
-  sp.innerHTML=`${live?`<i class="live" title="Live: your relics update by themselves every time the game saves"></i>`:''}${fn?`<button class="fn" data-act="pillprof" title="Switch profile or load another save">${esc(fn)}</button><span class="sep" aria-hidden="true"></span>`:''}<button class="nm" data-act="pillprof" title="Switch profile or load another save">${esc((saveInfo&&(saveInfo.name||saveInfo.file))||'Save')}</button><span>·</span><button data-act="pillall" title="Show all your relics">${saveRelics.length} relics</button>${k?`<span>·</span><button data-act="pillflag" class="fl" title="Show flagged relics">${k} flagged</button>`:''}`;
+  sp.innerHTML=`${live?`<i class="live" title="Live: your relics update by themselves every time the game saves"></i>`:''}${fn?`<button class="fn" data-act="pillprof" title="Switch profile or load another save">${esc(fn)}</button><span class="sep" aria-hidden="true"></span>`:''}<button class="nm" data-act="pillprof" title="Switch profile or load another save">${esc((saveInfo&&(saveInfo.name||saveInfo.file))||'Save')}</button><span>·</span><button data-act="pillall" title="Show all your relics">${saveRelics.length} relics</button>${k?`<span>·</span><button data-act="pillflag" class="fl" title="Show flagged relics">${k} flagged</button>`:''}${APP&&APP.backup&&appSavePath?'<span class="sep" aria-hidden="true"></span><button class="bkseg" id="bkchip" data-act="bknow"></button>':''}`;
+  renderBkChip();
 }
 const flaggedCount = () => saveRelics.reduce((n,r)=>n+(r.bad&&r.bad.length?1:0),0);
 function normBuild(){ if(!Array.isArray(build.presets)) build.presets=[]; if(!build.activePreset||typeof build.activePreset!=='object'||Array.isArray(build.activePreset)) build.activePreset={}; }
@@ -3690,10 +3690,14 @@ async function backupNow(reason, quiet, prof){
   catch(e){ if(!quiet) toast(`Couldn't back up the save: ${e}`,'bad'); }
   bkState.busy=false; await bkRefresh(); if($('#setdlg')&&setPage==='backups') bkRenderList(); }
 // next to the save at the top: when it was last backed up, or a button to back it up
-function renderBkChip(){ const b=$('#bkchip'); if(!b) return; const on=!!(APP&&APP.backup&&appSavePath); b.hidden=!on; if(!on) return;
-  const t=bkState.latest?new Date(bkState.latest).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'', d=bkState.latest&&new Date(bkState.latest).toDateString()!==new Date().toDateString()?new Date(bkState.latest).toLocaleDateString([],{day:'numeric',month:'short'})+' ':'';
-  b.className='bkchip'+(bkState.busy?' busy':bkState.current?' ok':' due');
-  b.innerHTML=bkState.busy?'<i class="spin" aria-hidden="true"></i>Backing up…':bkState.current?`<i class="ck" aria-hidden="true"></i>Backed up ${d}${t}`:'<i class="dot" aria-hidden="true"></i>Back up';
+// in the save pill, after the relic count: a box icon and, always at the same width, the time of the backup (today) or its
+// date, "Back up" when the save has changed since, or a spinner while it copies
+const BK_ICON='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="3.5" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6"/><path d="M6.5 9h3"/></svg>';
+function renderBkChip(){ const b=$('#bkchip'); if(!b) return;
+  const L=bkState.latest?new Date(bkState.latest):null, today=L&&L.toDateString()===new Date().toDateString();
+  const t=L?L.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'', d=L&&!today?L.toLocaleDateString([],{day:'numeric',month:'short'})+' ':'';
+  b.className='bkseg'+(bkState.busy?' busy':bkState.current?' ok':' due');
+  b.innerHTML=BK_ICON+`<span class="bkt">${bkState.busy?'…':bkState.current?(today?t:d.trim()):'Back up'}</span>`;
   b.title=bkState.busy?'':bkState.current?'A copy of the save as it is now is in the backups. Click to check again':bkState.latest?`Last backup ${d}${t}; the save has changed since. Click to back it up now`:'No backup of this save yet. Click to back it up now'; }
 function backupsSetPage(){ const c=bkCfg();
   return `<h4 class="spt">Backups</h4>
