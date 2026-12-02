@@ -150,8 +150,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .ocprev{position:sticky;top:0;z-index:2;background:var(--surface);display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .ovsec > .seg{align-self:flex-start}
 .ovsec .sh3{text-transform:none}
-.ocstage{display:flex;align-items:flex-start;min-height:70px;padding:14px;border-radius:var(--r-md);background:linear-gradient(135deg,#2a3029,#1b2120 55%,#2d2b24);border:1px solid var(--line)}
-.ocstage .oc{width:284px;max-width:100%;flex:none}
+.ocstage{display:flex;align-items:flex-start;min-height:70px;overflow:auto;padding:14px;border-radius:var(--r-md);background:linear-gradient(135deg,#2a3029,#1b2120 55%,#2d2b24);border:1px solid var(--line)}
+.ocstage .oc{width:284px;flex:none}
 .ocstage .ocnone{margin:auto;color:#C9D1DC}
 .occap{font-size:11px;color:var(--muted)}
 .zrow select{width:100%;min-width:0}
@@ -3536,7 +3536,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9'},o); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50},o); o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -3552,7 +3552,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.zones=o.safe.a===o.safe.b?[{c:'r',a:0,b:o.cycle}]:[{c:'g',a:o.safe.a,b:o.safe.b},{c:'r',a:o.safe.b,b:o.safe.a}];
   return o; }
 function ovlSet(o){ try{ localStorage.setItem(OVL_KEY,JSON.stringify(o)); }catch(e){} }
-const ovlCfg = o => ({key:o.key,dkey:o.dkey,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr});
+const ovlCfg = o => ({key:o.key,dkey:o.dkey,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
 // the cycle drawn as a bar: each zone's share of it, split in two when it wraps past the end
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
 const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle).map(([x,w])=>`<i class="z${z.c}" style="left:${(x/o.cycle*100).toFixed(2)}%;width:${(w/o.cycle*100).toFixed(2)}%"></i>`)).join('')}<b style="left:${(o.start/o.cycle*100).toFixed(2)}%;background:${mkAt(o,o.start)}" title="Start point"></b></div><div class="zticks"><span>0 s</span><span class="zleg"><i aria-hidden="true" style="background:${mkAt(o,o.start)}"></i>start ${o.start} s</span><span>${o.cycle} s</span></div>`;
@@ -3598,7 +3598,8 @@ function overlayPage(){ const o=ovlGet();
       <div class="btns"><button class="btn" data-act="ovmove" ${o.on?'':'disabled'}>${ovlMoving?'Done moving':'Move'}</button></div>
       ${o.on?'':'<p class="msg">Turn on Show the overlay to move it.</p>'}
       ${APP&&APP.overlay&&APP.overlay.toggleKey?hkField('tkey','Show/hide hotkey',o.tkey,'Shows or hides the overlay from inside the game, while the app is open'):''}
-      <div class="field ovbg"><label for="ov-tr">Background transparency <output id="ov-trv" for="ov-tr">${o.tr}%</output></label><input type="range" id="ov-tr" min="0" max="100" step="5" value="${o.tr}" aria-describedby="ov-trh"><span class="fhelp" id="ov-trh">How much of the game shows through the card's dark background.</span></div></div>
+      <div class="field ovbg"><label for="ov-tr">Background transparency <output id="ov-trv" for="ov-tr">${o.tr}%</output></label><input type="range" id="ov-tr" min="0" max="100" step="5" value="${o.tr}" aria-describedby="ov-trh"><span class="fhelp" id="ov-trh">How much of the game shows through the card's dark background.</span></div>
+      <div class="field ovbg"><label for="ov-sz">Size <output id="ov-szv" for="ov-sz">${o.size}%</output></label><input type="range" id="ov-sz" min="25" max="100" step="5" value="${o.size}"></div></div>
     <div class="ovsec"><h5 class="sh3">Nightlord</h5><div class="ovnlrow">${ovTgl('ov-nl',o.nl,"Show this run's Nightlord")}
       <div class="seg" role="group" aria-label="Name on the card"><button data-act="ovname" data-v="boss" aria-pressed="${o.nlName==='boss'}">Nightlord</button><button data-act="ovname" data-v="exp" aria-pressed="${o.nlName==='exp'}">Expedition</button><button data-act="ovname" data-v="both" aria-pressed="${o.nlName==='both'}">Both</button></div></div>
       <p class="msg">Read from your save as soon as a run starts, so a hidden Nightlord isn't hidden from you. Under its name: the damage types it takes more of, then the statuses it isn't immune to, with a green bar if they build up easily, yellow if slower and red if very slowly.</p>
@@ -3644,8 +3645,10 @@ function ovPreview(){ const el=$('#ov-prev'), OC=window.NROverlayCard; if(!el||!
   const t=!cfg.timer?null:tRun!=null?tRun:ovlMoving?OC.sample(cfg):null;
   const day=!cfg.day?null:ovDayEpoch?{s:(Date.now()-ovDayEpoch)/1000,n:ovDayN}:ovlMoving&&OC.daySample?OC.daySample():null;
   const r=OC.render(cfg, cfg.nl?(curRun?runCard(curRun):ovlMoving?runCard(exampleRun()):last?runCard(last):null):null, t, ovlMoving, day);
-  el.className=r.cls; el.innerHTML=r.html; el.hidden=r.empty; el.style.setProperty('--oc-bga',r.bga); const none=$('#ov-prevnone'); if(none) none.hidden=!r.empty;
-  const cap=$('#ov-prevcap'); if(cap) cap.textContent=ovlMoving?'The card as the overlay shows it while you move it'+(ex?": your last run's Nightlord as an example":'')+'.':(cfg.nl&&last?"No run going on: your last run's Nightlord. The overlay shows the next one when the run starts":'The card as the overlay shows it now'+(cfg.nl&&!curRun?', no run yet':''))+(cfg.timer&&tRun==null?'. Test runs the timer':'')+'.'; }
+  el.className=r.cls; el.innerHTML=r.html; el.hidden=r.empty; el.style.setProperty('--oc-bga',r.bga);
+  // the card at the overlay's size, or as big as fits here when Size makes it bigger than the dialog
+  const st=el.parentElement, room=st?st.clientWidth-30:9999, fitZ=Math.min(cfg.zoom,room/284); el.style.zoom=fitZ>0?fitZ:cfg.zoom; const none=$('#ov-prevnone'); if(none) none.hidden=!r.empty;
+  const cap=$('#ov-prevcap'); if(cap) cap.textContent=(fitZ<cfg.zoom-.01?`Shown smaller than on screen (${o.size}%). `:'')+(ovlMoving?'The card as the overlay shows it while you move it'+(ex?": your last run's Nightlord as an example":'')+'.':(cfg.nl&&last?"No run going on: your last run's Nightlord. The overlay shows the next one when the run starts":'The card as the overlay shows it now'+(cfg.nl&&!curRun?', no run yet':''))+(cfg.timer&&tRun==null?'. Test runs the timer':'')+'.'); }
 function startPreview(){ const OC=window.NROverlayCard;
   if(!OC){ const none=$('#ov-prevnone'); if(none){ none.textContent="The preview couldn't load."; none.hidden=false; } return; }
   if(!$('#oc-css')){ const st=document.createElement('style'); st.id='oc-css'; st.textContent=OC.css; document.head.appendChild(st); }
@@ -3687,7 +3690,7 @@ function showUpdate(){ const n=upd.st==='new'||(upd.st==='installing'&&upd.v);
   // under the save: this version, and whether it's the latest (a click checks again, or installs the new one)
   const L=$('#verline'); if(!L) return; const vn=`<span class="vn">v${esc(APP_VER)}</span>`;
   if(!APP){ L.innerHTML=vn; return; }
-  const at=upd.at?new Date(upd.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  const at=upd.at?new Date(upd.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'';
   let s;
   if(upd.st==='installing') s=`<button disabled><i class="spin" aria-hidden="true"></i>${esc(upd.prog||'Updating…')}</button>`;
   else if(n) s=`<button class="vup" data-act="updnow" title="${appInstalled&&!upd.noSelf?`Install version ${esc(upd.v)} now: the app closes and opens again`:`Version ${esc(upd.v)} is out: opens the release page`}">Update to ${esc(upd.v)}</button>`;
@@ -3716,7 +3719,7 @@ async function installUpdate(){
 function updatesPage(){ const s=setGet();
   let st='';
   if(upd.st==='checking') st=`<p class="msg updst"><i class="spin" aria-hidden="true"></i>Checking for updates…</p>`;
-  else if(upd.st==='latest') st=`<p class="msg good updst">You're on the latest version. Checked at ${new Date(upd.at||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</p>`;
+  else if(upd.st==='latest') st=`<p class="msg good updst">You're on the latest version. Checked at ${new Date(upd.at||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}.</p>`;
   else if(upd.st==='error') st=`<p class="msg bad updst">Couldn't reach GitHub. Check your internet connection and try again.</p>`;
   else if(upd.st==='new'||upd.st==='installing'){ const busy=upd.st==='installing';
     // the installed app updates itself; the portable exe (or an update that can't install itself) goes to the release page
@@ -3756,7 +3759,7 @@ const bkCfg=()=>Object.assign({max:30,run:true,win:false,start:false,close:false
 const bkTz=()=>-new Date().getTimezoneOffset();
 let bkState={latest:null,current:false,busy:false};
 // 14:02 today, otherwise 30 Nov 14:02
-const bkWhen=at=>{ const d=new Date(at), t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); return d.toDateString()===new Date().toDateString()?t:`${d.toLocaleDateString([],{day:'numeric',month:'short'})} ${t}`; };
+const bkWhen=at=>{ const d=new Date(at), t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}); return d.toDateString()===new Date().toDateString()?t:`${d.toLocaleDateString([],{day:'numeric',month:'short'})} ${t}`; };
 const bkLabel=prof=>{ const r=runs[0], n=prof||saveInfo&&saveInfo.name||''; return n+(r?`${n?' · ':''}${r.win?'Victory':'Defeat'} vs ${runNl(r)}`:''); };
 function bkSync(){ if(!APP||!APP.backup) return; const c=bkCfg(); APP.backup.config(appSavePath||'',bkLabel(),!!c.close,+c.max||0,bkTz()).catch(()=>{}); }
 async function bkRefresh(){ if(APP&&APP.backup&&appSavePath){ try{ const s=await APP.backup.state(appSavePath); bkState.latest=s.latest; bkState.current=!!s.current; }catch(e){} } renderBkChip(); }
@@ -3791,7 +3794,7 @@ async function bkRenderList(){ const host=$('#bklist'); if(!host||!APP||!APP.bac
   try{ L=await APP.backup.list(); }catch(e){ host.innerHTML=`<p class="msg bad">Couldn't read the backups: ${esc(String(e))}</p>`; return; }
   if(!L.length){ host.innerHTML='<p class="msg">No backups yet.</p>'; return; }
   const RS={run:'after a run',win:'after a victory',start:'app started',close:'app closed',tray:'from the tray',manual:'by hand'};
-  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<div class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span><button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${x.pinned?'Pinned':'Pin'}</button></div>`; }).join(''); }
+  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<div class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span><button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${x.pinned?'Pinned':'Pin'}</button></div>`; }).join(''); }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
 /* ============ DATA FILE (Settings > Data) ============ */
 // Everything the page keeps (run history past the save's 100, preset names, settings, the overlay's) in one .json file,
@@ -4216,6 +4219,8 @@ document.addEventListener('change', ev=>{
 document.addEventListener('input', ev=>{
   const t=ev.target;
   // the card's background, live while you drag
+  if(t.id==='ov-sz'){ const o=ovlGet(); o.size=+t.value; ovlSet(o); const n=ovlGet(); const v=$('#ov-szv'); if(v) v.textContent=n.size+'%'; ovPreview();
+    if(n.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(n)); return; }
   if(t.id==='ov-tr'){ const o=ovlGet(); o.tr=+t.value; ovlSet(o); const n=ovlGet(); const v=$('#ov-trv'); if(v) v.textContent=n.tr+'%';
     if(n.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(n)); return; }
   if(t.id==='psearch'){ renderPicker(t.value); return; }
