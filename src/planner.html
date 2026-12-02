@@ -913,7 +913,10 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .tabs button[aria-pressed="true"]{border-bottom-color:transparent;text-shadow:0 0 8px var(--selglow)}
 .tabs button[aria-pressed="true"]::after{content:"";position:absolute;left:12%;right:12%;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--sel) 25%,var(--sel) 75%,transparent);box-shadow:0 0 6px 1px var(--selglow)}
 .seg{background:transparent;border:0;border-bottom:1px solid var(--line);padding:0;gap:0}
-.seg button[aria-pressed="true"]{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--sel),inset 0 0 8px var(--selglow)}
+.seg{border-bottom:0}
+.seg button{position:relative;background:transparent;box-shadow:none}
+.seg button[aria-pressed="true"]{background:transparent;color:var(--fg);box-shadow:none;text-shadow:0 0 8px var(--selglow)}
+.seg button[aria-pressed="true"]::after{content:"";position:absolute;left:14%;right:14%;bottom:1px;height:1px;background:linear-gradient(90deg,transparent,var(--sel) 25%,var(--sel) 75%,transparent);box-shadow:0 0 6px 1px var(--selglow);pointer-events:none}
 .btn{font-weight:500}
 .btn.pri{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--fg);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 .slot{background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,transparent),color-mix(in srgb,var(--bg) 92%,transparent));border:1px solid var(--line2)}
@@ -3125,7 +3128,7 @@ function openOv(html){ const o=$('#ov'), fresh=o.hidden;
   let f=o.querySelector('[data-focusnow]'); if(!f&&ovFocusSel){ f=o.querySelector(ovFocusSel); if(f) ovFocusSel=null; }
   f=f||(keep&&o.querySelector(keep))||o.querySelector('[data-autofocus]');
   if(!f&&(fresh||had)){ f=o.querySelector('[role="dialog"]'); if(f&&!f.hasAttribute('tabindex')) f.tabIndex=-1; }
-  if(f) setTimeout(()=>{ if(o.contains(f)) f.focus(); },20); }
+  if(f) setTimeout(()=>{ if(o.contains(f)) f.focus({preventScroll:true}); },20); }
 function trapOv(ev){ const o=$('#ov'); const f=[...o.querySelectorAll(FOCUSABLE)].filter(e=>e.getClientRects().length); if(!f.length){ ev.preventDefault(); return; }
   const a=document.activeElement, first=f[0], last=f[f.length-1];
   if(!o.contains(a)||a.getAttribute('role')==='dialog'){ ev.preventDefault(); (ev.shiftKey?last:first).focus(); }
@@ -3838,12 +3841,14 @@ function historySetPage(){ const s=setGet(), kr=keepRunsN(), kp=s.keepOldPre!==f
     <div class="ovsec">${ovTgl('set-hideearly',!!s.hideEarly,'Leave out defeats before 14:00')}
       <p class="msg">Day 1's boss comes about 14 minutes in. With this on, a run lost before that (a disconnect, a teammate quitting, an early wipe) leaves History and Stats, so it doesn't count against your win rate or streaks. The rating chart keeps every run.</p></div>`; }
 function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel'), same=!pg||pg===setPage, keep=old&&same?old.scrollTop:0; if(pg) setPage=pg;
+  // what you just clicked stays where it was on screen, whatever the preview above it does when it redraws
+  const ae=document.activeElement, aSel=same&&old&&old.contains(ae)?focusSel(ae):null, aTop=aSel?ae.getBoundingClientRect().top:0;
   if(!setPages().some(([k])=>k===setPage)) setPage=setPages()[0][0];
   openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm ghost" data-act="close">Close</button></div>
     <div class="setwrap"><nav class="stabs" aria-label="Settings pages">${setPages().map(([k,n])=>`<button data-act="setpage" data-p="${k}"${k===setPage?' aria-current="page"':''}>${n}${k==='updates'&&upd.st==='new'?'<i class="sdot" title="Update available" aria-label="update available"></i>':''}</button>`).join('')}</nav>
     <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():setPage==='data'?dataSetPage():overlayPage()}</div></div></div>`);
-  const np=document.querySelector('#setdlg .setpanel'); if(np) np.scrollTop=keep;
   if(setPage==='overlay') startPreview();
+  const np=document.querySelector('#setdlg .setpanel'); if(np){ np.scrollTop=keep; const na=aSel&&np.querySelector(aSel); if(na) np.scrollTop+=na.getBoundingClientRect().top-aTop; }
   if(setPage==='backups') bkRenderList(); }
 function openOverlayDlg(){ openSettings('overlay'); }
 // a hotkey: press the button, then the key (with Ctrl, Alt, Shift or Win if you like); Esc cancels, Remove clears it
