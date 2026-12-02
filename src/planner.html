@@ -32,7 +32,7 @@
     --hair:rgba(215,225,245,.5); --sel:rgba(235,240,250,.85); --selglow:rgba(190,210,255,.55); --slotglow:72%;
     --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
     --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
-    --good:#5BAA78; --warn:#C9A04A; --bad:#D6503F;
+    --good:#5BAA78; --warn:#C9A04A; --bad:#E46A58; --hp:#DA6A58;
     --rar0:#C3C9D4; --rar1:#6FA3EA; --rar2:#B48AE8; --rar3:#E2B24F;
     --good-soft:#13261C; --warn-soft:#2A2312; --bad-soft:#2E1716;
     --d-phys:#80868F; --d-mag:#4672D6; --d-fire:#D0612A; --d-ltng:#C4A01F; --d-holy:#A88E55;
@@ -49,7 +49,7 @@
   --hair:rgba(215,225,245,.5); --sel:rgba(235,240,250,.85); --selglow:rgba(190,210,255,.55); --slotglow:72%;
   --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
   --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
-  --good:#5BAA78; --warn:#C9A04A; --bad:#D6503F;
+  --good:#5BAA78; --warn:#C9A04A; --bad:#E46A58; --hp:#DA6A58;
   --rar0:#C3C9D4; --rar1:#6FA3EA; --rar2:#B48AE8; --rar3:#E2B24F;
   --good-soft:#13261C; --warn-soft:#2A2312; --bad-soft:#2E1716;
   --d-phys:#80868F; --d-mag:#4672D6; --d-fire:#D0612A; --d-ltng:#C4A01F; --d-holy:#A88E55;
@@ -931,6 +931,22 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .arm .armadd .plus{display:none}
 .arm .armadd{justify-content:flex-end;padding-bottom:4px}
 .arm .armadd .al{font-weight:500}
+/* names and results stay readable on top of the Nightlord's medallion */
+.nlbg .res,.nlbg .meta,.nlbg .nlname,.nlbg small,.htab td{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}
+/* notices come up at the bottom, clear of the title, the save and the tabs */
+.toast{top:auto;bottom:max(16px,env(safe-area-inset-bottom,0px))}
+/* a phone: everything you tap is at least about a fingertip tall */
+@media (max-width:560px){
+  :root{--h:44px;--h-sm:40px}
+  .savepill{height:40px}
+  .seg button,.tabs button{min-height:40px}
+  .tgl{min-height:40px}
+  .lnk,a.lnk,[data-act=gobuild]{display:inline-flex;align-items:center;min-height:40px}
+  .cf{width:40px;height:40px}
+  .savepill > button{align-self:stretch}
+  .hfl{display:inline-flex;align-items:center;min-height:40px}
+  .cond{min-height:40px}
+}
 .emptybox{border-style:solid}
 .slot,.vopt,.bar,.line,.tablewrap,.notes li,.rpl .rrelf,.htab .gic.nfic,.hplot svg,.stackf,.stackf input,.chip,.cond .cbox,.relic .inslot,.hero{border-radius:0}
 .gem,.gem.lg,.rpl .rrel .gem,.zsw{border-radius:1px}
