@@ -36,7 +36,8 @@ jobs:
   pages:
     name: Publish website
     needs: web
-    if: github.ref == 'refs/heads/main'
+    # skipped until GitHub Pages is turned on (Settings > Pages > Source: GitHub Actions) and the repo variable PAGES is set to 1
+    if: github.ref == 'refs/heads/main' && vars.PAGES == '1'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
