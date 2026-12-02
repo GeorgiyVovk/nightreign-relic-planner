@@ -9,6 +9,8 @@ Plan Elden Ring Nightreign relic loadouts from your own save: pick a Nightfarer 
 
 ## What it does
 
+- First start, with no save loaded: a card across the top of the Build page with a big Load save button (and "Add relics by hand" to wave it away for good); History and Stats show the same button.
+
 - The title, the save and the page tabs stay at the top while you scroll (not on a phone, where they'd take too much room).
 
 - Reads `NR0000.sl2` (normal game) and `NR0000.co2` (Seamless Co-op). The save is only read, never changed.

@@ -844,6 +844,12 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .rpl .rrel .gem{width:11px;height:11px;border-radius:3px;margin-top:2px}
 .rpl .rrel .gem.deep{box-shadow:inset 0 0 0 2px var(--c)}
 .hempty p{margin:0 0 12px;color:var(--muted);max-width:60ch}
+/* first start, no save yet: one card across the top of the Build page */
+.welcome{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.welcome h2{margin:0 0 4px}
+.welcome p{margin:0;color:var(--muted);max-width:62ch}
+.welcome .wa{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn.lg{padding:11px 22px;font-size:15px}
 .hpager{display:flex;justify-content:center;margin-top:12px}
 .hchart{margin-top:14px}
 .hch{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-bottom:6px}
@@ -879,6 +885,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 </div>
 
 <main class="wrap layout" id="pg-relics">
+    <section class="panel welcome" id="welcome" hidden></section>
     <section class="panel buildtop">
       <div class="tempbar" id="tempbar" hidden></div>
       <div class="presetrow">
@@ -2172,8 +2179,8 @@ function openPlayerDlg(n,i){
 // History (the runs) and Stats (totals, the rating chart and the tables) share the two filters
 function histEmpty(title){
   return `<section class="panel hempty"><div class="ph"><h2>${title}</h2></div>
-    <p>${saveInfo?'Load your save again to read its Result History: the last 100 expeditions, with the Nightlord, the result, your Deep of Night rating, the team and their gear.':'The game keeps your last 100 expeditions in its save file: the Nightlord, the result, your Deep of Night rating, the team and their gear. Load the save to see them here.'}</p>
-    <button class="btn pri" data-act="loadsave">${saveInfo?'Load save again':'Load save'}</button></section>`;
+    <p>${saveInfo?'Load your save again to read its run history.':'No runs yet. The game keeps your last 100 runs in its save: load it to see them here.'}</p>
+    <button class="btn pri lg" data-act="loadsave">${saveInfo?'Load save again':'Load save'}</button></section>`;
 }
 function histHead(title,list){
   const seg=[['all','All'],['don','Deep of Night'],['exp','Normal']].map(([k,l])=>`<button data-hmode="${k}" aria-pressed="${hist.mode===k}">${l}</button>`).join('');
@@ -2307,6 +2314,11 @@ let chartTimer=null;
 window.addEventListener('resize',()=>{ if(curPage()!=='history') return; clearTimeout(chartTimer); chartTimer=setTimeout(()=>{ drawRatingChart(); },120); });
 
 /* ============ RENDER ============ */
+// first start: no save loaded, no runs, not waved away yet
+function renderWelcome(){ const w=$('#welcome'); if(!w) return; let skip=false; try{ skip=localStorage.getItem('nrp.welcome.skip')==='1'; }catch(e){}
+  const show=!skip&&!saveInfo&&!saveRelics.length&&!runs.length; w.hidden=!show; if(!show) return;
+  w.innerHTML=`<div class="wl"><h2>Load your save to start</h2><p>Your relics, presets and last 100 runs come from the game's save. It's only read, never changed.</p></div>
+    <div class="wa"><button class="btn pri lg" data-act="loadsave">Load save</button><button class="btn ghost" data-act="welcomeskip">Add relics by hand</button></div>`; }
 function renderAll(){ if(build.temp&&build.temp.char&&build.char!==build.temp.char) build.char=build.temp.char;   // a teammate's build keeps its Nightfarer
   showPage(); renderStore(); renderPickers(); renderSlots(); renderLibrary(); renderEnemy(); renderCombat(); renderResults(); renderHistory(); }
 const ENEG = [['Standard','d-phys'],['Strike','d-phys'],['Slash','d-phys'],['Pierce','d-phys'],['Magic','d-mag'],['Fire','d-fire'],['Lightning','d-ltng'],['Holy','d-holy']];
@@ -2446,7 +2458,7 @@ function renderEnemy(){
   host.innerHTML=h;
   const det=$('#enemydet'); if(det) det.innerHTML=`<div class="stable">${col(bar,'Stance & HP',colA)}${col(blank,'Damage Negation',colB)}${col(blank,'Resistance',colC)}</div>`;
 }
-function renderStore(){ renderSavePill(); }
+function renderStore(){ renderWelcome(); renderSavePill(); }
 function renderSavePill(){
   const sp=$('#savepill'); if(!sp) return;
   if(!ui.loaded){ sp.hidden=true; return; }
@@ -3860,6 +3872,7 @@ document.addEventListener('click', async ev=>{
     build.activePreset[ch]=p.id; saveBuildSoon(); closeOv(); renderPresets(); toast(a==='prupd'?`Preset "${p.name}" updated.`:`Preset "${p.name}" saved.`); return; }
   if(a==='prdel'){ normBuild(); const ch=build.char, id=build.activePreset[ch]; build.presets=build.presets.filter(p=>p.id!==id); build.activePreset[ch]=null; saveBuildSoon(); closeOv(); renderPresets(); toast('Preset deleted.'); return; }
   if(a==='loadsave'){ openSaveDlg({step:'intro'}); return; }
+  if(a==='welcomeskip'){ try{ localStorage.setItem('nrp.welcome.skip','1'); }catch(e){} renderWelcome(); return; }
   if(a==='hmore'){ hist.limit+=20; renderRuns(); return; }
   if(a==='calcreset'){ calcReset(); return; }
   if(a==='tempexit'){ exitTemp(); renderAll(); return; }
