@@ -1,7 +1,7 @@
 <title>Nightreign Companion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
 <style>
 /* Look: Nightreign's own menus — deep navy, cool steel hairlines, icy glow on whatever is selected, serif titles.
    Layout: two-column workbench — left builds the loadout (Nightfarer → vessel → slots → relic library), right reads it out (stats, fight setup, damage, Nightlords). One column on phones. */
@@ -18,16 +18,18 @@
   --s-poison:#3F8F3B; --s-rot:#C2492F; --s-bleed:#A51F35; --s-frost:#3E9CC8; --s-sleep:#6F5CC0; --s-mad:#D0801C; --s-blight:#5E626C;
   --deep:#231E3B; --deepbg:#E1E3EB;
   --shadow:0 1px 2px rgba(25,28,38,.06),0 4px 14px rgba(25,28,38,.05);
-  --r-sm:5px; --r-md:8px; --r-lg:12px; --h:36px; --h-sm:28px;
+  --r-sm:0px; --r-md:0px; --r-lg:0px; --h:36px; --h-sm:28px;
+  --hair:rgba(40,50,75,.45); --sel:rgba(25,28,38,.8); --selglow:rgba(62,95,148,.35); --slotglow:30%;
   --f-display:"EB Garamond",Garamond,"Times New Roman",serif;
-  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --f-body:"EB Garamond",Garamond,"Times New Roman",serif;
+  --f-mono:"EB Garamond",Garamond,"Times New Roman",serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#090E18; --surface:#0F1625; --surface2:#151E31; --line:#212C42; --line2:#2F3C57;
-    --fg:#DDE3EC; --muted:#8E9AB0; --faint:#5F6B83;
-    --accent:#AFC3E3; --accent-fg:#0A0F1A; --accent-soft:#18253C; --bg-glow:#15223B;
+    --bg:#0D111D; --surface:#111626; --surface2:#161C2D; --line:#262D41; --line2:#3A4259;
+    --fg:#DFE2EA; --muted:#9AA1B3; --faint:#687088;
+    --accent:#EEF1F7; --accent-fg:#0D111D; --accent-soft:#1E2538; --bg-glow:#263147;
+    --hair:rgba(215,225,245,.5); --sel:rgba(235,240,250,.85); --selglow:rgba(190,210,255,.55); --slotglow:72%;
     --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
     --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
     --good:#5BAA78; --warn:#C9A04A; --bad:#D6503F;
@@ -41,9 +43,10 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#090E18; --surface:#0F1625; --surface2:#151E31; --line:#212C42; --line2:#2F3C57;
-  --fg:#DDE3EC; --muted:#8E9AB0; --faint:#5F6B83;
-  --accent:#AFC3E3; --accent-fg:#0A0F1A; --accent-soft:#18253C; --bg-glow:#15223B;
+  --bg:#0D111D; --surface:#111626; --surface2:#161C2D; --line:#262D41; --line2:#3A4259;
+  --fg:#DFE2EA; --muted:#9AA1B3; --faint:#687088;
+  --accent:#EEF1F7; --accent-fg:#0D111D; --accent-soft:#1E2538; --bg-glow:#263147;
+  --hair:rgba(215,225,245,.5); --sel:rgba(235,240,250,.85); --selglow:rgba(190,210,255,.55); --slotglow:72%;
   --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
   --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
   --good:#5BAA78; --warn:#C9A04A; --bad:#D6503F;
@@ -890,6 +893,48 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .hplot .xh{stroke:var(--line2);stroke-width:1}
 .htip{position:absolute;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:1px;padding:6px 10px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow);font-size:12px;color:var(--muted);white-space:nowrap}
 .htip b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;color:var(--fg)}
+
+/* ============ THE GAME'S LOOK (Relic Rites) ============
+   Serif throughout, sharp corners, sections split by a hairline that fades to the right instead of boxed cards, the
+   picked thing framed in a thin white double line, relics glowing in their colour. Garamond's small x-height is
+   evened out with font-size-adjust so small text reads like the old sans did. */
+html{font-size-adjust:.47}
+body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--bg-glow) 70%,transparent),transparent 70%) fixed,linear-gradient(180deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 82%,var(--bg-glow)) 50%,color-mix(in srgb,var(--bg) 55%,var(--bg-glow)) 100%) fixed;font-variant-numeric:lining-nums tabular-nums}
+.num,.mono,.verline .vn{font-variant-numeric:lining-nums tabular-nums}
+.tag,.gtag,.slist li.grp,.alist li .st,.tr.grp,.plist .grp,.ssg{text-transform:none;letter-spacing:.01em;font-size:12px;font-weight:500}
+.panel{background:transparent;border:0;border-radius:0;padding:4px 0 8px;box-shadow:none}
+.ph{position:relative;padding-bottom:8px;margin-bottom:10px}
+.ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--hair),color-mix(in srgb,var(--hair) 25%,transparent) 60%,transparent);pointer-events:none}
+.ph h2{font-weight:500;font-size:22px;text-transform:none}
+.top h1{font-weight:500;letter-spacing:.02em}
+.pagebar{position:relative}
+.pagebar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--hair) 70%,transparent) 20%,color-mix(in srgb,var(--hair) 70%,transparent) 80%,transparent);pointer-events:none}
+.tabs button{font-weight:500;font-size:15.5px;position:relative}
+.tabs button[aria-pressed="true"]{border-bottom-color:transparent;text-shadow:0 0 12px var(--selglow)}
+.tabs button[aria-pressed="true"]::after{content:"";position:absolute;left:10%;right:10%;bottom:-1px;height:2px;background:radial-gradient(closest-side,var(--accent),transparent);box-shadow:0 0 10px var(--selglow)}
+.seg{background:transparent;border:0;border-bottom:1px solid var(--line);padding:0;gap:0}
+.seg button[aria-pressed="true"]{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--sel),inset 0 0 0 3px var(--bg),inset 0 0 0 4px color-mix(in srgb,var(--sel) 30%,transparent)}
+.btn{font-weight:500}
+.btn.pri{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--fg);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.slot{background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,transparent),color-mix(in srgb,var(--bg) 92%,transparent));border:1px solid var(--line2)}
+.slot.add{border:1px solid var(--line);background:radial-gradient(60% 45% at 50% 84%,color-mix(in srgb,var(--c) var(--slotglow),transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
+.slot.add .plus{display:none}
+.slot.add .al{margin-top:auto;font-weight:500;color:var(--muted)}
+.slot.add.active{box-shadow:inset 0 0 0 1px var(--sel)}
+/* a relic glows its colour all the way round */
+.slot.filled{border:1px solid color-mix(in srgb,var(--c) 70%,var(--line2));box-shadow:inset 0 0 22px -6px var(--c),0 0 14px -4px color-mix(in srgb,var(--c) 80%,transparent)}
+.fxl li::before{width:7px;height:7px;border-radius:0;background:transparent;border:1px solid var(--muted);transform:translateY(-1px)}
+.fxl li.curse::before{border-color:var(--bad);background:transparent}
+.slotlabel{font-weight:500;font-size:16px;color:var(--fg)}
+.arm{background:linear-gradient(180deg,var(--surface),var(--bg))}
+.arm.fold{border:1px solid var(--line);background:radial-gradient(60% 40% at 50% 92%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
+.arm .armadd .plus{display:none}
+.arm .armadd{justify-content:flex-end;padding-bottom:4px}
+.arm .armadd .al{font-weight:500}
+.emptybox{border-style:solid}
+.slot,.vopt,.bar,.line,.tablewrap,.notes li,.rpl .rrelf,.htab .gic.nfic,.hplot svg,.stackf,.stackf input,.chip,.cond .cbox,.relic .inslot,.hero{border-radius:0}
+.gem,.gem.lg,.rpl .rrel .gem,.zsw{border-radius:1px}
+.rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
 </style>
 
 <div class="chrome" id="chrome">

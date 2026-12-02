@@ -9,7 +9,7 @@
 (function (g) {
   const CSS = `
 .oc{--oc-fg:#DDE3EC;--oc-muted:#8E9AB0;--oc-accent:#AFC3E3;--oc-good:#6CC48C;--oc-mid:#E8C04A;--oc-bad:#E2685A;--oc-ev:#B48AE8;--oc-line:rgba(175,195,227,.22);
-  font-family:"Inter",system-ui,"Segoe UI",sans-serif;font-size:14px;line-height:normal;text-align:left;color:var(--oc-fg);
+  font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-size-adjust:.47;font-variant-numeric:lining-nums tabular-nums;font-size:14px;line-height:normal;text-align:left;color:var(--oc-fg);
   border-radius:8px;background:rgba(9,14,24,var(--oc-bga,.7));text-shadow:0 1px 3px rgba(0,0,0,calc((1 - var(--oc-bga,.7)) * .9));border:1px solid var(--oc-line);padding:10px 14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 .oc[hidden]{display:none}
 .oc *{box-sizing:border-box}
@@ -51,7 +51,7 @@
 .oc-dtrack b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--mkc,#fff)}
 .oc-wait{visibility:hidden}
 .oc-main{display:flex;align-items:baseline;gap:8px}
-.oc-big{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:38px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.oc-big{font-family:"EB Garamond",Garamond,serif;font-size:38px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .oc-big small{font-size:16px;color:var(--oc-muted);margin-left:2px}
 .oc-zl{margin-left:auto;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .oc-zbig{font-size:26px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:38px}
