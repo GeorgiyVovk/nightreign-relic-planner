@@ -93,7 +93,12 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 @media (max-width:440px){ .savepill .fn,.savepill .fn + .sep{display:none} }   /* a phone: the profile, count and backup fit without the file name */
 .savepill .bkseg{display:inline-grid;place-items:center;width:18px;height:18px}
 .savepill .bkseg svg{flex:none}
-.savepill .bkseg.ok{color:var(--good)} .savepill .bkseg.due{color:var(--warn)} .savepill .bkseg.busy{color:var(--muted)}
+.savepill .bkseg{position:relative}
+.savepill .bkseg.ok{color:var(--good)} .savepill .bkseg.due{color:var(--warn)} .savepill .bkseg.busy{color:var(--accent)}
+.savepill .bkseg .bkar{position:absolute;left:2px;top:-9px;opacity:0}
+@keyframes bkdrop{0%{transform:translateY(-4px);opacity:0}35%{opacity:1}80%{transform:translateY(7px);opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes bklid{0%,60%{transform:none}75%{transform:translateY(1px) scaleY(.92)}100%{transform:none}}
+@media (prefers-reduced-motion: no-preference){ .savepill .bkseg.busy .bkar{animation:bkdrop .9s ease-in infinite} .savepill .bkseg.busy svg:first-child{animation:bklid .9s ease-in-out infinite;transform-origin:50% 100%} }
 .savepill .bkseg:hover{text-decoration:none;filter:brightness(1.25)}
 @keyframes bkblink{50%{opacity:.25}}
 @media (prefers-reduced-motion: no-preference){ .savepill .bkseg.none{animation:bkblink 1.2s ease-in-out infinite} }
@@ -159,7 +164,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .btn.sm.ibtn{width:var(--h-sm);padding:0;flex:none}
 .gear{display:block;width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M13.24 6.03 L15.15 6.55 L15.15 9.45 L13.24 9.97 L13.10 10.31 L14.08 12.03 L12.03 14.08 L10.31 13.10 L9.97 13.24 L9.45 15.15 L6.55 15.15 L6.03 13.24 L5.69 13.10 L3.97 14.08 L1.92 12.03 L2.90 10.31 L2.76 9.97 L0.85 9.45 L0.85 6.55 L2.76 6.03 L2.90 5.69 L1.92 3.97 L3.97 1.92 L5.69 2.90 L6.03 2.76 L6.55 0.85 L9.45 0.85 L9.97 2.76 L10.31 2.90 L12.03 1.92 L14.08 3.97 L13.10 5.69ZM10.3 8a2.3 2.3 0 1 0 -4.6 0a2.3 2.3 0 1 0 4.6 0Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M13.24 6.03 L15.15 6.55 L15.15 9.45 L13.24 9.97 L13.10 10.31 L14.08 12.03 L12.03 14.08 L10.31 13.10 L9.97 13.24 L9.45 15.15 L6.55 15.15 L6.03 13.24 L5.69 13.10 L3.97 14.08 L1.92 12.03 L2.90 10.31 L2.76 9.97 L0.85 9.45 L0.85 6.55 L2.76 6.03 L2.90 5.69 L1.92 3.97 L3.97 1.92 L5.69 2.90 L6.03 2.76 L6.55 0.85 L9.45 0.85 L9.97 2.76 L10.31 2.90 L12.03 1.92 L14.08 3.97 L13.10 5.69ZM10.3 8a2.3 2.3 0 1 0 -4.6 0a2.3 2.3 0 1 0 4.6 0Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .ovsec{display:flex;flex-direction:column;gap:8px}
-#ovbtn{position:relative} #ovbtn.has-upd::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+#ovbtn{position:relative;display:grid;place-items:center} #ovbtn .gear{width:19px;height:19px} #ovbtn.has-upd::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .dlg.setdlg{width:min(760px,100%);height:min(780px,calc(100dvh - 48px))}
 .setwrap{display:grid;grid-template-columns:160px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
 .stabs{display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}
@@ -3688,18 +3693,20 @@ async function bkRefresh(){ if(APP&&APP.backup&&appSavePath){ try{ const s=await
 function bkAfterLoad(){ bkSync(); bkRefresh(); }
 async function backupNow(reason, quiet, prof){
   if(!APP||!APP.backup||!appSavePath||bkState.busy) return; const c=bkCfg(); bkState.busy=true; renderBkChip();
-  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz()); if(!quiet) toast(r.skipped?"Already backed up: the save hasn't changed since":'Save backed up'); }
+  const t0=Date.now();
+  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz()); await new Promise(f=>setTimeout(f,Math.max(0,900-(Date.now()-t0)))); if(!quiet) toast(r.skipped?"Already backed up: the save hasn't changed since":'Save backed up'); }
   catch(e){ if(!quiet) toast(`Couldn't back up the save: ${e}`,'bad'); }
   bkState.busy=false; await bkRefresh(); if($('#setdlg')&&setPage==='backups') bkRenderList(); }
 // next to the save at the top: when it was last backed up, or a button to back it up
 // in the save pill, after the relic count: just a box icon, green when the latest backup is the save as it is now, yellow
 // when the save has changed since; hovering it says when, clicking it backs up
+const BK_ARROW='<svg class="bkar" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5v6M5.5 5l2.5 2.5L10.5 5"/></svg>';
 const BK_ICON='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="3.5" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6"/><path d="M6.5 9h3"/></svg>';
 function renderBkChip(){ const b=$('#bkchip'); if(!b) return;
   const L=bkState.latest?new Date(bkState.latest):null, today=L&&L.toDateString()===new Date().toDateString();
   const t=L?L.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'', d=L&&!today?L.toLocaleDateString([],{day:'numeric',month:'short'})+' ':'';
   b.className='bkseg'+(bkState.busy?' busy':bkState.current?' ok':' due'+(bkState.latest?'':' none'));   // none: no backup of this save at all
-  b.innerHTML=BK_ICON; b.setAttribute('aria-label',bkState.busy?'Backing up the save':bkState.current?`Backed up ${today?t:d.trim()}`:'Back up the save');
+  b.innerHTML=BK_ICON+(bkState.busy?BK_ARROW:''); b.setAttribute('aria-label',bkState.busy?'Backing up the save':bkState.current?`Backed up ${today?t:d.trim()}`:'Back up the save');
   b.title=bkState.busy?'Backing up…':bkState.current?`Backed up ${d}${t}`:bkState.latest?`Last backup ${d}${t}. The save has changed since: click to back it up`:'No backup yet: click to back up the save'; }
 function backupsSetPage(){ const c=bkCfg();
   return `<h4 class="spt">Backups</h4>
