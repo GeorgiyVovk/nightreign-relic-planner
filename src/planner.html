@@ -91,10 +91,10 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .pagebar .tabs{border-bottom:0;flex:1;min-width:0}
 .savepill > *{white-space:nowrap}
 @media (max-width:440px){ .savepill .fn,.savepill .fn + .sep{display:none} }   /* a phone: the profile, count and backup fit without the file name */
-.savepill .bkseg{display:inline-flex;align-items:center;gap:5px;width:76px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.savepill .bkseg{display:inline-grid;place-items:center;width:18px;height:18px}
 .savepill .bkseg svg{flex:none}
 .savepill .bkseg.ok{color:var(--good)} .savepill .bkseg.due{color:var(--warn)} .savepill .bkseg.busy{color:var(--muted)}
-.savepill .bkseg:hover{text-decoration:none} .savepill .bkseg:hover .bkt{text-decoration:underline;text-underline-offset:3px}
+.savepill .bkseg:hover{text-decoration:none;filter:brightness(1.25)}
 .bkbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
 .bkrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
@@ -3690,15 +3690,15 @@ async function backupNow(reason, quiet, prof){
   catch(e){ if(!quiet) toast(`Couldn't back up the save: ${e}`,'bad'); }
   bkState.busy=false; await bkRefresh(); if($('#setdlg')&&setPage==='backups') bkRenderList(); }
 // next to the save at the top: when it was last backed up, or a button to back it up
-// in the save pill, after the relic count: a box icon and, always at the same width, the time of the backup (today) or its
-// date, "Back up" when the save has changed since, or a spinner while it copies
+// in the save pill, after the relic count: just a box icon, green when the latest backup is the save as it is now, yellow
+// when the save has changed since; hovering it says when, clicking it backs up
 const BK_ICON='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="3.5" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6"/><path d="M6.5 9h3"/></svg>';
 function renderBkChip(){ const b=$('#bkchip'); if(!b) return;
   const L=bkState.latest?new Date(bkState.latest):null, today=L&&L.toDateString()===new Date().toDateString();
   const t=L?L.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'', d=L&&!today?L.toLocaleDateString([],{day:'numeric',month:'short'})+' ':'';
   b.className='bkseg'+(bkState.busy?' busy':bkState.current?' ok':' due');
-  b.innerHTML=BK_ICON+`<span class="bkt">${bkState.busy?'…':bkState.current?(today?t:d.trim()):'Back up'}</span>`;
-  b.title=bkState.busy?'':bkState.current?'A copy of the save as it is now is in the backups. Click to check again':bkState.latest?`Last backup ${d}${t}; the save has changed since. Click to back it up now`:'No backup of this save yet. Click to back it up now'; }
+  b.innerHTML=BK_ICON; b.setAttribute('aria-label',bkState.busy?'Backing up the save':bkState.current?`Backed up ${today?t:d.trim()}`:'Back up the save');
+  b.title=bkState.busy?'Backing up…':bkState.current?`Backed up ${d}${t}`:bkState.latest?`Last backup ${d}${t}. The save has changed since: click to back it up`:'No backup yet: click to back up the save'; }
 function backupsSetPage(){ const c=bkCfg();
   return `<h4 class="spt">Backups</h4>
     <div class="ovsec"><div class="field"><label for="set-bkmax">Backups to keep</label><input class="search num" id="set-bkmax" type="number" inputmode="numeric" min="1" max="999" step="1" value="${+c.max||30}" style="max-width:140px"></div>
