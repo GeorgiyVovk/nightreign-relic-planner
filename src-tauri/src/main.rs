@@ -479,6 +479,17 @@ fn backup_now(path: String, reason: String, label: String, max: u32, tz_min: i64
     do_backup(&app, &p, if reason.is_empty() { "manual" } else { &reason }, &label, max, tz_min)
 }
 
+/// Settings > Backups: one copy's bytes, so the page can show what's in it (characters, relics, runs).
+/// Only names the backup list knows, read from the backups folder.
+#[tauri::command]
+fn backup_read(app: AppHandle, name: String) -> Result<Response, String> {
+    let dir = backup_dir(&app)?;
+    if name.contains(['/', '\\']) || name.contains("..") || !load_index(&dir).contains_key(&name) {
+        return Err("No such backup".into());
+    }
+    fs::read(dir.join(&name)).map(Response::new).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn backup_list(app: AppHandle) -> Result<Vec<BackupItem>, String> {
     let dir = backup_dir(&app)?;
@@ -981,7 +992,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first

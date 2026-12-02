@@ -50,6 +50,7 @@
       state: (path) => invoke('backup_state', { path }),
       open: () => invoke('open_backups'),
       onDone: (cb) => { listen('backup:done', (e) => cb(e.payload)); },
+      read: async (name) => new Uint8Array(await invoke('backup_read', { name })),
     },
     // the overlay: a click-through window on top of the game with this run's Nightlord and the Dreglord cycle timer
     overlay: {
