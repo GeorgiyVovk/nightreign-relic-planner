@@ -933,8 +933,8 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .arm .armadd .al{font-weight:500}
 /* names and results stay readable on top of the Nightlord's medallion */
 .nlbg .res,.nlbg .meta,.nlbg .nlname,.nlbg small,.htab td{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}
-/* notices come up at the bottom, clear of the title, the save and the tabs */
-.toast{top:auto;bottom:max(16px,env(safe-area-inset-bottom,0px))}
+/* notices come up at the top, just under the title, the save and the tabs (toast() measures where they end) */
+.toast{top:var(--toast-top,max(16px,env(safe-area-inset-top,0px)))}
 /* a phone: everything you tap is at least about a fingertip tall */
 @media (max-width:560px){
   :root{--h:44px;--h-sm:40px}
@@ -3496,7 +3496,7 @@ async function importSaveSlot(slot, opt={}){
   const deep=saveRelics.filter(r=>r.deep).length, sus=saveRelics.filter(r=>r.bad&&r.bad.length).length;
   closeOv(); toast(`Loaded ${slot.name}: ${rows.length} relics, ${rows.length-deep} standard and ${deep} deep`+(slot.presets&&slot.presets.length?`, ${slot.presets.length} presets from the game`:'')+'.'+(sus?` ${sus} look edited, see Flagged.`:''), sus?'bad':'');
 }
-function toast(msg,kind){ const t=$('#toast'); if(!t) return; t.innerHTML=(kind==='busy'?'<i class="spin" aria-hidden="true"></i>':'')+`<span>${esc(msg)}</span>`; t.className='toast'+(kind?' '+kind:''); t.hidden=false; clearTimeout(toastTimer); if(kind!=='busy') toastTimer=setTimeout(()=>{ t.hidden=true; },4500); }
+function toast(msg,kind){ const t=$('#toast'); if(!t) return; t.innerHTML=(kind==='busy'?'<i class="spin" aria-hidden="true"></i>':'')+`<span>${esc(msg)}</span>`; t.className='toast'+(kind?' '+kind:''); const ch=document.querySelector('.chrome'), cb=ch?ch.getBoundingClientRect().bottom:0; t.style.setProperty('--toast-top',Math.max(16,Math.round(cb)+8)+'px'); t.hidden=false; clearTimeout(toastTimer); if(kind!=='busy') toastTimer=setTimeout(()=>{ t.hidden=true; },4500); }
 function endBusyToast(){ const t=$('#toast'); if(t&&t.classList.contains('busy')) t.hidden=true; }
 async function loadAppSave(p, opt={}){
   if(!APP||!p) return;
@@ -3755,6 +3755,8 @@ async function autoSet(on,tray){ try{ const a=await APP.autostart.set(on,tray); 
 const bkCfg=()=>Object.assign({max:30,run:true,win:false,start:false,close:false},setGet().bk||{});
 const bkTz=()=>-new Date().getTimezoneOffset();
 let bkState={latest:null,current:false,busy:false};
+// 14:02 today, otherwise 30 Nov 14:02
+const bkWhen=at=>{ const d=new Date(at), t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); return d.toDateString()===new Date().toDateString()?t:`${d.toLocaleDateString([],{day:'numeric',month:'short'})} ${t}`; };
 const bkLabel=prof=>{ const r=runs[0], n=prof||saveInfo&&saveInfo.name||''; return n+(r?`${n?' · ':''}${r.win?'Victory':'Defeat'} vs ${runNl(r)}`:''); };
 function bkSync(){ if(!APP||!APP.backup) return; const c=bkCfg(); APP.backup.config(appSavePath||'',bkLabel(),!!c.close,+c.max||0,bkTz()).catch(()=>{}); }
 async function bkRefresh(){ if(APP&&APP.backup&&appSavePath){ try{ const s=await APP.backup.state(appSavePath); bkState.latest=s.latest; bkState.current=!!s.current; }catch(e){} } renderBkChip(); }
@@ -3762,7 +3764,7 @@ function bkAfterLoad(){ bkSync(); bkRefresh(); }
 async function backupNow(reason, quiet, prof){
   if(!APP||!APP.backup||!appSavePath||bkState.busy) return; const c=bkCfg(); bkState.busy=true; renderBkChip();
   const t0=Date.now();
-  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz()); await new Promise(f=>setTimeout(f,Math.max(0,900-(Date.now()-t0)))); if(!quiet) toast(r.skipped?"Already backed up: the save hasn't changed since":'Save backed up'); }
+  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz()); await new Promise(f=>setTimeout(f,Math.max(0,900-(Date.now()-t0)))); if(!quiet) toast(r.skipped?`Already backed up: the save hasn't changed since ${bkWhen(r.at)}`:'Save backed up'); }
   catch(e){ if(!quiet) toast(`Couldn't back up the save: ${e}`,'bad'); }
   bkState.busy=false; await bkRefresh(); if($('#setdlg')&&setPage==='backups') bkRenderList(); }
 // next to the save at the top: when it was last backed up, or a button to back it up
