@@ -3670,8 +3670,8 @@ function updatesPage(){ const s=setGet();
       ${ovTgl('set-updstart',s.updStart,'Check for updates when the app starts and every 30 minutes')}
       <div class="btns"><button class="btn" data-act="updcheck" ${upd.st==='checking'||upd.st==='installing'?'disabled':''}>Check for updates</button></div>
       <div role="status">${st}</div></div>`; }
-const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['updates','Updates'],['history','History']];
-const setPages=()=>SET_PAGES.filter(([k])=>APP||k==='history');   // the website has only History
+const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['updates','Updates'],['history','History'],['data','Data']];
+const setPages=()=>SET_PAGES.filter(([k])=>APP||k==='history'||k==='data');   // the website has only History and Data
 if(!APP){ const b=document.getElementById('ovbtn'); if(b) b.hidden=false; }
 // the app's tray icon is always there; these make the close and minimize buttons hide the planner in it
 function windowSetPage(){ const s=setGet();
@@ -3730,6 +3730,37 @@ async function bkRenderList(){ const host=$('#bklist'); if(!host||!APP||!APP.bac
   const RS={run:'after a run',win:'after a victory',start:'app started',close:'app closed',tray:'from the tray',manual:'by hand'};
   host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<div class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span><button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${x.pinned?'Pinned':'Pin'}</button></div>`; }).join(''); }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
+/* ============ DATA FILE (Settings > Data) ============ */
+// Everything the page keeps (run history past the save's 100, preset names, settings, the overlay's) in one .json file,
+// and back. Loading one replaces what's here, after a check in the page. Left out: where this computer's save sits.
+const DATA_SKIP=new Set(['nrp.data.at','nrp.app.save','nr-overlay-run']);
+const dataMine=k=>/^(nrp|nr-)/.test(k)&&!DATA_SKIP.has(k);
+let dataPending=null;   // a file read in, waiting for Replace
+function dataCollect(){ const keys={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(dataMine(k)) keys[k]=localStorage.getItem(k); } }catch(e){} return keys; }
+const dataRuns=keys=>{ let n=0; for(const k of ['nrp.runs.v1','nrp.runs.other.v1']){ try{ const v=JSON.parse(keys[k]||'null'); n+=Array.isArray(v)?v.length:v&&typeof v==='object'?Object.values(v).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0):0; }catch(e){} } return n; };
+function dataSetPage(){ const here=dataCollect(), p=dataPending;
+  return `<h4 class="spt">Data</h4>
+    <div class="ovsec"><p class="msg">One file with everything the ${APP?'app':'page'} keeps: run history, preset names, settings. Use it to move to another computer or keep a copy. The game's save isn't in it.</p>
+      <div class="bkbtns"><button class="btn pri" data-act="dataexp">Save to a file</button><button class="btn" data-act="dataimp">Load from a file</button></div>
+      ${APP?'':'<input type="file" id="dataimpf" accept=".json,application/json" hidden>'}</div>
+    ${p?`<div class="ovsec dataconf" role="alert"><p class="msg"><b>Replace what's here with this file?</b> It has ${p.runs.toLocaleString()} runs${p.at?`, saved ${new Date(p.at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})}`:''}. Now here: ${dataRuns(here).toLocaleString()} runs. ${APP?'The app reloads with it.':'The page reloads with it.'}</p>
+      <div class="bkbtns"><button class="btn rst" data-act="datarepl">Replace</button><button class="btn" data-act="datacancel">Cancel</button></div></div>`:''}`; }
+async function dataExport(){ const keys=dataCollect(), at=Date.now(), json=JSON.stringify({app:'Nightreign Companion',kind:'data',v:1,at,keys});
+  const d=new Date(at), name=`Nightreign Companion data ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  if(APP&&APP.dataFile){ try{ const p=await APP.dataFile.save(json,name); if(p) toast('Data saved'); }catch(e){ toast(`Couldn't save the file: ${e}`,'bad'); } return; }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([json],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
+  catch(e){ toast(`Couldn't save the file: ${e}`,'bad'); } }
+function dataRead(txt){ let f=null; try{ f=JSON.parse(txt); }catch(e){}
+  if(!f||f.kind!=='data'||!f.keys||typeof f.keys!=='object'){ toast("That isn't a Nightreign Companion data file",'bad'); return; }
+  const keys={}; for(const [k,v] of Object.entries(f.keys)) if(dataMine(k)&&typeof v==='string') keys[k]=v;
+  dataPending={keys,at:+f.at||0,runs:dataRuns(keys)}; if($('#setdlg')&&setPage==='data') openSettings('data'); }
+async function dataImport(){ if(APP&&APP.dataFile){ try{ const t=await APP.dataFile.open(); if(t!=null) dataRead(t); }catch(e){ toast(`Couldn't read the file: ${e}`,'bad'); } return; }
+  const inp=$('#dataimpf'); if(!inp) return; inp.value=''; inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; f.text().then(dataRead,e=>toast(`Couldn't read the file: ${e}`,'bad')); }; inp.click(); }
+function dataReplace(){ const p=dataPending; if(!p) return; dataPending=null;
+  try{ const old=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(dataMine(k)) old.push(k); }
+    old.forEach(k=>localStorage.removeItem(k)); for(const [k,v] of Object.entries(p.keys)) localStorage.setItem(k,v); }
+  catch(e){ toast(`Couldn't load it: ${e}`,'bad'); return; }
+  location.reload(); }
 function historySetPage(){ const s=setGet(), kr=keepRunsN(), kp=s.keepOldPre!==false;
   return `<h4 class="spt">History</h4>
     <div class="ovsec"><div class="field"><label for="set-keepruns">Runs to keep</label><input class="search num" id="set-keepruns" type="number" inputmode="numeric" min="100" max="99999" step="1" value="${kr}" style="max-width:140px"></div>
@@ -3744,7 +3775,7 @@ function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel')
   if(!setPages().some(([k])=>k===setPage)) setPage=setPages()[0][0];
   openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm ghost" data-act="close">Close</button></div>
     <div class="setwrap"><nav class="stabs" aria-label="Settings pages">${setPages().map(([k,n])=>`<button data-act="setpage" data-p="${k}"${k===setPage?' aria-current="page"':''}>${n}${k==='updates'&&upd.st==='new'?'<i class="sdot" title="Update available" aria-label="update available"></i>':''}</button>`).join('')}</nav>
-    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():overlayPage()}</div></div></div>`);
+    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():setPage==='data'?dataSetPage():overlayPage()}</div></div></div>`);
   const np=document.querySelector('#setdlg .setpanel'); if(np) np.scrollTop=keep;
   if(setPage==='overlay') startPreview();
   if(setPage==='backups') bkRenderList(); }
@@ -3945,6 +3976,10 @@ document.addEventListener('click', async ev=>{
   if(a==='presetdlg'){ openPresetDlg(); return; }
   if(a==='settings'||a==='overlay'){ openSettings(upd.st==='new'?'updates':null); return; }
   if(a==='setpage'){ openSettings(t.dataset.p); return; }
+  if(a==='dataexp'){ dataExport(); return; }
+  if(a==='dataimp'){ dataImport(); return; }
+  if(a==='datarepl'){ dataReplace(); return; }
+  if(a==='datacancel'){ dataPending=null; openSettings('data'); return; }
   if(a==='bknow'){ backupNow('manual'); return; }
   if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
   if(a==='bkpin'){ if(APP&&APP.backup) APP.backup.pin(t.dataset.name,t.dataset.pin!=='1').then(bkRenderList).catch(e=>toast(String(e),'bad')); return; }

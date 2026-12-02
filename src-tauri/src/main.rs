@@ -311,6 +311,26 @@ fn data_save(json: String, app: AppHandle) -> Result<(), String> {
     fs::rename(&tmp, &f).map_err(|e| e.to_string())
 }
 
+/// Settings > Data: everything the page keeps, to a file you pick (Save as), and back.
+#[tauri::command]
+async fn data_export(app: AppHandle, json: String, name: String) -> Result<Option<String>, String> {
+    serde_json::from_str::<serde_json::Value>(&json).map_err(|e| e.to_string())?;
+    let Some(chosen) = app.dialog().file().set_title("Save your Nightreign Companion data").set_file_name(&name).add_filter("Nightreign Companion data", &["json"]).blocking_save_file() else { return Ok(None) };
+    let p = chosen.into_path().map_err(|e| e.to_string())?;
+    fs::write(&p, json.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(Some(p.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+async fn data_import(app: AppHandle) -> Result<Option<String>, String> {
+    let Some(chosen) = app.dialog().file().set_title("Load Nightreign Companion data").add_filter("Nightreign Companion data", &["json"]).blocking_pick_file() else { return Ok(None) };
+    let p = chosen.into_path().map_err(|e| e.to_string())?;
+    if fs::metadata(&p).map(|m| m.len()).unwrap_or(0) > 64 * 1024 * 1024 {
+        return Err("That file is too big to be the app's data".into());
+    }
+    fs::read_to_string(&p).map(Some).map_err(|e| e.to_string())
+}
+
 // ---- Save backups ----
 // Copies of the save go to the app's own folder (…\AppData\Roaming\io.github.georgiyvovk.nightreign-relic-planner\backups).
 // The save itself is only read; putting a backup back is left to the player (close the game, copy it over the save).
@@ -961,7 +981,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
