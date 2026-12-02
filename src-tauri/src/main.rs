@@ -270,6 +270,35 @@ async fn overlay_lock(app: AppHandle, locked: bool) -> Result<Option<OverlayPos>
     Ok(Some(OverlayPos { x: p.x as f64 / s, y: p.y as f64 / s }))
 }
 
+// ---- The app's own data in a file ----
+// Everything the page keeps (relics, builds, presets, run history past the save's 100, settings) also goes to data.json in
+// the app's folder, so it survives the WebView's storage being wiped. The page writes it on every change and reads it at start.
+
+fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
+    let d = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    Ok(d.join("data.json"))
+}
+
+#[tauri::command]
+fn data_load(app: AppHandle) -> Result<Option<String>, String> {
+    let f = data_file(&app)?;
+    Ok(fs::read_to_string(f).ok())
+}
+
+#[tauri::command]
+fn data_save(json: String, app: AppHandle) -> Result<(), String> {
+    if json.len() > 64 * 1024 * 1024 {
+        return Err("Too big".into());
+    }
+    serde_json::from_str::<serde_json::Value>(&json).map_err(|e| e.to_string())?;
+    let f = data_file(&app)?;
+    // write beside it and swap, so a crash mid-write can't leave half a file
+    let tmp = f.with_extension("json.tmp");
+    fs::write(&tmp, json.as_bytes()).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &f).map_err(|e| e.to_string())
+}
+
 const RELEASES: &str = "https://github.com/GeorgiyVovk/nightreign-relic-planner/releases/latest";
 
 /// Opens the app's latest release page in the default browser, for Settings > Updates.
@@ -631,7 +660,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, open_releases, app_installed, update_check, update_install])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, open_releases, app_installed, update_check, update_install, data_load, data_save])
         .run(tauri::generate_context!())
         .expect("error while running Nightreign Companion");
 }

@@ -48,4 +48,36 @@
       stop: () => T.event.emit('overlay:stop'),
     },
   };
+
+  // The page's data in a file (data.json in the app's folder) as well as the WebView's storage: every change is written
+  // there a moment later, and at start, if the file is newer than what the WebView has (its storage was wiped, say), the
+  // file's copy is put back and the page reloads once.
+  const AT = 'nrp.data.at', mine = (k) => /^(nrp|nr-)/.test(k) && k !== AT;
+  const ls = window.localStorage, set0 = Storage.prototype.setItem, del0 = Storage.prototype.removeItem;
+  let timer = null, ready = false;
+  const flush = () => {
+    timer = null;
+    const keys = {};
+    for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (mine(k)) keys[k] = ls.getItem(k); }
+    const at = Date.now();
+    try { set0.call(ls, AT, String(at)); } catch (e) {}
+    invoke('data_save', { json: JSON.stringify({ v: 1, at, keys }) }).catch(() => {});
+  };
+  const soon = () => { if (ready && !timer) timer = setTimeout(flush, 800); };
+  Storage.prototype.setItem = function (k, v) { set0.call(this, k, v); if (this === ls && mine(String(k))) soon(); };
+  Storage.prototype.removeItem = function (k) { del0.call(this, k); if (this === ls && mine(String(k))) soon(); };
+  window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); flush(); } });
+  invoke('data_load').then((txt) => {
+    let f = null; try { f = txt ? JSON.parse(txt) : null; } catch (e) {}
+    const localAt = +(ls.getItem(AT) || 0);
+    let hasLocal = false; for (let i = 0; i < ls.length; i++) if (mine(ls.key(i))) { hasLocal = true; break; }
+    if (f && f.keys && f.at > localAt && (!hasLocal || !localAt) && !sessionStorage.getItem('nrp.restored')) {
+      // the WebView lost its storage: put the file's copy back and start over with it
+      for (const [k, v] of Object.entries(f.keys)) { try { set0.call(ls, k, v); } catch (e) {} }
+      try { set0.call(ls, AT, String(f.at)); sessionStorage.setItem('nrp.restored', '1'); } catch (e) {}
+      location.reload(); return;
+    }
+    ready = true;
+    if (!f || localAt > (f.at || 0) || !localAt) flush();   // no file yet, or the WebView has newer: write it now
+  }).catch(() => { ready = true; });
 })();

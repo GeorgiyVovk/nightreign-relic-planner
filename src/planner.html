@@ -2109,6 +2109,7 @@ function runPreset(r){
   const P=presetCache(); if(P.has(r.n)) return P.get(r.n);
   let out=null; const st=build.runPre[r.n];
   if(st){ const c=presetFind(st);
+    if(!c&&setGet().keepOldPre===false){ P.set(r.n,null); return null; }
     out={p:c?c.p:{id:'old:'+st.char+'|'+st.name,name:st.name,char:st.char,game:st.game,gone:true},old:!c||c.sig!==st.sig}; }
   else if(P.close){ const me=r.pl[0], ch=me&&SV_CHARS[me.ch-1], sg=runSig(r);
     if(sg){ const rs=sg.split(';'); let best=null;
@@ -3387,7 +3388,7 @@ async function importSaveSlot(slot, opt={}){
   if(opt.quiet){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
     const old=!fresh&&hs.length&&runs.length&&runs[0].v!==HIST_V;   // kept by an older version, with less in it
-    if(fresh||old){ setRuns(hs,Date.now()); await storeRuns(); if(old) renderHistory(); }
+    if(fresh||old){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old) renderHistory(); }
     const sig=JSON.stringify([rows,slot.presets||[]]);
     // a run that just ended with a teammate whose relics the game can't make: say so right away (the save has teammates'
     // relics only once the run is over)
@@ -3404,7 +3405,7 @@ async function importSaveSlot(slot, opt={}){
   const hs=slot.hist||[]; lastRowsSig=JSON.stringify([rows,slot.presets||[]]);
   try{ localStorage.setItem(LS_PROF,slot.name||''); }catch(e){}   // the profile you chose: restarts and reloads open this one
   closeOv(); toast(`Loading ${slot.name}: ${rows.length} relics…`,'busy');   // the dialog goes at once; storing takes a moment
-  if(hs.length){ setRuns(hs,Date.now()); await storeRuns(); }
+  if(hs.length){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); }
   const err=await storeSaveRows(rows,info);
   setSaveRows(rows,info); setGamePresets(slot.presets);
   if(!err) await clearManualRelics();
@@ -3660,8 +3661,12 @@ function windowSetPage(){ const s=setGet();
     <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}
       <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>`; }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
-function historySetPage(){ const s=setGet();
+function historySetPage(){ const s=setGet(), kr=+s.keepRuns||0, kp=s.keepOldPre!==false;
   return `<h4 class="spt">History</h4>
+    <div class="ovsec"><div class="field"><label for="set-keepruns">Runs to keep</label><select id="set-keepruns">${[[100,'100 (what the save holds)'],[250,'250'],[500,'500'],[1000,'1000'],[0,'All']].map(([v,n])=>`<option value="${v}" ${v===kr?'selected':''}>${n}</option>`).join('')}</select></div>
+      <p class="msg">The game's save holds your last 100 runs. The app keeps older ones too, up to this many.</p></div>
+    <div class="ovsec">${ovTgl('set-keepoldpre',kp,'Keep old presets in Stats')}
+      <p class="msg">Off: runs played with a preset you've since deleted count as no preset.</p></div>
     <div class="ovsec">${ovTgl('set-preclose',!!s.preClose,'Count a run for a preset when one relic differs')}
       <p class="msg">Presets change. With this on, a run where one of your six relics wasn't the preset's (as it's saved now) still counts for it in Stats, and History marks it ≈.</p></div>
     <div class="ovsec">${ovTgl('set-hideearly',!!s.hideEarly,'Leave out defeats before 14:00')}
@@ -3733,6 +3738,17 @@ async function storeSaveRows(rows, info){
 /* ============ STORAGE ============ */
 const LS_R='nrp.relics.v1', LS_B='nrp.build.v1', LS_S='nrp.save.v1', LS_APP='nrp.app.save', LS_H='nrp.runs.v1';
 function setRuns(list, at){ runs=Array.isArray(list)?list:[]; runsAt=at||0; }
+// The save holds only your last 100 runs; History keeps more. Each import adds the save's runs to the ones already kept for
+// that profile (matched by run number, the save's copy wins), newest first, up to Settings > History > Runs to keep.
+// The loaded profile's runs live in LS_H as before; other profiles' wait in LS_RA until you load them again.
+const LS_RA='nrp.runs.other.v1';
+function mergeRuns(hs, prof){
+  const keep=+setGet().keepRuns||0, A=lsGet(LS_RA)||{}, cur=saveInfo&&saveInfo.name;
+  let prev;
+  if(cur===prof) prev=runs; else { if(cur&&runs.length) A[cur]=runs; prev=A[prof]||[]; delete A[prof]; lsSet(LS_RA,A); }
+  const m=new Map(prev.filter(r=>r&&r.v===HIST_V).map(r=>[r.n,r])); hs.forEach(r=>m.set(r.n,r));
+  const all=[...m.values()].sort((a,b)=>b.n-a.n);
+  return keep>0?all.slice(0,Math.max(keep,hs.length)):all; }
 // the runs go with the save: in this browser, or 20 to a document next to the relic list
 async function storeRuns(){
   if(store.mode!=='db'){ lsSet(LS_H,{at:runsAt,runs}); return; }
@@ -3976,6 +3992,8 @@ document.addEventListener('change', ev=>{
     saveBuildSoon(); renderCombat(); renderResults(); return; }
   if(t.id==='w-skill'){ weaponState().skill=+t.value; saveBuildSoon(); renderCombat(); return; }
   if(t.id==='set-hideearly'){ const o=setGet(); o.hideEarly=t.checked; setSave(o); renderHistory(); return; }
+  if(t.id==='set-keepruns'){ const o=setGet(); o.keepRuns=+t.value; setSave(o); if(o.keepRuns>0&&runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
+  if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }
   if(t.id==='set-preclose'){ const o=setGet(); o.preClose=t.checked; setSave(o); renderHistory(); return; }
   if(t.id==='set-closetray'||t.id==='set-mintray'){ const o=setGet(); o[t.id==='set-closetray'?'closeTray':'minTray']=t.checked; setSave(o); trayApply(); return; }
   if(t.id==='set-updstart'){ const o=setGet(); o.updStart=t.checked; setSave(o); if(t.checked&&!updTimer) scheduleUpdateChecks(); return; }
