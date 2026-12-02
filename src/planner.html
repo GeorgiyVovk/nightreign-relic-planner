@@ -118,6 +118,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .bktag{font-size:12px;color:var(--muted);border:1px solid var(--line2);padding:0 5px}
 .bkdiff{color:var(--faint)}
 .bkruns{margin:8px 0 0}
+.bkdon{margin:0 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.bkdon b{font-weight:600}
 @media (prefers-reduced-motion: reduce){ .bkrow::before{transition:none} }
 .bkrow:last-child{border-bottom:0}
 .bkrow .bkm{display:flex;flex-direction:column;min-width:0} .bkrow .bkm .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3814,7 +3815,10 @@ function bkInside(name){ const c=bkPeekCache.get(name);
   const chars=c.slots.map(x=>{ const d=now.has(x.name)?x.relics.length-now.get(x.name):null, pre=(x.presets||[]).filter(Boolean).length;
     return `<li><b>${esc(x.name)}</b>${x===c.lp?'<span class="bktag">last run</span>':''}<span class="msg">${x.relics.length} relics${pre?`, ${pre} preset${pre===1?"":"s"}`:''}${d?` <span class="bkdiff">(${d>0?'+':''}${d} vs now)</span>`:''}</span></li>`; }).join('');
   const h=c.hist, w=h.filter(r=>r.win).length, last=h[0];
-  return `<ul class="bkchars">${chars||'<li class="msg">No characters in this copy.</li>'}</ul>
+  // the Deep of Night rating and depth as they stood after this copy's last Deep of Night run, and how far that is from now
+  const dn=h.find(r=>r.mode===2), nowDn=(typeof runs!=='undefined'&&runs||[]).find(r=>r.mode===2), dd=dn&&nowDn?rAfter(dn)-rAfter(nowDn):0;
+  const don=dn?`<p class="bkdon"><b>Deep of Night ${int(rAfter(dn))}</b><span class="msg">Depth ${dAfter(dn)}${dd?` <span class="bkdiff">(${dd>0?'+':''}${int(dd)} vs now)</span>`:''}</span></p>`:'<p class="msg bkdon">No Deep of Night runs in this copy.</p>';
+  return `${don}<ul class="bkchars">${chars||'<li class="msg">No characters in this copy.</li>'}</ul>
     <p class="msg bkruns">${h.length?`${h.length} runs in the save: ${w} victories (${Math.round(w/h.length*100)}%)${last&&last.t?`, the last on ${new Date(last.t*1000).toLocaleDateString([],{day:'numeric',month:'short'})}`:''}.`:'No runs in the save.'}</p>`; }
 async function bkPeek(name){ if(bkPeekCache.has(name)) return bkFill(name);
   try{ const bytes=await APP.backup.read(name); const slots=await parseSave(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
