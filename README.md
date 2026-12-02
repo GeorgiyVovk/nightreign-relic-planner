@@ -9,7 +9,7 @@ Plan Elden Ring Nightreign relic loadouts from your own save: pick a Nightfarer 
 
 ## What it does
 
-- History keeps more than the save's last 100 runs: each load adds the save's runs to the ones already kept for that profile. Settings > History: Runs to keep (100, 250, 500, 1000 or All) and Keep old presets in Stats (off: runs of a preset you've deleted count as no preset).
+- History keeps more than the save's last 100 runs: each load adds the save's runs to the ones already kept for that profile. Settings > History: Runs to keep (any number from 100 to 99,999) and Keep old presets in Stats (off: runs of a preset you've deleted count as no preset).
 - The app also writes everything it keeps (relics, builds, presets, run history, settings) to data.json in its folder (%APPDATA%\io.github.georgiyvovk.nightreign-relic-planner), and puts it back by itself if the WebView's storage is ever wiped.
 
 - First start, with no save loaded: a card across the top of the Build page with a big Load save button ("Not now" hides it until the app is opened again); History and Stats show the same button.

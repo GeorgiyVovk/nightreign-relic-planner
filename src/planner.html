@@ -3661,10 +3661,10 @@ function windowSetPage(){ const s=setGet();
     <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}
       <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>`; }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
-function historySetPage(){ const s=setGet(), kr=+s.keepRuns||0, kp=s.keepOldPre!==false;
+function historySetPage(){ const s=setGet(), kr=keepRunsN(), kp=s.keepOldPre!==false;
   return `<h4 class="spt">History</h4>
-    <div class="ovsec"><div class="field"><label for="set-keepruns">Runs to keep</label><select id="set-keepruns">${[[100,'100 (what the save holds)'],[250,'250'],[500,'500'],[1000,'1000'],[0,'All']].map(([v,n])=>`<option value="${v}" ${v===kr?'selected':''}>${n}</option>`).join('')}</select></div>
-      <p class="msg">The game's save holds your last 100 runs. The app keeps older ones too, up to this many.</p></div>
+    <div class="ovsec"><div class="field"><label for="set-keepruns">Runs to keep</label><input class="search num" id="set-keepruns" type="number" inputmode="numeric" min="100" max="99999" step="1" value="${kr}" style="max-width:140px"></div>
+      <p class="msg">The game's save holds your last 100 runs. The app keeps older ones too, up to this many (100 to 99,999).</p></div>
     <div class="ovsec">${ovTgl('set-keepoldpre',kp,'Keep old presets in Stats')}
       <p class="msg">Off: runs played with a preset you've since deleted count as no preset.</p></div>
     <div class="ovsec">${ovTgl('set-preclose',!!s.preClose,'Count a run for a preset when one relic differs')}
@@ -3743,12 +3743,14 @@ function setRuns(list, at){ runs=Array.isArray(list)?list:[]; runsAt=at||0; }
 // The loaded profile's runs live in LS_H as before; other profiles' wait in LS_RA until you load them again.
 const LS_RA='nrp.runs.other.v1';
 function mergeRuns(hs, prof){
-  const keep=+setGet().keepRuns||0, A=lsGet(LS_RA)||{}, cur=saveInfo&&saveInfo.name;
+  const keep=keepRunsN(), A=lsGet(LS_RA)||{}, cur=saveInfo&&saveInfo.name;
   let prev;
   if(cur===prof) prev=runs; else { if(cur&&runs.length) A[cur]=runs; prev=A[prof]||[]; delete A[prof]; lsSet(LS_RA,A); }
   const m=new Map(prev.filter(r=>r&&r.v===HIST_V).map(r=>[r.n,r])); hs.forEach(r=>m.set(r.n,r));
   const all=[...m.values()].sort((a,b)=>b.n-a.n);
-  return keep>0?all.slice(0,Math.max(keep,hs.length)):all; }
+  return all.slice(0,Math.max(keep,hs.length)); }
+// Settings > History > Runs to keep: 100 to 99,999 (unset: 99,999)
+function keepRunsN(){ const k=Math.round(+setGet().keepRuns||0); return k>=100?Math.min(k,99999):99999; }
 // the runs go with the save: in this browser, or 20 to a document next to the relic list
 async function storeRuns(){
   if(store.mode!=='db'){ lsSet(LS_H,{at:runsAt,runs}); return; }
@@ -3992,7 +3994,8 @@ document.addEventListener('change', ev=>{
     saveBuildSoon(); renderCombat(); renderResults(); return; }
   if(t.id==='w-skill'){ weaponState().skill=+t.value; saveBuildSoon(); renderCombat(); return; }
   if(t.id==='set-hideearly'){ const o=setGet(); o.hideEarly=t.checked; setSave(o); renderHistory(); return; }
-  if(t.id==='set-keepruns'){ const o=setGet(); o.keepRuns=+t.value; setSave(o); if(o.keepRuns>0&&runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
+  if(t.id==='set-keepruns'){ const o=setGet(); o.keepRuns=Math.min(99999,Math.max(100,Math.round(+t.value)||99999)); t.value=o.keepRuns; setSave(o);
+    if(runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }
   if(t.id==='set-preclose'){ const o=setGet(); o.preClose=t.checked; setSave(o); renderHistory(); return; }
   if(t.id==='set-closetray'||t.id==='set-mintray'){ const o=setGet(); o[t.id==='set-closetray'?'closeTray':'minTray']=t.checked; setSave(o); trayApply(); return; }
