@@ -133,7 +133,11 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .verline .ok{color:var(--good)}
 .verline .bad{color:var(--bad)}
 .verline .vup{color:var(--accent);font-weight:600}
-.verline .vup::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.verline .vup::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 6px 1px var(--good)}
+/* a new version: the line glows and pulses until you update */
+.verline .vup{color:var(--fg);text-shadow:0 0 8px var(--selglow),0 0 2px var(--selglow)}
+@keyframes vupblink{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion: no-preference){ .verline .vup{animation:vupblink 1.6s ease-in-out infinite} .verline .vup:hover{animation:none} }
 .verline .spin{width:10px;height:10px;flex:none;border-radius:50%;border:1.5px solid var(--line2);border-top-color:var(--accent)}
 @media (prefers-reduced-motion: no-preference){ .verline .spin{animation:spin .8s linear infinite} }
 /* the title, the save and the page tabs stay at the top while the page scrolls */
@@ -179,7 +183,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .btn.sm.ibtn{width:var(--h-sm);padding:0;flex:none}
 .gear{display:block;width:15px;height:15px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M13.24 6.03 L15.15 6.55 L15.15 9.45 L13.24 9.97 L13.10 10.31 L14.08 12.03 L12.03 14.08 L10.31 13.10 L9.97 13.24 L9.45 15.15 L6.55 15.15 L6.03 13.24 L5.69 13.10 L3.97 14.08 L1.92 12.03 L2.90 10.31 L2.76 9.97 L0.85 9.45 L0.85 6.55 L2.76 6.03 L2.90 5.69 L1.92 3.97 L3.97 1.92 L5.69 2.90 L6.03 2.76 L6.55 0.85 L9.45 0.85 L9.97 2.76 L10.31 2.90 L12.03 1.92 L14.08 3.97 L13.10 5.69ZM10.3 8a2.3 2.3 0 1 0 -4.6 0a2.3 2.3 0 1 0 4.6 0Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M13.24 6.03 L15.15 6.55 L15.15 9.45 L13.24 9.97 L13.10 10.31 L14.08 12.03 L12.03 14.08 L10.31 13.10 L9.97 13.24 L9.45 15.15 L6.55 15.15 L6.03 13.24 L5.69 13.10 L3.97 14.08 L1.92 12.03 L2.90 10.31 L2.76 9.97 L0.85 9.45 L0.85 6.55 L2.76 6.03 L2.90 5.69 L1.92 3.97 L3.97 1.92 L5.69 2.90 L6.03 2.76 L6.55 0.85 L9.45 0.85 L9.97 2.76 L10.31 2.90 L12.03 1.92 L14.08 3.97 L13.10 5.69ZM10.3 8a2.3 2.3 0 1 0 -4.6 0a2.3 2.3 0 1 0 4.6 0Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .ovsec{display:flex;flex-direction:column;gap:8px}
-#ovbtn{position:relative;display:grid;place-items:center;border-color:transparent;background:transparent;color:var(--muted)} #ovbtn:hover{color:var(--fg);background:transparent} #ovbtn .gear{width:20px;height:20px} #ovbtn.has-upd::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+#ovbtn{position:relative;display:grid;place-items:center;border-color:transparent;background:transparent;color:var(--muted)} #ovbtn:hover{color:var(--fg);background:transparent} #ovbtn .gear{width:20px;height:20px}
 .dlg.setdlg{width:min(760px,100%);height:min(780px,calc(100dvh - 48px))}
 .setwrap{display:grid;grid-template-columns:160px minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
 .stabs{display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}
@@ -3697,7 +3701,7 @@ async function checkUpdates(quiet){
   if($('#setdlg')) openSettings();
   else if(quiet&&upd.st==='new'&&was.v!==upd.v) toast(`Version ${upd.v} is out. Update it from the right end of the page tabs.`);
   return upd.st; }
-// a new version stays on screen until it's installed: a button at the top, and a dot on Settings
+// a new version stays on screen until it's installed: the version line at the right of the tabs glows and pulses
 function showUpdate(){ const n=upd.st==='new'||(upd.st==='installing'&&upd.v);
   const b=$('#ovbtn'); if(b){ b.classList.toggle('has-upd',!!n); b.title=n?`Settings: version ${upd.v} is out`:'Settings'; }
   // one click updates: the installed app downloads, installs and reopens itself (progress in the notification at the top);
