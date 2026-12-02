@@ -89,6 +89,19 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 /* the page tabs, and at the end of their row the version with the update status */
 .pagebar{display:flex;align-items:stretch;gap:12px;border-bottom:1px solid var(--line)}
 .pagebar .tabs{border-bottom:0;flex:1;min-width:0}
+.bkchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.bkchip:hover{color:var(--fg);border-color:var(--line2)}
+.bkchip.ok{color:var(--good)} .bkchip.due{color:var(--fg)}
+.bkchip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bkchip .ck{width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.bkchip .spin{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line2);border-top-color:var(--accent)}
+@media (prefers-reduced-motion: no-preference){ .bkchip .spin{animation:spin .8s linear infinite} }
+.bkbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+.bkrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
+.bkrow:last-child{border-bottom:0}
+.bkrow .bkm{display:flex;flex-direction:column;min-width:0} .bkrow .bkm .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkrow.pin .bkpin{color:var(--accent)}
 .verline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
 @media (max-width:600px){ .verline:not(:has(.vup)){display:none} }   /* on a phone only a new version shows there */
 .verline:empty{display:none}
@@ -877,7 +890,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 <header class="top">
   <div class="wrap">
     <div class="tleft"><h1>Nightreign Companion</h1></div>
-    <div class="tright"><span class="savepill" id="savepill" hidden></span><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div>
+    <div class="tright"><span class="savepill" id="savepill" hidden></span><button class="bkchip" id="bkchip" data-act="bknow" hidden></button><button class="btn sm ibtn" id="ovbtn" data-act="settings" title="Settings" aria-label="Settings" hidden><i class="gear" aria-hidden="true"></i></button></div>
   </div>
 </header>
 
@@ -3389,6 +3402,7 @@ async function importSaveSlot(slot, opt={}){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
     const old=!fresh&&hs.length&&runs.length&&runs[0].v!==HIST_V;   // kept by an older version, with less in it
     if(fresh||old){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old) renderHistory(); }
+    if(fresh&&APP){ const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); }
     const sig=JSON.stringify([rows,slot.presets||[]]);
     // a run that just ended with a teammate whose relics the game can't make: say so right away (the save has teammates'
     // relics only once the run is over)
@@ -3431,7 +3445,7 @@ async function loadAppSave(p, opt={}){
     let mine=''; try{ mine=localStorage.getItem(LS_PROF)||''; }catch(e){}
     let slot=slots.length===1?slots[0]:opt.quiet?((mine&&slots.find(x=>x.name===mine))||lastPlayed(slots)||(saveInfo&&slots.find(x=>x.name===saveInfo.name))||slots[0]):null;
     if(!slot){ pendingSave=slots; openSaveDlg({step:'pick',slots}); return; }
-    await importSaveSlot(slot,{quiet:!!opt.quiet});
+    await importSaveSlot(slot,{quiet:!!opt.quiet}); bkAfterLoad();
   }catch(e){
     if(opt.quiet){ if(!opt.retry) setTimeout(()=>loadAppSave(p,{quiet:true,retry:true}),3000); return; } // the game may still be writing
     openSaveDlg({step:'error',msg:e instanceof SaveParseError?e.message:"Couldn't read this save."});
@@ -3649,7 +3663,7 @@ function updatesPage(){ const s=setGet();
       ${ovTgl('set-updstart',s.updStart,'Check for updates when the app starts and every 30 minutes')}
       <div class="btns"><button class="btn" data-act="updcheck" ${upd.st==='checking'||upd.st==='installing'?'disabled':''}>Check for updates</button></div>
       <div role="status">${st}</div></div>`; }
-const SET_PAGES=[['overlay','Overlay'],['window','Window'],['updates','Updates'],['history','History']];
+const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['updates','Updates'],['history','History']];
 const setPages=()=>SET_PAGES.filter(([k])=>APP||k==='history');   // the website has only History
 if(!APP){ const b=document.getElementById('ovbtn'); if(b) b.hidden=false; }
 // the app's tray icon is always there; these make the close and minimize buttons hide the planner in it
@@ -3660,6 +3674,41 @@ function windowSetPage(){ const s=setGet();
       <p class="msg">The ✕ keeps the app running, so the overlay and the save watcher carry on while you play. To close the app for real, right-click the tray icon and pick Quit.</p></div>
     <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}
       <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>`; }
+/* ============ SAVE BACKUPS (desktop app) ============ */
+// Copies of the save in the app's folder; the save itself is only read. When: after each run, after a victory, when the app
+// starts, when it closes (the app does that one itself, with what bkSync last told it). Pinned copies don't count to the limit.
+const bkCfg=()=>Object.assign({max:30,run:true,win:false,start:false,close:false},setGet().bk||{});
+const bkTz=()=>-new Date().getTimezoneOffset();
+let bkState={latest:null,current:false,busy:false};
+const bkLabel=prof=>{ const r=runs[0], n=prof||saveInfo&&saveInfo.name||''; return n+(r?`${n?' · ':''}${r.win?'Victory':'Defeat'} vs ${runNl(r)}`:''); };
+function bkSync(){ if(!APP||!APP.backup) return; const c=bkCfg(); APP.backup.config(appSavePath||'',bkLabel(),!!c.close,+c.max||0,bkTz()).catch(()=>{}); }
+async function bkRefresh(){ if(APP&&APP.backup&&appSavePath){ try{ const s=await APP.backup.state(appSavePath); bkState.latest=s.latest; bkState.current=!!s.current; }catch(e){} } renderBkChip(); }
+function bkAfterLoad(){ bkSync(); bkRefresh(); }
+async function backupNow(reason, quiet, prof){
+  if(!APP||!APP.backup||!appSavePath||bkState.busy) return; const c=bkCfg(); bkState.busy=true; renderBkChip();
+  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz()); if(!quiet) toast(r.skipped?"Already backed up: the save hasn't changed since":'Save backed up'); }
+  catch(e){ if(!quiet) toast(`Couldn't back up the save: ${e}`,'bad'); }
+  bkState.busy=false; await bkRefresh(); if($('#setdlg')&&setPage==='backups') bkRenderList(); }
+// next to the save at the top: when it was last backed up, or a button to back it up
+function renderBkChip(){ const b=$('#bkchip'); if(!b) return; const on=!!(APP&&APP.backup&&appSavePath); b.hidden=!on; if(!on) return;
+  const t=bkState.latest?new Date(bkState.latest).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'', d=bkState.latest&&new Date(bkState.latest).toDateString()!==new Date().toDateString()?new Date(bkState.latest).toLocaleDateString([],{day:'numeric',month:'short'})+' ':'';
+  b.className='bkchip'+(bkState.busy?' busy':bkState.current?' ok':' due');
+  b.innerHTML=bkState.busy?'<i class="spin" aria-hidden="true"></i>Backing up…':bkState.current?`<i class="ck" aria-hidden="true"></i>Backed up ${d}${t}`:'<i class="dot" aria-hidden="true"></i>Back up';
+  b.title=bkState.busy?'':bkState.current?'A copy of the save as it is now is in the backups. Click to check again':bkState.latest?`Last backup ${d}${t}; the save has changed since. Click to back it up now`:'No backup of this save yet. Click to back it up now'; }
+function backupsSetPage(){ const c=bkCfg();
+  return `<h4 class="spt">Backups</h4>
+    <div class="ovsec"><div class="field"><label for="set-bkmax">Backups to keep</label><input class="search num" id="set-bkmax" type="number" inputmode="numeric" min="1" max="999" step="1" value="${+c.max||30}" style="max-width:140px"></div>
+      <p class="msg">Pinned backups don't count and are never removed.</p></div>
+    <div class="ovsec"><div class="flab">Back up the save</div>
+      ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!c.win,'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
+    <div class="ovsec"><div class="bkbtns"><button class="btn pri" data-act="bknow">Back up now</button><button class="btn" data-act="bkopen">Open backups folder</button></div>
+      <p class="msg">To restore one: close the game, copy it into your save folder and rename it to your save's name (NR0000.sl2).</p></div>
+    <div class="ovsec"><div class="flab">Backups</div><div id="bklist" class="bklist"><p class="msg">Loading…</p></div></div>`; }
+async function bkRenderList(){ const host=$('#bklist'); if(!host||!APP||!APP.backup) return; let L=[];
+  try{ L=await APP.backup.list(); }catch(e){ host.innerHTML=`<p class="msg bad">Couldn't read the backups: ${esc(String(e))}</p>`; return; }
+  if(!L.length){ host.innerHTML='<p class="msg">No backups yet.</p>'; return; }
+  const RS={run:'after a run',win:'after a victory',start:'app started',close:'app closed',tray:'from the tray',manual:'by hand'};
+  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<div class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span><button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${x.pinned?'Pinned':'Pin'}</button></div>`; }).join(''); }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
 function historySetPage(){ const s=setGet(), kr=keepRunsN(), kp=s.keepOldPre!==false;
   return `<h4 class="spt">History</h4>
@@ -3675,9 +3724,10 @@ function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel')
   if(!setPages().some(([k])=>k===setPage)) setPage=setPages()[0][0];
   openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm ghost" data-act="close">Close</button></div>
     <div class="setwrap"><nav class="stabs" aria-label="Settings pages">${setPages().map(([k,n])=>`<button data-act="setpage" data-p="${k}"${k===setPage?' aria-current="page"':''}>${n}${k==='updates'&&upd.st==='new'?'<i class="sdot" title="Update available" aria-label="update available"></i>':''}</button>`).join('')}</nav>
-    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():overlayPage()}</div></div></div>`);
+    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():overlayPage()}</div></div></div>`);
   const np=document.querySelector('#setdlg .setpanel'); if(np) np.scrollTop=keep;
-  if(setPage==='overlay') startPreview(); }
+  if(setPage==='overlay') startPreview();
+  if(setPage==='backups') bkRenderList(); }
 function openOverlayDlg(){ openSettings('overlay'); }
 // a hotkey: press the button, then the key (with Ctrl, Alt, Shift or Win if you like); Esc cancels, Remove clears it
 function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k;
@@ -3712,6 +3762,7 @@ async function startApp(){
   try{ const r=await APP.listSaves(); appSaves=r.saves||[]; }catch(e){}
   const known=!!p && appSaves.some(x=>x.path===p), first=known?loadAppSave(p,{quiet:true}):null;
   if(p && !known){ try{ localStorage.removeItem(LS_APP); }catch(e){} }
+  if(APP.backup){ APP.backup.onDone(()=>bkRefresh()); if(first) first.then(()=>{ bkAfterLoad(); if(bkCfg().start) backupNow('start',true); }); }
   if(APP.installed) APP.installed().then(v=>{ appInstalled=!!v; showUpdate(); }).catch(()=>{});
   if(setGet().updStart) scheduleUpdateChecks();
   renderStore();
@@ -3873,6 +3924,9 @@ document.addEventListener('click', async ev=>{
   if(a==='presetdlg'){ openPresetDlg(); return; }
   if(a==='settings'||a==='overlay'){ openSettings(upd.st==='new'?'updates':null); return; }
   if(a==='setpage'){ openSettings(t.dataset.p); return; }
+  if(a==='bknow'){ backupNow('manual'); return; }
+  if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
+  if(a==='bkpin'){ if(APP&&APP.backup) APP.backup.pin(t.dataset.name,t.dataset.pin!=='1').then(bkRenderList).catch(e=>toast(String(e),'bad')); return; }
   if(a==='updcheck'){ checkUpdates(false); return; }
   if(a==='updget'){ try{ await APP.openReleases(); }catch(e){ toast(`Couldn't open the browser: ${e}`,'bad'); } return; }
   if(a==='updinstall'){ installUpdate(); return; }
@@ -3994,6 +4048,9 @@ document.addEventListener('change', ev=>{
     saveBuildSoon(); renderCombat(); renderResults(); return; }
   if(t.id==='w-skill'){ weaponState().skill=+t.value; saveBuildSoon(); renderCombat(); return; }
   if(t.id==='set-hideearly'){ const o=setGet(); o.hideEarly=t.checked; setSave(o); renderHistory(); return; }
+  if(/^set-bk(run|win|start|close)$/.test(t.id)){ const o=setGet(), c=bkCfg(); c[t.id.slice(6)]=t.checked; o.bk=c; setSave(o); bkSync(); if(t.id==='set-bkrun') openSettings('backups'); return; }
+  if(t.id==='set-bkmax'){ const o=setGet(), c=bkCfg(); c.max=Math.min(999,Math.max(1,Math.round(+t.value)||30)); t.value=c.max; o.bk=c; setSave(o); bkSync();
+    if(APP&&APP.backup) APP.backup.prune(c.max).then(bkRenderList).catch(()=>{}); return; }
   if(t.id==='set-keepruns'){ const o=setGet(); o.keepRuns=Math.min(99999,Math.max(100,Math.round(+t.value)||1000)); t.value=o.keepRuns; setSave(o);
     if(runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }

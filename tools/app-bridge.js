@@ -29,6 +29,17 @@
       listen('update:progress', (e) => cb(e.payload)).then((f) => { stop = f; });
       return () => { if (stop) stop(); };
     },
+    // backups of the save in the app's folder (the save itself is only read); restoring one is left to the player
+    backup: {
+      config: (path, label, onClose, max, tzMin) => invoke('backup_config', { path, label, onClose: !!onClose, max, tzMin }),
+      now: (path, reason, label, max, tzMin) => invoke('backup_now', { path, reason, label, max, tzMin }),
+      list: () => invoke('backup_list'),
+      pin: (name, pinned) => invoke('backup_pin', { name, pinned: !!pinned }),
+      prune: (max) => invoke('backup_prune', { max }),
+      state: (path) => invoke('backup_state', { path }),
+      open: () => invoke('open_backups'),
+      onDone: (cb) => { listen('backup:done', (e) => cb(e.payload)); },
+    },
     // the overlay: a click-through window on top of the game with this run's Nightlord and the Dreglord cycle timer
     overlay: {
       show: (x, y) => invoke('overlay_show', { x: x ?? null, y: y ?? null }),

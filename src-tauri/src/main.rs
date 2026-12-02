@@ -913,7 +913,7 @@ mod tests {
     #[test]
     fn backup_names_and_limit() {
         assert_eq!(stamp_name(0.0, 0), "1970-01-01 00-00-00");
-        assert_eq!(stamp_name(1_795_994_497_000.0, 60), "2026-12-01 01-01-37");
+        assert_eq!(stamp_name(1_795_994_497_000.0, 60), "2026-11-30 00-21-37");
         assert_eq!(stamp_name(951_782_400_000.0, 0), "2000-02-29 00-00-00");
         let tmp = std::env::temp_dir().join(format!("nrp-bk-{}", std::process::id()));
         fs::create_dir_all(&tmp).unwrap();
