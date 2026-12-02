@@ -259,7 +259,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 
 /* slots */
 .slotrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (max-width:620px){.slotrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:460px){.slotrow{grid-template-columns:repeat(2,minmax(0,1fr))} .slot{padding:8px} .slot .stabs{margin:auto -8px -8px} .slot .stabs button{padding:8px 2px}}
 .slotlabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px;font-family:var(--f-display);font-size:15px;font-weight:600;color:var(--muted)}
 .slotlabel:first-child{margin-top:0}
 .slot{border:1px dashed var(--line2);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:92px;background:var(--surface2);min-width:0}
@@ -4126,6 +4126,24 @@ document.addEventListener('keydown', ev=>{
     if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ const opts=[...document.querySelectorAll('.vopt')]; const i=opts.indexOf(document.activeElement); const n=opts[(i+(ev.key==='ArrowDown'?1:-1)+opts.length)%opts.length]; if(n){ n.focus(); ev.preventDefault(); } return; }
   }
   if(ev.key==='Escape' && !$('#ov').hidden){ if(pickerFor){ pickerFor=null; renderEditor(); } else closeOv(); }
+});
+// Left/Right switch tabs: inside any tab row when a tab has focus, otherwise the pages themselves (Home/End: first/last tab)
+document.addEventListener('keydown', ev=>{
+  if(ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey) return;
+  const d={ArrowLeft:-1,ArrowRight:1,Home:-1e3,End:1e3}[ev.key]; if(d===undefined) return;
+  const t=ev.target, tab=t.closest&&t.closest('[role=tablist] [role=tab]');
+  let list;
+  if(tab) list=tab.parentElement;
+  else { if(Math.abs(d)>1) return;   // Home/End keep scrolling the page
+    if(!$('#ov').hidden||!$('#vlist').hidden||ssOpen) return;
+    if(t.closest&&t.closest('input,textarea,select,[contenteditable],[tabindex="0"][role=img],[role=slider],[role=listbox]')) return;
+    list=$('#pages'); }
+  const tabs=[...list.querySelectorAll('[role=tab]')].filter(b=>!b.hidden&&!b.disabled&&b.offsetParent);
+  if(tabs.length<2) return;
+  const cur=tab||tabs.find(b=>b.getAttribute('aria-pressed')==='true')||tabs[0], i=tabs.indexOf(cur);
+  const n=tabs[Math.max(0,Math.min(tabs.length-1,i+d))]; ev.preventDefault(); if(n===cur) return;
+  n.click(); if(tab){ const k=[...n.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');
+    const again=k&&list.isConnected?list.querySelector('[role=tab]'+k):null; (again||document.querySelector('[role=tablist] [role=tab]'+k)||n).focus(); }
 });
 $('#ov').addEventListener('click', ev=>{ if(ev.target.id==='ov'){ if(pickerFor){ pickerFor=null; renderEditor(); } else closeOv(); } });
 
