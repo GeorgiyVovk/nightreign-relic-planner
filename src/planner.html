@@ -2314,11 +2314,12 @@ let chartTimer=null;
 window.addEventListener('resize',()=>{ if(curPage()!=='history') return; clearTimeout(chartTimer); chartTimer=setTimeout(()=>{ drawRatingChart(); },120); });
 
 /* ============ RENDER ============ */
-// first start: no save loaded, no runs, not waved away yet
-function renderWelcome(){ const w=$('#welcome'); if(!w) return; let skip=false; try{ skip=localStorage.getItem('nrp.welcome.skip')==='1'; }catch(e){}
-  const show=!skip&&!saveInfo&&!saveRelics.length&&!runs.length; w.hidden=!show; if(!show) return;
+// first start: no save loaded, no runs; "Not now" hides it until the app is opened again
+let welcomeSkip=false;
+function renderWelcome(){ const w=$('#welcome'); if(!w) return;
+  const show=!welcomeSkip&&!saveInfo&&!saveRelics.length&&!runs.length; w.hidden=!show; if(!show) return;
   w.innerHTML=`<div class="wl"><h2>Load your save to start</h2><p>Your relics, presets and last 100 runs come from the game's save. It's only read, never changed.</p></div>
-    <div class="wa"><button class="btn pri lg" data-act="loadsave">Load save</button><button class="btn ghost" data-act="welcomeskip">Add relics by hand</button></div>`; }
+    <div class="wa"><button class="btn pri lg" data-act="loadsave">Load save</button><button class="btn ghost" data-act="welcomeskip">Not now</button></div>`; }
 function renderAll(){ if(build.temp&&build.temp.char&&build.char!==build.temp.char) build.char=build.temp.char;   // a teammate's build keeps its Nightfarer
   showPage(); renderStore(); renderPickers(); renderSlots(); renderLibrary(); renderEnemy(); renderCombat(); renderResults(); renderHistory(); }
 const ENEG = [['Standard','d-phys'],['Strike','d-phys'],['Slash','d-phys'],['Pierce','d-phys'],['Magic','d-mag'],['Fire','d-fire'],['Lightning','d-ltng'],['Holy','d-holy']];
@@ -3872,7 +3873,7 @@ document.addEventListener('click', async ev=>{
     build.activePreset[ch]=p.id; saveBuildSoon(); closeOv(); renderPresets(); toast(a==='prupd'?`Preset "${p.name}" updated.`:`Preset "${p.name}" saved.`); return; }
   if(a==='prdel'){ normBuild(); const ch=build.char, id=build.activePreset[ch]; build.presets=build.presets.filter(p=>p.id!==id); build.activePreset[ch]=null; saveBuildSoon(); closeOv(); renderPresets(); toast('Preset deleted.'); return; }
   if(a==='loadsave'){ openSaveDlg({step:'intro'}); return; }
-  if(a==='welcomeskip'){ try{ localStorage.setItem('nrp.welcome.skip','1'); }catch(e){} renderWelcome(); return; }
+  if(a==='welcomeskip'){ welcomeSkip=true; renderWelcome(); return; }
   if(a==='hmore'){ hist.limit+=20; renderRuns(); return; }
   if(a==='calcreset'){ calcReset(); return; }
   if(a==='tempexit'){ exitTemp(); renderAll(); return; }
