@@ -106,6 +106,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 @keyframes bkblink{50%{opacity:.25}}
 @media (prefers-reduced-motion: no-preference){ .savepill .bkseg.none{animation:bkblink 1.2s ease-in-out infinite} }
 .bkbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.bkask{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--bad-soft);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)} .bkask b{color:var(--fg)} .bkask .bkbtns{margin:6px 0 0;justify-content:flex-end}
 .bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
 .bkrow{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 10px;cursor:pointer;list-style:none;border-bottom:1px solid var(--line)}
 .bkrow::-webkit-details-marker{display:none}
@@ -3839,9 +3840,7 @@ function backupsSetPage(){ if(!APP||!APP.backup) return `<h4 class="spt">Backups
   return `<h4 class="spt">Backups</h4>
     <div class="ovsec"><div class="field"><label for="set-bkmax">Backups to keep</label><input class="search num" id="set-bkmax" type="number" inputmode="numeric" min="1" max="999" step="1" value="${+c.max||30}" style="max-width:140px"></div>
       ${ovTgl('set-bkkeep',c.keepManual!==false&&!bkKeepAsk,'Never remove manual backups')}
-      ${bkKeepAsk?`<div class="dataconf" role="alert"><p class="msg"><b>Turn this off?</b> ${bkKeepAsk.n===1?'1 backup goes':`${bkKeepAsk.n} backups go`} right away, the oldest past the limit of ${+c.max||30}${bkKeepAsk.man?`, ${bkKeepAsk.man===bkKeepAsk.n?(bkKeepAsk.n===1?'it was':'all'):bkKeepAsk.man} made by hand`:''}.</p>
-        <div class="bkbtns"><button class="btn rst" data-act="bkkeepoff">Turn off and remove</button><button class="btn" data-act="bkkeepno" data-focusnow>Keep them</button></div></div>`:''}
-      <p class="msg">Pinned backups${c.keepManual!==false?' and the ones you make yourself (the button, the tray)':''} don't count and are never removed.</p></div>
+      ${bkKeepAsk?bkKeepAskHtml(+c.max||30):`<p class="msg">Pinned backups${c.keepManual!==false?' and the ones you make yourself (the button, the tray)':''} don't count and are never removed.</p>`}</div>
     <div class="ovsec"><div class="flab">Back up the save</div>
       ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!c.win,'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
     <div class="ovsec"><div class="bkbtns"><button class="btn pri" data-act="bknow">Back up now</button><button class="btn" data-act="bkopen">Open backups folder</button></div>
@@ -3885,6 +3884,10 @@ const DATA_SKIP=new Set(['nrp.data.at','nrp.app.save','nr-overlay-run']);
 const dataMine=k=>/^(nrp|nr-)/.test(k)&&!DATA_SKIP.has(k);
 let dataPending=null;
 let bkKeepAsk=null;     // Never remove manual backups being turned off: {n: how many would go, man: how many of them by hand}
+function bkKeepAskHtml(max){ const {n,man}=bkKeepAsk, all=man===n, N=n===1?'1 backup':`${n} backups`;
+  return `<div class="bkask" role="alert"><b>Delete ${all?`${n===1?'1 manual backup':`${n} manual backups`}`:N}?</b>
+    <p class="msg">Manual backups will count toward the limit of ${max}, so the oldest ${all?'':`${n===1?'one':n} `}go${n===1&&!all?'es':''} right away${man&&!all?` (${man} made by hand)`:''}. This can't be undone.</p>
+    <div class="bkbtns"><button class="btn sm" data-act="bkkeepno" data-focusnow>Cancel</button><button class="btn sm rst" data-act="bkkeepoff">Delete and turn off</button></div></div>`; }
 function bkKeepSet(v){ const o=setGet(), c=bkCfg(); c.keepManual=v; o.bk=c; setSave(o); bkKeepAsk=null; bkSync();
   if(APP&&APP.backup) APP.backup.prune(+c.max||30,v).then(bkRenderList).catch(()=>{}); openSettings('backups'); }   // a file read in, waiting for Replace
 function dataCollect(){ const keys={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(dataMine(k)) keys[k]=localStorage.getItem(k); } }catch(e){} return keys; }
