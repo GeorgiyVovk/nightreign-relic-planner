@@ -375,11 +375,51 @@ fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(d)
 }
 
+/// A backup is a folder named just by when it was made ("2026-12-03 10-35-12") holding the save under its own
+/// name (NR0000.sl2), so putting it back is copying that file over. The list keys it as "folder/NR0000.sl2".
+fn bk_path(dir: &Path, key: &str) -> PathBuf {
+    key.split('/').fold(dir.to_path_buf(), |p, part| p.join(part))
+}
+
+/// The folder a new copy goes in: the time, made unique with " (2)", " (3)"…
+fn bk_folder(dir: &Path, base: &str) -> String {
+    let mut f = base.to_string();
+    let mut n = 2;
+    while dir.join(&f).exists() {
+        f = format!("{} ({})", base, n);
+        n += 1;
+    }
+    f
+}
+
 fn load_index(dir: &Path) -> BTreeMap<String, BackupMeta> {
     let mut idx: BTreeMap<String, BackupMeta> =
         fs::read_to_string(dir.join("index.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    // copies from before folders ("NR0000 2026-12-01 03-26-05 manual.sl2") move into their own folder, named back
+    let flat: Vec<String> = idx.keys().filter(|k| !k.contains('/')).cloned().collect();
+    let mut moved = false;
+    for old in flat {
+        let Some(m) = idx.remove(&old) else { continue };
+        let src_name = Path::new(&m.src).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "NR0000.sl2".into());
+        let src_stem = Path::new(&src_name).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let stem = Path::new(&old).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| old.clone());
+        let rest = stem.strip_prefix(&format!("{} ", src_stem)).unwrap_or(&stem);
+        // just the time ("2026-12-01 03-26-05"), without why it was made
+        let base = if rest.len() >= 19 && rest.is_char_boundary(19) { rest[..19].to_string() } else { rest.to_string() };
+        let folder = bk_folder(dir, &base);
+        let key = format!("{}/{}", folder, src_name);
+        if fs::create_dir_all(dir.join(&folder)).is_ok() && fs::rename(dir.join(&old), bk_path(dir, &key)).is_ok() {
+            idx.insert(key, m);
+            moved = true;
+        } else {
+            idx.insert(old, m);
+        }
+    }
     // copies the player deleted by hand leave the list
-    idx.retain(|name, _| dir.join(name).is_file());
+    idx.retain(|key, _| bk_path(dir, key).is_file());
+    if moved {
+        save_index(dir, &idx);
+    }
     idx
 }
 
@@ -425,9 +465,16 @@ fn prune(dir: &Path, idx: &mut BTreeMap<String, BackupMeta>, max: u32) {
     }
     let mut free: Vec<(String, f64)> = idx.iter().filter(|(_, m)| !m.pinned).map(|(n, m)| (n.clone(), m.at)).collect();
     free.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-    for (name, _) in free.into_iter().skip(max as usize) {
-        let _ = fs::remove_file(dir.join(&name));
-        idx.remove(&name);
+    for (key, _) in free.into_iter().skip(max as usize) {
+        let f = bk_path(dir, &key);
+        let _ = fs::remove_file(&f);
+        // and its folder, once nothing else is in it
+        if key.contains('/') {
+            if let Some(d) = f.parent() {
+                let _ = fs::remove_dir(d);
+            }
+        }
+        idx.remove(&key);
     }
 }
 
@@ -444,16 +491,11 @@ fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, t
         }
     }
     let at = now_ms();
-    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "save".into());
-    let ext = src.extension().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sl2".into());
-    let base = format!("{} {} {}", stem, stamp_name(at, tz_min), reason);
-    let mut name = format!("{}.{}", base, ext);
-    let mut n = 2;
-    while dir.join(&name).exists() {
-        name = format!("{} ({}).{}", base, n, ext);
-        n += 1;
-    }
-    fs::write(dir.join(&name), &bytes).map_err(|e| e.to_string())?;
+    let file = src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "NR0000.sl2".into());
+    let folder = bk_folder(&dir, &stamp_name(at, tz_min));
+    fs::create_dir_all(dir.join(&folder)).map_err(|e| e.to_string())?;
+    let name = format!("{}/{}", folder, file);
+    fs::write(bk_path(&dir, &name), &bytes).map_err(|e| e.to_string())?;
     idx.insert(name.clone(), BackupMeta { src: src_s, label: label.into(), reason: reason.into(), at, hash, pinned: false });
     prune(&dir, &mut idx, max);
     save_index(&dir, &idx);
@@ -484,10 +526,10 @@ fn backup_now(path: String, reason: String, label: String, max: u32, tz_min: i64
 #[tauri::command]
 fn backup_read(app: AppHandle, name: String) -> Result<Response, String> {
     let dir = backup_dir(&app)?;
-    if name.contains(['/', '\\']) || name.contains("..") || !load_index(&dir).contains_key(&name) {
+    if name.contains('\\') || name.contains("..") || !load_index(&dir).contains_key(&name) {
         return Err("No such backup".into());
     }
-    fs::read(dir.join(&name)).map(Response::new).map_err(|e| e.to_string())
+    fs::read(bk_path(&dir, &name)).map(Response::new).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -497,7 +539,7 @@ fn backup_list(app: AppHandle) -> Result<Vec<BackupItem>, String> {
     save_index(&dir, &idx);
     let mut out: Vec<BackupItem> = idx
         .into_iter()
-        .map(|(name, meta)| BackupItem { size: fs::metadata(dir.join(&name)).map(|m| m.len()).unwrap_or(0), name, meta })
+        .map(|(name, meta)| BackupItem { size: fs::metadata(bk_path(&dir, &name)).map(|m| m.len()).unwrap_or(0), name, meta })
         .collect();
     out.sort_by(|a, b| b.meta.at.partial_cmp(&a.meta.at).unwrap_or(std::cmp::Ordering::Equal));
     Ok(out)
@@ -1025,6 +1067,29 @@ mod tests {
         left.sort();
         assert_eq!(left, vec!["b0.sl2", "b3.sl2", "b4.sl2"], "the two newest stay, and the pinned one");
         assert!(!tmp.join("b1.sl2").exists());
+        let _ = fs::remove_dir_all(&tmp);
+        // copies live in folders under the save's own name; an old flat copy moves into one; pruning drops the folder
+        let tmp = std::env::temp_dir().join(format!("nrp-bkf-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        fs::write(tmp.join("NR0000 2026-12-01 03-26-05 manual.sl2"), b"old").unwrap();
+        let mut idx = BTreeMap::new();
+        idx.insert("NR0000 2026-12-01 03-26-05 manual.sl2".to_string(), BackupMeta { src: "C:/x/NR0000.sl2".into(), at: 1.0, ..Default::default() });
+        save_index(&tmp, &idx);
+        let idx = load_index(&tmp);
+        assert_eq!(idx.keys().cloned().collect::<Vec<_>>(), vec!["2026-12-01 03-26-05/NR0000.sl2"]);
+        assert_eq!(fs::read(tmp.join("2026-12-01 03-26-05").join("NR0000.sl2")).unwrap(), b"old");
+        assert_eq!(bk_folder(&tmp, "2026-12-01 03-26-05"), "2026-12-01 03-26-05 (2)");
+        let mut idx = load_index(&tmp);
+        prune(&tmp, &mut idx, 0);
+        assert_eq!(idx.len(), 1, "0 keeps everything");
+        idx.get_mut("2026-12-01 03-26-05/NR0000.sl2").unwrap().at = 1.0;
+        let mut more = idx.clone();
+        fs::create_dir_all(tmp.join("b")).unwrap();
+        fs::write(tmp.join("b").join("NR0000.sl2"), b"new").unwrap();
+        more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, ..Default::default() });
+        prune(&tmp, &mut more, 1);
+        assert!(!tmp.join("2026-12-01 03-26-05").exists(), "the pruned copy's folder goes too");
+        assert!(tmp.join("b").join("NR0000.sl2").exists());
         let _ = fs::remove_dir_all(&tmp);
     }
 
