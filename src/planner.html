@@ -990,6 +990,18 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
   .tabs button[aria-pressed="true"]:hover,.seg button[aria-pressed="true"]:hover{color:var(--fg)}
   .seg button.rar:hover{color:var(--rc)}
 }
+/* the last of the boxes: Stats figures on one line split by hairlines, square chips and save, a quiet chart */
+.hstat{background:transparent;border-radius:0;padding:2px 18px;border-left:1px solid var(--line)}
+.hstat:first-child{border-left:0;padding-left:0}
+.hstat .v{font-family:var(--f-display);font-weight:500}
+.savepill{border-radius:0}
+.cond,.cond .cbox{border-radius:0}
+.cond.on{border-color:var(--sel);background:transparent;box-shadow:inset 0 0 8px var(--selglow)}
+.hplot .ln{stroke:color-mix(in srgb,var(--fg) 42%,transparent);stroke-width:1.5}
+.hplot .dw{fill:var(--muted);stroke:var(--surface)}
+.hplot .dl{stroke:var(--muted)}
+.hplot .yl,.hplot .xl{font-family:var(--f-body)}
+.dsum{display:flex;flex-wrap:wrap;gap:4px 16px}
 </style>
 
 <div class="chrome" id="chrome">
@@ -2451,14 +2463,14 @@ function renderDmgBuild(a){
   const sel=$('#d-preset'); if(!sel) return; normBuild();
   const cs=calcState(), ch=build.char, groups={};
   build.presets.forEach(p=>{ (groups[p.char]=groups[p.char]||[]).push(p); });
-  sel.innerHTML=`<option value="">${build.temp?esc(build.temp.label):esc(calcPlannerChar||ch)} · from the Build page</option>`+Object.keys(groups).sort().map(c=>`<optgroup label="${esc(c)}">${groups[c].map(p=>`<option value="${esc(p.id)}" ${p.id===cs.preset?'selected':''}>${esc(p.name)}${p.game?' · in game':''}</option>`).join('')}</optgroup>`).join('');
+  sel.innerHTML=`<option value="">${build.temp?esc(build.temp.label):esc(calcPlannerChar||ch)} (from the Build page)</option>`+Object.keys(groups).sort().map(c=>`<optgroup label="${esc(c)}">${groups[c].map(p=>`<option value="${esc(p.id)}" ${p.id===cs.preset?'selected':''}>${esc(p.name)}${p.game?' · in game':''}</option>`).join('')}</optgroup>`).join('');
   const d2=$('#don2'); if(d2) d2.checked=cs.don;
   const l2=$('#f-level2'); if(l2){ if(!l2.options.length) l2.innerHTML=Array.from({length:15},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join(''); l2.value=String(cs.level); }
   const n=curSlots().filter((x,i)=>x&&(i<3||build.don)).length;
-  const sum=$('#d-sum'); if(sum) sum.innerHTML=`${esc(ch)} · ${build.temp&&!cs.preset?'from a run':esc(curVessel())} · ${n} relic${n===1?'':'s'} · ${STAT5.map(k=>`${STATN[k]} <b>${a[k]}</b>`).join(' ')}`;
+  const sum=$('#d-sum'); if(sum) sum.innerHTML=`<span>${esc(ch)}${build.temp&&!cs.preset?', from a run':` with the ${esc(curVessel())}`}, ${n} relic${n===1?'':'s'}</span><span class="dst">${STAT5.map(k=>`${STATN[k]} <b>${a[k]}</b>`).join(' ')}</span>`;
   sum&&sum.classList.add('dsum');
   const gl=$('#d-gear'); if(gl){ const T=talArr().filter(Boolean).map(id=>EBY[id]?EBY[id].n:id), on=build.combat.wpOn!==false, np=armsState().reduce((n,c)=>n+c.filter(Boolean).length,0), nd=(gearSrc().dorm||[]).filter(Boolean).length;
-    gl.innerHTML=`${T.length?esc(T.join(', ')):'No talismans'} · ${np?`${np} weapon passive${np===1?'':'s'}`:'no weapon passives'} · ${nd?`${nd} dormant power${nd===1?'':'s'}`:'no dormant powers'}${(np||nd)&&!on?' (run passives off)':''} <button class="lnk" data-act="gobuild">Change on the Build page</button>`; }
+    gl.innerHTML=`${T.length?esc(T.join(', ')):'No talismans'}, ${np?`${np} weapon passive${np===1?'':'s'}`:'no weapon passives'}, ${nd?`${nd} dormant power${nd===1?'':'s'}`:'no dormant powers'}${(np||nd)&&!on?' (run passives off)':''} <button class="lnk" data-act="gobuild">Change on the Build page</button>`; }
 }
 function renderWeapon(a){
   const host=$('#weapon'); if(!host) return;
