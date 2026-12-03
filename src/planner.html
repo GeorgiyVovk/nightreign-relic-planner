@@ -3838,7 +3838,9 @@ function renderBkChip(){ const b=$('#bkchip'); if(!b) return;
 function backupsSetPage(){ if(!APP||!APP.backup) return `<h4 class="spt">Backups</h4>${dataSetPage()}`; const c=bkCfg();
   return `<h4 class="spt">Backups</h4>
     <div class="ovsec"><div class="field"><label for="set-bkmax">Backups to keep</label><input class="search num" id="set-bkmax" type="number" inputmode="numeric" min="1" max="999" step="1" value="${+c.max||30}" style="max-width:140px"></div>
-      ${ovTgl('set-bkkeep',c.keepManual!==false,'Never remove manual backups')}
+      ${ovTgl('set-bkkeep',c.keepManual!==false&&!bkKeepAsk,'Never remove manual backups')}
+      ${bkKeepAsk?`<div class="dataconf" role="alert"><p class="msg"><b>Turn this off?</b> ${bkKeepAsk.n===1?'1 backup goes':`${bkKeepAsk.n} backups go`} right away, the oldest past the limit of ${+c.max||30}${bkKeepAsk.man?`, ${bkKeepAsk.man===bkKeepAsk.n?(bkKeepAsk.n===1?'it was':'all'):bkKeepAsk.man} made by hand`:''}.</p>
+        <div class="bkbtns"><button class="btn rst" data-act="bkkeepoff">Turn off and remove</button><button class="btn" data-act="bkkeepno" data-focusnow>Keep them</button></div></div>`:''}
       <p class="msg">Pinned backups${c.keepManual!==false?' and the ones you make yourself (the button, the tray)':''} don't count and are never removed.</p></div>
     <div class="ovsec"><div class="flab">Back up the save</div>
       ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!c.win,'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
@@ -3881,7 +3883,10 @@ function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray
 // and back. Loading one replaces what's here, after a check in the page. Left out: where this computer's save sits.
 const DATA_SKIP=new Set(['nrp.data.at','nrp.app.save','nr-overlay-run']);
 const dataMine=k=>/^(nrp|nr-)/.test(k)&&!DATA_SKIP.has(k);
-let dataPending=null;   // a file read in, waiting for Replace
+let dataPending=null;
+let bkKeepAsk=null;     // Never remove manual backups being turned off: {n: how many would go, man: how many of them by hand}
+function bkKeepSet(v){ const o=setGet(), c=bkCfg(); c.keepManual=v; o.bk=c; setSave(o); bkKeepAsk=null; bkSync();
+  if(APP&&APP.backup) APP.backup.prune(+c.max||30,v).then(bkRenderList).catch(()=>{}); openSettings('backups'); }   // a file read in, waiting for Replace
 function dataCollect(){ const keys={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(dataMine(k)) keys[k]=localStorage.getItem(k); } }catch(e){} return keys; }
 const dataRuns=keys=>{ let n=0; for(const k of ['nrp.runs.v1','nrp.runs.other.v1']){ try{ const v=JSON.parse(keys[k]||'null'); n+=Array.isArray(v)?v.length:v&&typeof v==='object'?Object.values(v).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0):0; }catch(e){} } return n; };
 function dataSetPage(){ const here=dataCollect(), p=dataPending;
@@ -4143,6 +4148,8 @@ document.addEventListener('click', async ev=>{
   if(a==='dataimp'){ dataImport(); return; }
   if(a==='datarepl'){ dataReplace(); return; }
   if(a==='datacancel'){ dataPending=null; openSettings('backups'); return; }
+  if(a==='bkkeepoff'){ bkKeepSet(false); return; }
+  if(a==='bkkeepno'){ bkKeepAsk=null; openSettings('backups'); return; }
   if(a==='bknow'){ backupNow('manual'); return; }
   if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
   if(a==='bkpin'){ if(APP&&APP.backup) APP.backup.pin(t.dataset.name,t.dataset.pin!=='1').then(bkRenderList).catch(e=>toast(String(e),'bad')); return; }
@@ -4270,7 +4277,13 @@ document.addEventListener('change', ev=>{
   if(/^set-bk(run|win|start|close)$/.test(t.id)){ const o=setGet(), c=bkCfg(); c[t.id.slice(6)]=t.checked; o.bk=c; setSave(o); bkSync(); if(t.id==='set-bkrun') openSettings('backups'); return; }
   if(t.id==='set-bkmax'){ const o=setGet(), c=bkCfg(); c.max=Math.min(999,Math.max(1,Math.round(+t.value)||30)); t.value=c.max; o.bk=c; setSave(o); bkSync();
     if(APP&&APP.backup) APP.backup.prune(c.max,c.keepManual!==false).then(bkRenderList).catch(()=>{}); return; }
-  if(t.id==='set-bkkeep'){ const o=setGet(), c=bkCfg(); c.keepManual=t.checked; o.bk=c; setSave(o); bkSync(); if(APP&&APP.backup) APP.backup.prune(+c.max||30,c.keepManual).then(bkRenderList).catch(()=>{}); openSettings('backups'); return; }
+  if(t.id==='set-bkkeep'){ if(t.checked||!APP||!APP.backup){ bkKeepSet(t.checked); return; }
+    // turning it off can push backups past the limit: say how many go before anything is removed
+    const max=+bkCfg().max||30;
+    APP.backup.list().then(L=>{ const free=L.filter(x=>!x.pinned).sort((a,b)=>a.at-b.at), gone=free.slice(0,Math.max(0,free.length-max));
+      if(!gone.length) return bkKeepSet(false);
+      bkKeepAsk={n:gone.length,man:gone.filter(x=>x.reason==='manual'||x.reason==='tray').length}; openSettings('backups'); }).catch(()=>bkKeepSet(false));
+    return; }
   if(t.id==='set-keepruns'){ const o=setGet(); o.keepRuns=Math.min(99999,Math.max(100,Math.round(+t.value)||1000)); t.value=o.keepRuns; setSave(o);
     if(runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }
