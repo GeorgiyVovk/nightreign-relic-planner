@@ -1199,8 +1199,8 @@ mod tests {
         let mut more = idx.clone();
         fs::create_dir_all(tmp.join("b")).unwrap();
         fs::write(tmp.join("b").join("NR0000.sl2"), b"new").unwrap();
-        more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, ..Default::default() });
-        prune(&tmp, &mut more, 1, 0);
+        more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, reason: "manual".into(), ..Default::default() });
+        prune(&tmp, &mut more, 0, 1);
         assert!(!tmp.join("2026.12.01 03-26 manual").exists(), "the pruned copy's folder goes too");
         assert!(tmp.join("b").join("NR0000.sl2").exists());
         let _ = fs::remove_dir_all(&tmp);
