@@ -128,10 +128,12 @@
   // the second starts at 11:00, and when it closes at 14:00 the night boss comes (players' measurements).
   const DAY_CLOSE = [[270, 450], [660, 840]], DAY_END = 840;
   const mmss = x => { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+  // "F8 twice" / "F8" / "F8 three times": how the hotkey starts a timer
+  const presses = (k, n) => esc(keyName(k) || 'Hotkey') + ({ 1: '', 3: ' three times' }[n] ?? ' twice');
   function dayHtml(cfg, day) {
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff';
     const bar = s => `<div class="oc-dtrack" style="--mkc:${mkc}">${DAY_CLOSE.map(([a, b]) => `<i style="left:${(a / DAY_END * 100).toFixed(2)}%;width:${((b - a) / DAY_END * 100).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${(Math.min(s, DAY_END) / DAY_END * 100).toFixed(2)}%"></s><b style="left:${(Math.min(s, DAY_END) / DAY_END * 100).toFixed(2)}%"></b>`}</div>`;
-    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${esc(keyName(cfg.dkey) || 'Hotkey')} twice at DAY I`}</span></div>${bar(null)}</div>`;
+    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey, cfg.dpress)} at DAY I`}</span></div>${bar(null)}</div>`;
     const s = day.s, n = day.n === 2 ? 'Day II' : 'Day I';
     const txt = s < 270 ? `Circle in <b>${mmss(270 - s)}</b>` : s < 450 ? `Circle closing <b>${mmss(450 - s)}</b>` : s < 660 ? `Next circle in <b>${mmss(660 - s)}</b>` : s < DAY_END ? `Boss in <b>${mmss(DAY_END - s)}</b>` : 'Night boss';
     return `<div class="oc-sec oc-day"><div class="oc-dl"><span class="oc-dn">${n}</span><span class="oc-dt">${txt}</span></div>${bar(s)}</div>`;
@@ -167,7 +169,7 @@
     }
     // before the timer starts: one quiet line naming the hotkey, like the day timer's (the big numbers and the bar come
     // when it runs); after that there are no labels at all
-    const ready = () => `<div class="oc-sec oc-tm oc-idle"><div class="oc-dl"><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `${esc(keyName(cfg.key) || 'Hotkey')} twice at the status`}</span></div></div>`;
+    const ready = () => `<div class="oc-sec oc-tm oc-idle"><div class="oc-dl"><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `${presses(cfg.key, cfg.press)} at the status`}</span></div></div>`;
     function full(x) {
       const bar = cfg.showBar !== false, nums = cfg.showTime !== false, names = cfg.showZone !== false;
       if (x == null) return { state: 'idle', html: ready() };

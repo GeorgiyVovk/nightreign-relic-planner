@@ -64,25 +64,26 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   function stop(){ start = 0; lastPress = 0; presses = 0; tick(); }
   // (re)start the cycle from the start point, counted from the moment at
   function restart(at){ if (cfg.timer === false) return; start = at; ticking(); draw(); }
-  // one press does nothing; a double press (re)starts the cycle, counted from its first press, when you reacted;
-  // a triple press stops it
+  // as many quick presses as Settings > Overlay says (1, 2 or 3; 2 unless set) (re)start the cycle, counted from the
+  // first of them, when you reacted; one press more stops it
+  const need = n => [1, 2, 3].includes(+n) ? +n : 2;
   function go(){
     if (cfg.timer === false) return;
-    const t = performance.now();
+    const t = performance.now(), n = need(cfg.press);
     if (presses && t - lastPress < MULTI_MS) presses++; else { presses = 1; first = t; }
     lastPress = t;
-    if (presses === 2) restart(first);
-    else if (presses >= 3) stop();
+    if (presses === n) restart(first);
+    else if (presses === n + 1) stop();
   }
-  // the day timer's key: a double press starts the day from its first press (Day I, or Day II when a day has been running
-  // for 2 minutes or more; sooner, it resyncs the same day); a triple press stops it; the run's end resets it
+  // the day timer's key, the same way: its presses start the day from the first of them (Day I, or Day II when a day has
+  // been running for 2 minutes or more; sooner, it resyncs the same day); one more stops it; the run's end resets it
   function dayGo(){
     if (cfg.day === false) return;
-    const t = performance.now();
+    const t = performance.now(), n = need(cfg.dpress);
     if (dPresses && t - dLast < MULTI_MS) dPresses++; else { dPresses = 1; dFirst = t; }
     dLast = t;
-    if (dPresses === 2){ dN = !dStart ? 1 : (dFirst - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = dFirst; ticking(); draw(); }
-    else if (dPresses >= 3){ dStart = 0; dN = 0; draw(); }
+    if (dPresses === n){ dN = !dStart ? 1 : (dFirst - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = dFirst; ticking(); draw(); }
+    else if (dPresses === n + 1){ dStart = 0; dN = 0; draw(); }
   }
   const runKey = r => r ? (r.stamp || r.name || 1) : null;
   if (T){
