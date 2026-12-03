@@ -12,7 +12,9 @@ const GAME_ICONS = ['Physical', 'Strike', 'Slash', 'Pierce', 'Magic', 'Fire', 'L
   // the Nightlords' expedition medallions, by Nightlord number (NL0 Gladius … NL9 Straghess)
   ...Array.from({ length: 10 }, (_, i) => 'NL' + i),
   // and the Nightfarers' portraits, by Nightfarer number (NF1 Wylder … NF10 Undertaker)
-  ...Array.from({ length: 10 }, (_, i) => 'NF' + (i + 1))];
+  ...Array.from({ length: 10 }, (_, i) => 'NF' + (i + 1)),
+  // and the relics themselves, standard and deep, by colour
+  'relR', 'relB', 'relY', 'relG', 'relDR', 'relDB', 'relDY', 'relDG'];
 const gameImg = Object.fromEntries(GAME_ICONS.map(n => [n, 'data:image/webp;base64,' +
   fs.readFileSync(path.join(root, 'tools', 'game-icons', n.toLowerCase() + '.webp')).toString('base64')]));
 const overlayCard = fs.readFileSync(path.join(root, 'tools', 'overlay-card.js'), 'utf8')

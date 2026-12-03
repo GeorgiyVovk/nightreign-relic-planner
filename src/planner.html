@@ -9,7 +9,7 @@
   --bg:#ECEEF3; --surface:#FFFFFF; --surface2:#F4F5F9; --line:#D5D9E3; --line2:#C3C8D6;
   --fg:#191C26; --muted:#5D6375; --faint:#8A90A2;
   --accent:#3E5F94; --accent-fg:#FFFFFF; --accent-soft:#E2E9F4; --bg-glow:#F7F9FC; --glow:0 0 0 1px var(--accent); --hov:rgba(30,45,70,.06);
-  --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
+  --r:#A8261F; --b:#2B77A3; --y:#8E6F2C; --g:#2E7F77; --w:#7F7C77;  /* relic colours, from the game's relic pictures */
   --good:#2C8549; --warn:#A86E12; --bad:#BC3A2E;
   --rar0:#6B7180; --rar1:#2D68BE; --rar2:#7B4BC4; --rar3:#8C5F08;
   --good-soft:#E3F2E7; --warn-soft:#F8EEDB; --bad-soft:#F8E3E0;
@@ -31,7 +31,7 @@
     --accent:#EEF1F7; --accent-fg:#0D111D; --accent-soft:#1E2538; --bg-glow:#263147;
     --hair:rgba(215,225,245,.5); --sel:#9FA1A7; --selglow:rgba(72,92,140,.8); --slotglow:72%;
     --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
-    --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
+    --r:#C8332C; --b:#3F93C2; --y:#B8954A; --g:#4AA39A; --w:#7F7C77;
     --good:#5BAA78; --warn:#C9A04A; --bad:#E46A58; --hp:#DA6A58;
     --rar0:#C3C9D4; --rar1:#6FA3EA; --rar2:#B48AE8; --rar3:#E2B24F;
     --good-soft:#13261C; --warn-soft:#2A2312; --bad-soft:#2E1716;
@@ -48,7 +48,7 @@
   --accent:#EEF1F7; --accent-fg:#0D111D; --accent-soft:#1E2538; --bg-glow:#263147;
   --hair:rgba(215,225,245,.5); --sel:#9FA1A7; --selglow:rgba(72,92,140,.8); --slotglow:72%;
   --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
-  --r:#78141A; --b:#1C2D71; --y:#845A1B; --g:#12704A; --w:#7F7C77;
+  --r:#C8332C; --b:#3F93C2; --y:#B8954A; --g:#4AA39A; --w:#7F7C77;
   --good:#5BAA78; --warn:#C9A04A; --bad:#E46A58; --hp:#DA6A58;
   --rar0:#C3C9D4; --rar1:#6FA3EA; --rar2:#B48AE8; --rar3:#E2B24F;
   --good-soft:#13261C; --warn-soft:#2A2312; --bad-soft:#2E1716;
@@ -973,6 +973,19 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .slot,.vopt,.bar,.line,.tablewrap,.notes li,.rpl .rrelf,.htab .gic.nfic,.hplot svg,.stackf,.stackf input,.chip,.cond .cbox,.relic .inslot,.hero{border-radius:0}
 .gem,.gem.lg,.rpl .rrel .gem,.zsw{border-radius:1px}
 .rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
+
+/* a relic's own picture wherever its colour shows: black falls away against the dark page */
+.gem{--ri:none}
+.gem.c-R,.gem.c-B,.gem.c-Y,.gem.c-G{background:var(--ri) center/128% no-repeat,radial-gradient(circle,color-mix(in srgb,var(--c) 70%,transparent) 0 32%,transparent 62%)!important;box-shadow:none!important;border-radius:50%!important;mix-blend-mode:screen;width:22px;height:22px}
+.gem.lg.c-R,.gem.lg.c-B,.gem.lg.c-Y,.gem.lg.c-G{width:28px;height:28px}
+.slot{position:relative}
+.slot .slotic{position:absolute;top:6px;right:6px;width:46px;height:46px}
+.slot.filled .fxl,.slot.filled .rn{padding-right:44px}
+.slot.add .slotic{position:static;width:64px;height:64px;opacity:.45;filter:saturate(.7);transition:opacity .15s,filter .15s}
+.slot.add:hover .slotic,.slot.add.active .slotic{opacity:1;filter:none}
+:root[data-theme="light"] .gem.c-R,:root[data-theme="light"] .gem.c-B,:root[data-theme="light"] .gem.c-Y,:root[data-theme="light"] .gem.c-G{mix-blend-mode:normal}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .gem.c-R,:root:not([data-theme="dark"]) .gem.c-B,:root:not([data-theme="dark"]) .gem.c-Y,:root:not([data-theme="dark"]) .gem.c-G{mix-blend-mode:normal} }
+@media (prefers-reduced-motion: reduce){ .slot.add .slotic{transition:none} }
 </style>
 
 <div class="chrome" id="chrome">
@@ -2093,7 +2106,9 @@ const gameIcon = (k,cls) => { const OC=window.NROverlayCard, src=OC&&OC.img?OC.i
 const nfBg = c => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NF'+c)?` nlbg nfb${c}`:''; };
 (()=>{ const OC=window.NROverlayCard; if(!OC||!OC.img) return; const st=document.createElement('style');
   st.textContent=Array.from({length:10},(_,i)=>OC.img('NL'+i)?`.nlb${i}{--nlbg:url("${OC.img('NL'+i)}")}`:'').join('\n')
-    +Array.from({length:10},(_,i)=>OC.img('NF'+(i+1))?`.nfb${i+1}{--nlbg:url("${OC.img('NF'+(i+1))}")}`:'').join('\n'); document.head.append(st); })();
+    +Array.from({length:10},(_,i)=>OC.img('NF'+(i+1))?`.nfb${i+1}{--nlbg:url("${OC.img('NF'+(i+1))}")}`:'').join('\n')
+    // the game's relic pictures stand in for the colour squares (gems), deep ones too
+    +['R','B','Y','G'].map(c=>(OC.img('rel'+c)?`.gem.c-${c}{--ri:url("${OC.img('rel'+c)}")}`:'')+(OC.img('relD'+c)?`.gem.deep.c-${c}{--ri:url("${OC.img('relD'+c)}")}`:'')).join('\n'); document.head.append(st); })();
 const nfName = c => SV_CHARS[c-1] || 'Nightfarer';
 const AFFN={5:'Fire',6:'Lightning',7:'Sacred',8:'Magic',9:'Cold',10:'Poison',11:'Blood'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2746,11 +2761,11 @@ function renderSlots(){
   const one=i=>{
     const r=slots[i]?relicById(slots[i]):null; const c=code[i]; const off=false; const act=ui.pick===i;
     const kind=i<3?'standard':'deep';
-    if(!r) return `<button class="slot add c-${c} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" data-act="pick" data-slot="${i}" title="${COLORN[c]} · ${kind}"><span class="al">Add relic</span></button>`;
+    if(!r) return `<button class="slot add c-${c} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" data-act="pick" data-slot="${i}" title="${COLORN[c]} · ${kind}"><i class="gem c-${c}${i>=3?' deep':''} slotic" aria-hidden="true"></i><span class="al">Add relic</span></button>`;
     const nm=e=>EBY[e]?EBY[e].n:e;
     const lis=(r.effects||[]).map((e,j)=>{ const d=dead[i+':'+j]; return `<li${d?` class="off${d.dup?' dup':''}"`:''} title="${esc(nm(e)+(d?'\n'+d.why:''))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`; }).join('')+(r.curses||[]).map(e=>`<li class="curse" title="${esc(nm(e))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`).join('');
     const bad=!slotOk(code,i,r);
-    return `<div class="slot filled c-${r.color} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" title="${esc(relicTitle(r))}">${isNamed(r)?`<div class="rn">${esc(r.name)}</div>`:''}<ul class="fxl">${lis}</ul>${r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited</p>`:''}${bad?'<span class="msg bad">Wrong color or type for this slot</span>':''}<div class="stabs"><button data-act="pick" data-slot="${i}">Replace</button><button class="rm" data-act="unslot" data-slot="${i}">Remove</button></div></div>`;
+    return `<div class="slot filled c-${r.color} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" title="${esc(relicTitle(r))}"><i class="gem c-${r.color}${i>=3||r.deep?' deep':''} slotic" aria-hidden="true"></i>${isNamed(r)?`<div class="rn">${esc(r.name)}</div>`:''}<ul class="fxl">${lis}</ul>${r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited</p>`:''}${bad?'<span class="msg bad">Wrong color or type for this slot</span>':''}<div class="stabs"><button data-act="pick" data-slot="${i}">Replace</button><button class="rm" data-act="unslot" data-slot="${i}">Remove</button></div></div>`;
   };
   renderGear();
   $('#slots').innerHTML = `<div class="slotlabel">Standard relics</div><div class="slotrow">${[0,1,2].map(one).join('')}</div><div class="slotlabel">Deep relics</div><div class="slotrow">${[3,4,5].map(one).join('')}</div>`;
