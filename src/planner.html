@@ -118,11 +118,11 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .bktag{font-size:12px;color:var(--muted);border:1px solid var(--line2);padding:0 5px}
 .bkdiff{color:var(--faint)}
 .bkruns{margin:8px 0 0}
-.bkdon{margin:0 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.bkdon b{font-weight:600}
+.bkdon{color:var(--fg)}.bkdon b{font-weight:600}
 @media (prefers-reduced-motion: reduce){ .bkrow::before{transition:none} }
 .bkrow:last-child{border-bottom:0}
 .bkrow .bkm{display:flex;flex-direction:column;min-width:0} .bkrow .bkm .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bkrow.pin .bkpin{color:var(--accent)}
+.bkrow.pin .bkpin{color:var(--accent)} .bkpin{display:inline-flex;align-items:center;gap:6px} .bkrow.pin .bkpin .pinic path{fill:currentColor}
 .verline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
 @media (max-width:600px){ .verline:not(:has(.vup)){display:none} }   /* on a phone only a new version shows there */
 .verline:empty{display:none}
@@ -3813,18 +3813,19 @@ function backupsSetPage(){ if(!APP||!APP.backup) return `<h4 class="spt">Backups
 /* What's inside a backup: open its row to see the characters with their relics and presets, and the runs the save had.
    Read from the copy itself with the same reader as the save, once per copy. */
 const bkOpen=new Set(), bkPeekCache=new Map();
+const PIN_ICON='<svg class="pinic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10.2 1.8l4 4-1.6.6-2.7 2.7.3 3-1.2 1.2-2.6-2.6-3.6 3.6M6.4 10.7L3.8 8.1 5 6.9l3 .3 2.7-2.7z"/></svg>';
 function bkInside(name){ const c=bkPeekCache.get(name);
   if(!c) return '<p class="msg">Reading…</p>';
   if(c.err) return `<p class="msg bad">Couldn't read this copy: ${esc(c.err)}</p>`;
   const now=new Map((typeof lastProfiles!=="undefined"&&lastProfiles||[]).map(x=>[x.name,x.relics.length]));
+  // the save keeps one run history: the Deep of Night rating and depth after its last Deep of Night run go next to the
+  // character who played it (the one holding that run's relics), with how far it is from now when that's the one loaded
+  const dn=c.hist.find(r=>r.mode===2), who=c.lp||(c.slots.length===1?c.slots[0]:null);
+  const nowDn=who&&saveInfo&&saveInfo.name===who.name?(typeof runs!=='undefined'&&runs||[]).find(r=>r.mode===2):null, dd=dn&&nowDn?rAfter(dn)-rAfter(nowDn):0;
+  const don=dn?`<span class="bkdon">Deep of Night <b>${int(rAfter(dn))}</b>, Depth ${dAfter(dn)}${dd?` <span class="bkdiff">(${dd>0?'+':''}${int(dd)} vs now)</span>`:''}</span>`:'';
   const chars=c.slots.map(x=>{ const d=now.has(x.name)?x.relics.length-now.get(x.name):null, pre=(x.presets||[]).filter(Boolean).length;
-    return `<li><b>${esc(x.name)}</b>${x===c.lp?'<span class="bktag">last run</span>':''}<span class="msg">${x.relics.length} relics${pre?`, ${pre} preset${pre===1?"":"s"}`:''}${d?` <span class="bkdiff">(${d>0?'+':''}${d} vs now)</span>`:''}</span></li>`; }).join('');
-  const h=c.hist, w=h.filter(r=>r.win).length, last=h[0];
-  // the Deep of Night rating and depth as they stood after this copy's last Deep of Night run, and how far that is from now
-  const dn=h.find(r=>r.mode===2), nowDn=(typeof runs!=='undefined'&&runs||[]).find(r=>r.mode===2), dd=dn&&nowDn?rAfter(dn)-rAfter(nowDn):0;
-  const don=dn?`<p class="bkdon"><b>Deep of Night ${int(rAfter(dn))}</b><span class="msg">Depth ${dAfter(dn)}${dd?` <span class="bkdiff">(${dd>0?'+':''}${int(dd)} vs now)</span>`:''}</span></p>`:'<p class="msg bkdon">No Deep of Night runs in this copy.</p>';
-  return `${don}<ul class="bkchars">${chars||'<li class="msg">No characters in this copy.</li>'}</ul>
-    <p class="msg bkruns">${h.length?`${h.length} runs in the save: ${w} victories (${Math.round(w/h.length*100)}%)${last&&last.t?`, the last on ${new Date(last.t*1000).toLocaleDateString([],{day:'numeric',month:'short'})}`:''}.`:'No runs in the save.'}</p>`; }
+    return `<li><b>${esc(x.name)}</b>${x===who&&don?don:''}<span class="msg">${x.relics.length} relics${pre?`, ${pre} preset${pre===1?"":"s"}`:''}${d?` <span class="bkdiff">(${d>0?'+':''}${d} vs now)</span>`:''}</span></li>`; }).join('');
+  return `<ul class="bkchars">${chars||'<li class="msg">No characters in this copy.</li>'}</ul>`; }
 async function bkPeek(name){ if(bkPeekCache.has(name)) return bkFill(name);
   try{ const bytes=await APP.backup.read(name); const slots=await parseSave(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
     bkPeekCache.set(name,{slots,hist:(slots[0]&&slots[0].hist)||[],lp:lastPlayed(slots)}); }
@@ -3837,7 +3838,7 @@ async function bkRenderList(){ const host=$('#bklist'); if(!host||!APP||!APP.bac
   try{ L=await APP.backup.list(); }catch(e){ host.innerHTML=`<p class="msg bad">Couldn't read the backups: ${esc(String(e))}</p>`; return; }
   if(!L.length){ host.innerHTML='<p class="msg">No backups yet.</p>'; return; }
   const RS={run:'after a run',win:'after a victory',start:'app started',close:'app closed',tray:'from the tray',manual:'by hand'};
-  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<details class="bkitem" data-name="${esc(x.name)}"${bkOpen.has(x.name)?' open':''}><summary class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span><button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${x.pinned?'Pinned':'Pin'}</button></summary><div class="bkin">${bkInside(x.name)}</div></details>`; }).join(''); bkOpen.forEach(n=>bkPeek(n)); }
+  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<details class="bkitem" data-name="${esc(x.name)}"${bkOpen.has(x.name)?' open':''}><summary class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span><button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${PIN_ICON}${x.pinned?'Pinned':'Pin'}</button></summary><div class="bkin">${bkInside(x.name)}</div></details>`; }).join(''); bkOpen.forEach(n=>bkPeek(n)); }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
 /* ============ DATA FILE (Settings > Data) ============ */
 // Everything the page keeps (run history past the save's 100, preset names, settings, the overlay's) in one .json file,
