@@ -3809,19 +3809,19 @@ async function autoSet(on,tray){ try{ const a=await APP.autostart.set(on,tray); 
 /* ============ SAVE BACKUPS (desktop app) ============ */
 // Copies of the save in the app's folder; the save itself is only read. When: after each run, after a victory, when the app
 // starts, when it closes (the app does that one itself, with what bkSync last told it). Pinned copies don't count to the limit.
-const bkCfg=()=>Object.assign({max:30,run:true,win:false,start:false,close:false},setGet().bk||{});
+const bkCfg=()=>Object.assign({max:30,run:true,win:false,start:false,close:false,keepManual:true},setGet().bk||{});
 const bkTz=()=>-new Date().getTimezoneOffset();
 let bkState={latest:null,current:false,busy:false};
 // 14:02 today, otherwise 30 Nov 14:02
 const bkWhen=at=>{ const d=new Date(at), t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}); return d.toDateString()===new Date().toDateString()?t:`${d.toLocaleDateString([],{day:'numeric',month:'short'})} ${t}`; };
 const bkLabel=prof=>{ const r=runs[0], n=prof||saveInfo&&saveInfo.name||''; return n+(r?`${n?' · ':''}${r.win?'Victory':'Defeat'} vs ${runNl(r)}`:''); };
-function bkSync(){ if(!APP||!APP.backup) return; const c=bkCfg(); APP.backup.config(appSavePath||'',bkLabel(),!!c.close,+c.max||0,bkTz()).catch(()=>{}); }
+function bkSync(){ if(!APP||!APP.backup) return; const c=bkCfg(); APP.backup.config(appSavePath||'',bkLabel(),!!c.close,+c.max||0,bkTz(),c.keepManual!==false).catch(()=>{}); }
 async function bkRefresh(){ if(APP&&APP.backup&&appSavePath){ try{ const s=await APP.backup.state(appSavePath); bkState.latest=s.latest; bkState.current=!!s.current; }catch(e){} } renderBkChip(); }
 function bkAfterLoad(){ bkSync(); bkRefresh(); }
 async function backupNow(reason, quiet, prof){
   if(!APP||!APP.backup||!appSavePath||bkState.busy) return; const c=bkCfg(); bkState.busy=true; renderBkChip();
   const t0=Date.now();
-  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz()); await new Promise(f=>setTimeout(f,Math.max(0,900-(Date.now()-t0)))); if(!quiet) toast(r.skipped?`Already backed up: the save hasn't changed since ${bkWhen(r.at)}`:'Save backed up'); }
+  try{ const r=await APP.backup.now(appSavePath,reason,bkLabel(prof),+c.max||0,bkTz(),c.keepManual!==false); await new Promise(f=>setTimeout(f,Math.max(0,900-(Date.now()-t0)))); if(!quiet) toast(r.skipped?`Already backed up: the save hasn't changed since ${bkWhen(r.at)}`:'Save backed up'); }
   catch(e){ if(!quiet) toast(`Couldn't back up the save: ${e}`,'bad'); }
   bkState.busy=false; await bkRefresh(); if($('#setdlg')&&setPage==='backups') bkRenderList(); }
 // next to the save at the top: when it was last backed up, or a button to back it up
@@ -3838,11 +3838,12 @@ function renderBkChip(){ const b=$('#bkchip'); if(!b) return;
 function backupsSetPage(){ if(!APP||!APP.backup) return `<h4 class="spt">Backups</h4>${dataSetPage()}`; const c=bkCfg();
   return `<h4 class="spt">Backups</h4>
     <div class="ovsec"><div class="field"><label for="set-bkmax">Backups to keep</label><input class="search num" id="set-bkmax" type="number" inputmode="numeric" min="1" max="999" step="1" value="${+c.max||30}" style="max-width:140px"></div>
-      <p class="msg">Pinned backups don't count and are never removed.</p></div>
+      ${ovTgl('set-bkkeep',c.keepManual!==false,'Never remove manual backups')}
+      <p class="msg">Pinned backups${c.keepManual!==false?' and the ones you make yourself (the button, the tray)':''} don't count and are never removed.</p></div>
     <div class="ovsec"><div class="flab">Back up the save</div>
       ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!c.win,'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
     <div class="ovsec"><div class="bkbtns"><button class="btn pri" data-act="bknow">Back up now</button><button class="btn" data-act="bkopen">Open backups folder</button></div>
-      <p class="msg">To restore one: close the game, copy it into your save folder and rename it to your save's name (NR0000.sl2).</p></div>
+      <p class="msg">To restore one: close the game and copy the save from its folder into your save folder, over yours.</p></div>
     <div class="ovsec"><div class="flab">Backups</div><div id="bklist" class="bklist"><p class="msg">Loading…</p></div></div>
     <h5 class="sh3">Your data</h5>${dataSetPage()}`; }
 /* What's inside a backup: open its row to see the characters with their relics and presets, and the runs the save had.
@@ -4268,7 +4269,8 @@ document.addEventListener('change', ev=>{
   if(t.id==='set-hideearly'){ const o=setGet(); o.hideEarly=t.checked; setSave(o); renderHistory(); return; }
   if(/^set-bk(run|win|start|close)$/.test(t.id)){ const o=setGet(), c=bkCfg(); c[t.id.slice(6)]=t.checked; o.bk=c; setSave(o); bkSync(); if(t.id==='set-bkrun') openSettings('backups'); return; }
   if(t.id==='set-bkmax'){ const o=setGet(), c=bkCfg(); c.max=Math.min(999,Math.max(1,Math.round(+t.value)||30)); t.value=c.max; o.bk=c; setSave(o); bkSync();
-    if(APP&&APP.backup) APP.backup.prune(c.max).then(bkRenderList).catch(()=>{}); return; }
+    if(APP&&APP.backup) APP.backup.prune(c.max,c.keepManual!==false).then(bkRenderList).catch(()=>{}); return; }
+  if(t.id==='set-bkkeep'){ const o=setGet(), c=bkCfg(); c.keepManual=t.checked; o.bk=c; setSave(o); bkSync(); if(APP&&APP.backup) APP.backup.prune(+c.max||30,c.keepManual).then(bkRenderList).catch(()=>{}); openSettings('backups'); return; }
   if(t.id==='set-keepruns'){ const o=setGet(); o.keepRuns=Math.min(99999,Math.max(100,Math.round(+t.value)||1000)); t.value=o.keepRuns; setSave(o);
     if(runs.length>o.keepRuns){ setRuns(runs.slice(0,o.keepRuns),runsAt); storeRuns(); } renderHistory(); return; }
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }

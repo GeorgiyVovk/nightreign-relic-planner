@@ -42,11 +42,11 @@
     },
     // backups of the save in the app's folder (the save itself is only read); restoring one is left to the player
     backup: {
-      config: (path, label, onClose, max, tzMin) => invoke('backup_config', { path, label, onClose: !!onClose, max, tzMin }),
-      now: (path, reason, label, max, tzMin) => invoke('backup_now', { path, reason, label, max, tzMin }),
+      config: (path, label, onClose, max, tzMin, keepManual) => invoke('backup_config', { path, label, onClose: !!onClose, max, tzMin, keepManual: keepManual !== false }),
+      now: (path, reason, label, max, tzMin, keepManual) => invoke('backup_now', { path, reason, label, max, tzMin, keepManual: keepManual !== false }),
       list: () => invoke('backup_list'),
       pin: (name, pinned) => invoke('backup_pin', { name, pinned: !!pinned }),
-      prune: (max) => invoke('backup_prune', { max }),
+      prune: (max, keepManual) => invoke('backup_prune', { max, keepManual: keepManual !== false }),
       state: (path) => invoke('backup_state', { path }),
       open: () => invoke('open_backups'),
       onDone: (cb) => { listen('backup:done', (e) => cb(e.payload)); },

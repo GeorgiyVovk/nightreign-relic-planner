@@ -76,6 +76,8 @@ struct BackupCfg {
     on_close: bool,
     max: u32,
     tz_min: i64,
+    /// copies made by hand (the button, the tray) stay past the limit, like pinned ones
+    keep_manual: bool,
 }
 
 /// %APPDATA%\Nightreign
@@ -485,12 +487,14 @@ fn stamp_name(ms: f64, tz_min: i64) -> String {
     format!("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", y, m, d, rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
-/// Removes the oldest unpinned copies past the limit (0 = no limit).
-fn prune(dir: &Path, idx: &mut BTreeMap<String, BackupMeta>, max: u32) {
+/// Removes the oldest copies past the limit (0 = no limit). Pinned ones never go, nor (with keep_manual) the ones made
+/// by hand, from the button or the tray; neither counts toward the limit.
+fn prune(dir: &Path, idx: &mut BTreeMap<String, BackupMeta>, max: u32, keep_manual: bool) {
     if max == 0 {
         return;
     }
-    let mut free: Vec<(String, f64)> = idx.iter().filter(|(_, m)| !m.pinned).map(|(n, m)| (n.clone(), m.at)).collect();
+    let kept = |m: &BackupMeta| m.pinned || (keep_manual && (m.reason == "manual" || m.reason == "tray"));
+    let mut free: Vec<(String, f64)> = idx.iter().filter(|(_, m)| !kept(m)).map(|(n, m)| (n.clone(), m.at)).collect();
     free.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     for (key, _) in free.into_iter().skip(max as usize) {
         let f = bk_path(dir, &key);
@@ -505,7 +509,7 @@ fn prune(dir: &Path, idx: &mut BTreeMap<String, BackupMeta>, max: u32) {
     }
 }
 
-fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, tz_min: i64) -> Result<BackupResult, String> {
+fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, tz_min: i64, keep_manual: bool) -> Result<BackupResult, String> {
     let bytes = fs::read(src).map_err(|e| e.to_string())?;
     let hash = fingerprint(&bytes);
     let dir = backup_dir(app)?;
@@ -524,28 +528,28 @@ fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, t
     let name = format!("{}/{}", folder, file);
     fs::write(bk_path(&dir, &name), &bytes).map_err(|e| e.to_string())?;
     idx.insert(name.clone(), BackupMeta { src: src_s, label: label.into(), reason: reason.into(), at, hash, pinned: false });
-    prune(&dir, &mut idx, max);
+    prune(&dir, &mut idx, max, keep_manual);
     save_index(&dir, &idx);
     Ok(BackupResult { name, skipped: false, at })
 }
 
 /// What the app should copy on close and from the tray, kept up to date by the page.
 #[tauri::command]
-fn backup_config(path: String, label: String, on_close: bool, max: u32, tz_min: i64, state: State<AppState>) {
+fn backup_config(path: String, label: String, on_close: bool, max: u32, tz_min: i64, keep_manual: Option<bool>, state: State<AppState>) {
     let ok = readable(Path::new(&path), &state);
     if let Ok(mut c) = state.backup.lock() {
-        *c = BackupCfg { path: if ok { path } else { String::new() }, label, on_close, max, tz_min };
+        *c = BackupCfg { path: if ok { path } else { String::new() }, label, on_close, max, tz_min, keep_manual: keep_manual.unwrap_or(true) };
     }
 }
 
 #[tauri::command]
-fn backup_now(path: String, reason: String, label: String, max: u32, tz_min: i64, app: AppHandle, state: State<AppState>) -> Result<BackupResult, String> {
+fn backup_now(path: String, reason: String, label: String, max: u32, tz_min: i64, keep_manual: Option<bool>, app: AppHandle, state: State<AppState>) -> Result<BackupResult, String> {
     let p = PathBuf::from(&path);
     if !readable(&p, &state) {
         return Err("Not allowed".into());
     }
     let reason: String = reason.chars().filter(|c| c.is_ascii_alphanumeric()).take(12).collect();
-    do_backup(&app, &p, if reason.is_empty() { "manual" } else { &reason }, &label, max, tz_min)
+    do_backup(&app, &p, if reason.is_empty() { "manual" } else { &reason }, &label, max, tz_min, keep_manual.unwrap_or(true))
 }
 
 /// Settings > Backups: one copy's bytes, so the page can show what's in it (characters, relics, runs).
@@ -584,10 +588,10 @@ fn backup_pin(name: String, pinned: bool, app: AppHandle) -> Result<(), String> 
 
 /// Applies a new limit right away (the oldest unpinned copies past it go).
 #[tauri::command]
-fn backup_prune(max: u32, app: AppHandle) -> Result<(), String> {
+fn backup_prune(max: u32, keep_manual: Option<bool>, app: AppHandle) -> Result<(), String> {
     let dir = backup_dir(&app)?;
     let mut idx = load_index(&dir);
-    prune(&dir, &mut idx, max);
+    prune(&dir, &mut idx, max, keep_manual.unwrap_or(true));
     save_index(&dir, &idx);
     Ok(())
 }
@@ -628,7 +632,7 @@ fn backup_from_config(app: &AppHandle, reason: &str, only_if_on_close: bool) {
     if cfg.path.is_empty() || (only_if_on_close && !cfg.on_close) {
         return;
     }
-    let r = do_backup(app, Path::new(&cfg.path), reason, &cfg.label, cfg.max, cfg.tz_min);
+    let r = do_backup(app, Path::new(&cfg.path), reason, &cfg.label, cfg.max, cfg.tz_min, cfg.keep_manual);
     let _ = app.emit("backup:done", r.ok().map(|x| x.skipped));
 }
 
@@ -1089,11 +1093,25 @@ mod tests {
             fs::write(tmp.join(&n), b"x").unwrap();
             idx.insert(n, BackupMeta { at: i as f64, pinned: i == 0, ..Default::default() });
         }
-        prune(&tmp, &mut idx, 2);
+        prune(&tmp, &mut idx, 2, true);
         let mut left: Vec<_> = idx.keys().cloned().collect();
         left.sort();
         assert_eq!(left, vec!["b0.sl2", "b3.sl2", "b4.sl2"], "the two newest stay, and the pinned one");
         assert!(!tmp.join("b1.sl2").exists());
+        // with keep_manual a hand-made copy stays past the limit, without it it goes like the rest
+        let mut km = BTreeMap::new();
+        for i in 0..3 {
+            let n = format!("m{}.sl2", i);
+            fs::write(tmp.join(&n), b"x").unwrap();
+            km.insert(n, BackupMeta { at: i as f64, reason: if i == 0 { "manual".into() } else { "run".into() }, ..Default::default() });
+        }
+        let mut a = km.clone();
+        prune(&tmp, &mut a, 1, true);
+        assert!(a.contains_key("m0.sl2") && a.contains_key("m2.sl2") && !a.contains_key("m1.sl2"));
+        for i in 0..3 { fs::write(tmp.join(format!("m{}.sl2", i)), b"x").unwrap(); }
+        let mut b = km.clone();
+        prune(&tmp, &mut b, 1, false);
+        assert_eq!(b.keys().cloned().collect::<Vec<_>>(), vec!["m2.sl2"]);
         let _ = fs::remove_dir_all(&tmp);
         // copies live in folders under the save's own name; an old flat copy moves into one; pruning drops the folder
         let tmp = std::env::temp_dir().join(format!("nrp-bkf-{}", std::process::id()));
@@ -1141,14 +1159,14 @@ mod tests {
         let _ = fs::remove_dir_all(tmp.join("2026.12.02 07-30 close"));
         save_index(&tmp, &i4);
         let mut idx = load_index(&tmp);
-        prune(&tmp, &mut idx, 0);
+        prune(&tmp, &mut idx, 0, true);
         assert_eq!(idx.len(), 1, "0 keeps everything");
         idx.get_mut("2026.12.01 03-26 manual/NR0000.sl2").unwrap().at = 1.0;
         let mut more = idx.clone();
         fs::create_dir_all(tmp.join("b")).unwrap();
         fs::write(tmp.join("b").join("NR0000.sl2"), b"new").unwrap();
         more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, ..Default::default() });
-        prune(&tmp, &mut more, 1);
+        prune(&tmp, &mut more, 1, false);
         assert!(!tmp.join("2026.12.01 03-26 manual").exists(), "the pruned copy's folder goes too");
         assert!(tmp.join("b").join("NR0000.sl2").exists());
         let _ = fs::remove_dir_all(&tmp);
