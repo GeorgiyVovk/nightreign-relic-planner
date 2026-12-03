@@ -3886,8 +3886,8 @@ let dataPending=null;
 let bkKeepAsk=null;     // Never remove manual backups being turned off: {n: how many would go, man: how many of them by hand}
 function bkKeepAskHtml(max){ const {n,man}=bkKeepAsk, all=man===n, N=n===1?'1 backup':`${n} backups`;
   return `<div class="bkask" role="alert"><b>Delete ${all?`${n===1?'1 manual backup':`${n} manual backups`}`:N}?</b>
-    <p class="msg">Manual backups will count toward the limit of ${max}, so the oldest ${all?'':`${n===1?'one':n} `}go${n===1&&!all?'es':''} right away${man&&!all?` (${man} made by hand)`:''}. This can't be undone.</p>
-    <div class="bkbtns"><button class="btn sm" data-act="bkkeepno" data-focusnow>Cancel</button><button class="btn sm rst" data-act="bkkeepoff">Delete and turn off</button></div></div>`; }
+    <p class="msg">Manual backups will count toward the limit of ${max}, so the oldest ${all?'':`${n===1?'one':n} `}go${n===1&&!all?'es':''} right away${man&&!all?` (${man} made by hand)`:''}. Pinned ones stay. This can't be undone.</p>
+    <div class="bkbtns"><button class="btn sm" data-act="bkkeepno" data-focusnow>Cancel</button><button class="btn sm rst" data-act="bkkeepoff">Delete anyway</button></div></div>`; }
 function bkKeepSet(v){ const o=setGet(), c=bkCfg(); c.keepManual=v; o.bk=c; setSave(o); bkKeepAsk=null; bkSync();
   if(APP&&APP.backup) APP.backup.prune(+c.max||30,v).then(bkRenderList).catch(()=>{}); openSettings('backups'); }   // a file read in, waiting for Replace
 function dataCollect(){ const keys={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(dataMine(k)) keys[k]=localStorage.getItem(k); } }catch(e){} return keys; }
@@ -4155,7 +4155,7 @@ document.addEventListener('click', async ev=>{
   if(a==='bkkeepno'){ bkKeepAsk=null; openSettings('backups'); return; }
   if(a==='bknow'){ backupNow('manual'); return; }
   if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
-  if(a==='bkpin'){ if(APP&&APP.backup) APP.backup.pin(t.dataset.name,t.dataset.pin!=='1').then(bkRenderList).catch(e=>toast(String(e),'bad')); return; }
+  if(a==='bkpin'){ const old=t.dataset.name; if(APP&&APP.backup) APP.backup.pin(old,t.dataset.pin!=='1').then(n=>{ if(n&&n!==old&&bkOpen.delete(old)) bkOpen.add(n); bkRenderList(); }).catch(e=>toast(String(e),'bad')); return; }
   if(a==='updcheck'){ checkUpdates(false); return; }
   if(a==='updget'){ try{ await APP.openReleases(); }catch(e){ toast(`Couldn't open the browser: ${e}`,'bad'); } return; }
   if(a==='updinstall'){ installUpdate(); return; }

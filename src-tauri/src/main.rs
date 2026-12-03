@@ -576,14 +576,37 @@ fn backup_list(app: AppHandle) -> Result<Vec<BackupItem>, String> {
     Ok(out)
 }
 
+/// A pinned copy's folder says so at the end ("2026.12.03 10-55 manual pinned"), so it shows in Explorer too.
+fn pin_folder(f: &str, pinned: bool) -> String {
+    let base = f.strip_suffix(" pinned").unwrap_or(f);
+    if pinned {
+        format!("{} pinned", base)
+    } else {
+        base.to_string()
+    }
+}
+
+/// Pins or unpins a copy and renames its folder to match; gives back the copy's name after that
+/// (the old one when the folder can't be renamed right now, e.g. a file in it is open).
 #[tauri::command]
-fn backup_pin(name: String, pinned: bool, app: AppHandle) -> Result<(), String> {
+fn backup_pin(name: String, pinned: bool, app: AppHandle) -> Result<String, String> {
     let dir = backup_dir(&app)?;
     let mut idx = load_index(&dir);
-    let m = idx.get_mut(&name).ok_or("No such backup")?;
+    let mut m = idx.remove(&name).ok_or("No such backup")?;
     m.pinned = pinned;
+    let mut key = name.clone();
+    if let Some((folder, file)) = name.split_once('/') {
+        let want = pin_folder(folder, pinned);
+        if want != folder {
+            let to = bk_folder(&dir, &want);
+            if fs::rename(dir.join(folder), dir.join(&to)).is_ok() {
+                key = format!("{}/{}", to, file);
+            }
+        }
+    }
+    idx.insert(key.clone(), m);
     save_index(&dir, &idx);
-    Ok(())
+    Ok(key)
 }
 
 /// Applies a new limit right away (the oldest unpinned copies past it go).
@@ -1098,6 +1121,9 @@ mod tests {
         left.sort();
         assert_eq!(left, vec!["b0.sl2", "b3.sl2", "b4.sl2"], "the two newest stay, and the pinned one");
         assert!(!tmp.join("b1.sl2").exists());
+        assert_eq!(pin_folder("2026.12.03 10-55 manual", true), "2026.12.03 10-55 manual pinned");
+        assert_eq!(pin_folder("2026.12.03 10-55 manual (2) pinned", false), "2026.12.03 10-55 manual (2)");
+        assert_eq!(pin_folder("2026.12.03 10-55 run pinned", true), "2026.12.03 10-55 run pinned");
         // with keep_manual a hand-made copy stays past the limit, without it it goes like the rest
         let mut km = BTreeMap::new();
         for i in 0..3 {
