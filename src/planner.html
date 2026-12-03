@@ -937,14 +937,21 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .btn{font-weight:500}
 .btn.pri{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--fg);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 .slot{background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,transparent),color-mix(in srgb,var(--bg) 92%,transparent));border:1px solid var(--line2)}
-.slot.add{border:1px solid var(--line);background:radial-gradient(60% 45% at 50% 84%,color-mix(in srgb,var(--c) var(--slotglow),transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
+.slot.add{border:1px solid var(--line);background:linear-gradient(180deg,var(--surface),var(--bg));align-items:center;justify-content:center;gap:10px}
 .slot.add .plus{display:none}
-.slot.add .al{margin-top:auto;font-weight:500;color:var(--muted)}
+.slot.add .al{font-weight:500;color:var(--muted)}
+.sgem{border-radius:50%!important;background:radial-gradient(circle at 38% 34%,color-mix(in srgb,var(--c) 35%,white) 0,var(--c) 45%,color-mix(in srgb,var(--c) 45%,black) 100%)!important}
+.sgem.deep{background:radial-gradient(circle,#0b0d16 0 38%,var(--c) 44%,color-mix(in srgb,var(--c) 45%,black) 100%)!important}
+.slot.add .sgem{width:16px;height:16px;opacity:.55;transition:opacity .15s,box-shadow .15s}
+.slot.add:hover .sgem,.slot.add.active .sgem{opacity:1;box-shadow:0 0 10px 1px color-mix(in srgb,var(--c) 70%,transparent)}
+.slot{position:relative}
+.slot.filled .sgem{position:absolute;top:10px;right:10px;width:12px;height:12px;box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
+.slot.filled .fxl,.slot.filled .rn{padding-right:18px}
 .slot.add.active{box-shadow:inset 0 0 0 1px var(--sel)}
 /* a relic glows its colour all the way round */
-.slot.filled{border:1px solid color-mix(in srgb,var(--c) 70%,var(--line2));box-shadow:inset 0 0 22px -6px var(--c),0 0 14px -4px color-mix(in srgb,var(--c) 80%,transparent)}
-.fxl li::before{width:7px;height:7px;border-radius:0;background:transparent;border:1px solid var(--muted);transform:translateY(-1px)}
-.fxl li.curse::before{border-color:var(--bad);background:transparent}
+.slot.filled{border:1px solid var(--line2)}
+.fxl li::before{display:none}
+.fxl li{padding-left:0}
 .slotlabel{font-weight:500;font-size:16px;color:var(--fg)}
 .arm{background:linear-gradient(180deg,var(--surface),var(--bg))}
 .arm.fold{border:1px solid var(--line);background:radial-gradient(60% 40% at 50% 92%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
@@ -2600,7 +2607,7 @@ function toggleVlist(open){ const l=$('#vlist'), b=$('#vbtn'); const o=open??l.h
 const SAB={vigor:'VIG',mind:'MND',endurance:'END',strength:'STR',dexterity:'DEX',intelligence:'INT',faith:'FTH',arcane:'ARC'};
 const sstats=(s,sign)=>s.split(/,\s*(?:and\s+)?|\s+and\s+/).map(w=>w.trim().toLowerCase()).filter(Boolean).map(w=>SAB[w]?sign+SAB[w]:null);
 function shortName(n,ch){
-  const m0=/^(\[(\w+)\]\s*)?(.*)$/.exec(n); const pre=m0[2]&&m0[2]!==ch?m0[1]:'', t0=m0[3]; let t=t0, m;
+  const m0=/^(\[(\w+)\]\s*)?(.*)$/.exec(n); const pre=m0[1]||'', t0=m0[3]; let t=t0, m;
   if((m=/^Improved (.+?), Reduced (.+)$/.exec(t))){ const a=sstats(m[1],'+'), b=sstats(m[2],'−'); if(!a.includes(null)&&!b.includes(null)) return (m0[1]||'')+a.concat(b).join(' '); } // stat swaps keep their Nightfarer tag
   if((m=/^Reduced ([A-Za-z]+) and ([A-Za-z]+)$/.exec(t))&&SAB[m[1].toLowerCase()]&&SAB[m[2].toLowerCase()]) return pre+`−${SAB[m[1].toLowerCase()]} −${SAB[m[2].toLowerCase()]}`;
   const R=[
@@ -2744,11 +2751,11 @@ function renderSlots(){
   const one=i=>{
     const r=slots[i]?relicById(slots[i]):null; const c=code[i]; const off=false; const act=ui.pick===i;
     const kind=i<3?'standard':'deep';
-    if(!r) return `<button class="slot add c-${c} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" data-act="pick" data-slot="${i}" title="${COLORN[c]} · ${kind}"><span class="plus" aria-hidden="true"></span><span class="al">Add relic</span></button>`;
+    if(!r) return `<button class="slot add c-${c} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" data-act="pick" data-slot="${i}" title="${COLORN[c]} · ${kind}"><i class="gem c-${c}${i>=3?' deep':''} sgem" aria-hidden="true"></i><span class="al">Add relic</span></button>`;
     const nm=e=>EBY[e]?EBY[e].n:e;
     const lis=(r.effects||[]).map((e,j)=>{ const d=dead[i+':'+j]; return `<li${d?` class="off${d.dup?' dup':''}"`:''} title="${esc(nm(e)+(d?'\n'+d.why:''))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`; }).join('')+(r.curses||[]).map(e=>`<li class="curse" title="${esc(nm(e))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`).join('');
     const bad=!slotOk(code,i,r);
-    return `<div class="slot filled c-${r.color} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" title="${esc(relicTitle(r))}">${isNamed(r)?`<div class="rn">${esc(r.name)}</div>`:''}<ul class="fxl">${lis}</ul>${r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited</p>`:''}${bad?'<span class="msg bad">Wrong color or type for this slot</span>':''}<div class="stabs"><button data-act="pick" data-slot="${i}">Replace</button><button class="rm" data-act="unslot" data-slot="${i}">Remove</button></div></div>`;
+    return `<div class="slot filled c-${r.color} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" title="${esc(relicTitle(r))}"><i class="gem c-${r.color}${r.deep?' deep':''} sgem" aria-hidden="true"></i>${isNamed(r)?`<div class="rn">${esc(r.name)}</div>`:''}<ul class="fxl">${lis}</ul>${r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited</p>`:''}${bad?'<span class="msg bad">Wrong color or type for this slot</span>':''}<div class="stabs"><button data-act="pick" data-slot="${i}">Replace</button><button class="rm" data-act="unslot" data-slot="${i}">Remove</button></div></div>`;
   };
   renderGear();
   $('#slots').innerHTML = `<div class="slotlabel">Standard relics</div><div class="slotrow">${[0,1,2].map(one).join('')}</div><div class="slotlabel">Deep relics</div><div class="slotrow">${[3,4,5].map(one).join('')}</div>`;
