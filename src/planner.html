@@ -9,7 +9,7 @@
   --bg:#ECEEF3; --surface:#FFFFFF; --surface2:#F4F5F9; --line:#D5D9E3; --line2:#C3C8D6;
   --fg:#191C26; --muted:#5D6375; --faint:#8A90A2;
   --accent:#3E5F94; --accent-fg:#FFFFFF; --accent-soft:#E2E9F4; --bg-glow:#F7F9FC; --glow:0 0 0 1px var(--accent); --hov:rgba(30,45,70,.06);
-  --r:#A8261F; --b:#2B77A3; --y:#8E6F2C; --g:#2E7F77; --w:#7F7C77;  /* relic colours, from the game's relic pictures */
+  --r:#A8261F; --b:#2B77A3; --y:#8E6F2C; --g:#2E7F77; --w:#7F7C77; --dr:#8A3531; --db:#2A5A86; --dy:#6E5A2E; --dg:#286D72;  /* relic colours, from the game's relic pictures */
   --good:#2C8549; --warn:#A86E12; --bad:#BC3A2E;
   --rar0:#6B7180; --rar1:#2D68BE; --rar2:#7B4BC4; --rar3:#8C5F08;
   --good-soft:#E3F2E7; --warn-soft:#F8EEDB; --bad-soft:#F8E3E0;
@@ -31,7 +31,7 @@
     --accent:#EEF1F7; --accent-fg:#0D111D; --accent-soft:#1E2538; --bg-glow:#263147;
     --hair:rgba(215,225,245,.5); --sel:#9FA1A7; --selglow:rgba(72,92,140,.8); --slotglow:72%;
     --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
-    --r:#C8332C; --b:#3F93C2; --y:#B8954A; --g:#4AA39A; --w:#7F7C77;
+    --r:#C8332C; --b:#3F93C2; --y:#B8954A; --g:#4AA39A; --w:#7F7C77; --dr:#9E4440; --db:#33689A; --dy:#7F6838; --dg:#2F7E83;
     --good:#5BAA78; --warn:#C9A04A; --bad:#E46A58; --hp:#DA6A58;
     --rar0:#C3C9D4; --rar1:#6FA3EA; --rar2:#B48AE8; --rar3:#E2B24F;
     --good-soft:#13261C; --warn-soft:#2A2312; --bad-soft:#2E1716;
@@ -48,7 +48,7 @@
   --accent:#EEF1F7; --accent-fg:#0D111D; --accent-soft:#1E2538; --bg-glow:#263147;
   --hair:rgba(215,225,245,.5); --sel:#9FA1A7; --selglow:rgba(72,92,140,.8); --slotglow:72%;
   --glow:0 0 0 1px var(--accent); --hov:rgba(255,255,255,.06);
-  --r:#C8332C; --b:#3F93C2; --y:#B8954A; --g:#4AA39A; --w:#7F7C77;
+  --r:#C8332C; --b:#3F93C2; --y:#B8954A; --g:#4AA39A; --w:#7F7C77; --dr:#9E4440; --db:#33689A; --dy:#7F6838; --dg:#2F7E83;
   --good:#5BAA78; --warn:#C9A04A; --bad:#E46A58; --hp:#DA6A58;
   --rar0:#C3C9D4; --rar1:#6FA3EA; --rar2:#B48AE8; --rar3:#E2B24F;
   --good-soft:#13261C; --warn-soft:#2A2312; --bad-soft:#2E1716;
@@ -276,6 +276,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .gem.lg{width:18px;height:18px;border-radius:5px}
 .gem.deep.lg{box-shadow:inset 0 0 0 4px var(--c)}
 .c-R{--c:var(--r)} .c-B{--c:var(--b)} .c-Y{--c:var(--y)} .c-G{--c:var(--g)} .c-W{--c:var(--w)}
+/* deep relics are a darker, duller shade of their colour, as in the game */
+.dp.c-R,.deep.c-R{--c:var(--dr)} .dp.c-B,.deep.c-B{--c:var(--db)} .dp.c-Y,.deep.c-Y{--c:var(--dy)} .dp.c-G,.deep.c-G{--c:var(--dg)}
 
 /* slots */
 .slotrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -940,7 +942,9 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 /* the slot is tinted its relic's colour, an empty one faintly */
 .slot.add,.slot.add.dp{border:1px solid color-mix(in srgb,var(--c) 22%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 7%,var(--surface)),var(--bg));align-items:center;justify-content:center;gap:10px}
 .slot.add:hover,.slot.add.active,.slot.add.dp:hover,.slot.add.dp.active{border-color:color-mix(in srgb,var(--c) 45%,var(--line2));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 12%,var(--surface)),var(--bg))}
-.slot.add .plus{display:none}
+.slot.add .plus{display:block;width:22px;height:22px;opacity:.6;transition:opacity .15s,transform .15s}
+.slot.add .plus::before{width:22px;height:1.5px} .slot.add .plus::after{width:1.5px;height:22px}
+.slot.add:hover .plus,.slot.add.active .plus{opacity:1}
 .slot.add .al{font-weight:500;color:var(--muted)}
 .slot{position:relative}
 .slot.add.active{box-shadow:inset 0 0 0 1px var(--sel)}
@@ -2747,7 +2751,7 @@ function renderSlots(){
   const one=i=>{
     const r=slots[i]?relicById(slots[i]):null; const c=code[i]; const off=false; const act=ui.pick===i;
     const kind=i<3?'standard':'deep';
-    if(!r) return `<button class="slot add c-${c} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" data-act="pick" data-slot="${i}" title="${COLORN[c]} · ${kind}"><span class="al">Add relic</span></button>`;
+    if(!r) return `<button class="slot add c-${c} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" data-act="pick" data-slot="${i}" title="${COLORN[c]} · ${kind}"><span class="plus" aria-hidden="true"></span><span class="al">Add relic</span></button>`;
     const nm=e=>EBY[e]?EBY[e].n:e;
     const lis=(r.effects||[]).map((e,j)=>{ const d=dead[i+':'+j]; return `<li${d?` class="off${d.dup?' dup':''}"`:''} title="${esc(nm(e)+(d?'\n'+d.why:''))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`; }).join('')+(r.curses||[]).map(e=>`<li class="curse" title="${esc(nm(e))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`).join('');
     const bad=!slotOk(code,i,r);
