@@ -375,13 +375,24 @@ fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(d)
 }
 
-/// A backup is a folder named just by when it was made ("2026-12-03 10-35-12") holding the save under its own
+/// A backup is a folder named by when and why it was made ("03.12.2026_10-55_manual") holding the save under its own
 /// name (NR0000.sl2), so putting it back is copying that file over. The list keys it as "folder/NR0000.sl2".
 fn bk_path(dir: &Path, key: &str) -> PathBuf {
     key.split('/').fold(dir.to_path_buf(), |p, part| p.join(part))
 }
 
-/// The folder a new copy goes in: the time, made unique with " (2)", " (3)"…
+/// "03.12.2026_10-55_manual" from a stamp ("2026-12-03 10-55-12") and why (the tray's copy is a manual one)
+fn folder_name(stamp: &str, reason: &str) -> String {
+    let r = if reason == "tray" || reason.is_empty() { "manual" } else { reason };
+    if stamp.len() >= 16 && stamp.is_char_boundary(16) {
+        let (y, mo, d, h, mi) = (&stamp[0..4], &stamp[5..7], &stamp[8..10], &stamp[11..13], &stamp[14..16]);
+        format!("{}.{}.{}_{}-{}_{}", d, mo, y, h, mi, r)
+    } else {
+        format!("{}_{}", stamp, r)
+    }
+}
+
+/// The folder a new copy goes in, made unique with " (2)", " (3)"…
 fn bk_folder(dir: &Path, base: &str) -> String {
     let mut f = base.to_string();
     let mut n = 2;
@@ -395,20 +406,30 @@ fn bk_folder(dir: &Path, base: &str) -> String {
 fn load_index(dir: &Path) -> BTreeMap<String, BackupMeta> {
     let mut idx: BTreeMap<String, BackupMeta> =
         fs::read_to_string(dir.join("index.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-    // copies from before folders ("NR0000 2026-12-01 03-26-05 manual.sl2") move into their own folder, named back
-    let flat: Vec<String> = idx.keys().filter(|k| !k.contains('/')).cloned().collect();
+    // copies from before ("NR0000 2026-12-01 03-26-05 manual.sl2", or a "2026-12-01 03-26-05" folder) move into a
+    // folder named the new way, the save inside under its own name
+    let old_fmt = |k: &str| !k.contains('/') || k.as_bytes().get(4) == Some(&b'-');
+    let flat: Vec<String> = idx.keys().filter(|k| old_fmt(k)).cloned().collect();
     let mut moved = false;
     for old in flat {
         let Some(m) = idx.remove(&old) else { continue };
         let src_name = Path::new(&m.src).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "NR0000.sl2".into());
         let src_stem = Path::new(&src_name).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-        let stem = Path::new(&old).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| old.clone());
-        let rest = stem.strip_prefix(&format!("{} ", src_stem)).unwrap_or(&stem);
-        // just the time ("2026-12-01 03-26-05"), without why it was made
-        let base = if rest.len() >= 19 && rest.is_char_boundary(19) { rest[..19].to_string() } else { rest.to_string() };
-        let folder = bk_folder(dir, &base);
+        let stamp = if let Some((f, _)) = old.split_once('/') {
+            f.to_string()
+        } else {
+            let stem = Path::new(&old).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| old.clone());
+            stem.strip_prefix(&format!("{} ", src_stem)).unwrap_or(&stem).to_string()
+        };
+        let folder = bk_folder(dir, &folder_name(&stamp, &m.reason));
         let key = format!("{}/{}", folder, src_name);
-        if fs::create_dir_all(dir.join(&folder)).is_ok() && fs::rename(dir.join(&old), bk_path(dir, &key)).is_ok() {
+        let from = bk_path(dir, &old);
+        if fs::create_dir_all(dir.join(&folder)).is_ok() && fs::rename(&from, bk_path(dir, &key)).is_ok() {
+            if old.contains('/') {
+                if let Some(d) = from.parent() {
+                    let _ = fs::remove_dir(d);
+                }
+            }
             idx.insert(key, m);
             moved = true;
         } else {
@@ -492,7 +513,7 @@ fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, t
     }
     let at = now_ms();
     let file = src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "NR0000.sl2".into());
-    let folder = bk_folder(&dir, &stamp_name(at, tz_min));
+    let folder = bk_folder(&dir, &folder_name(&stamp_name(at, tz_min), reason));
     fs::create_dir_all(dir.join(&folder)).map_err(|e| e.to_string())?;
     let name = format!("{}/{}", folder, file);
     fs::write(bk_path(&dir, &name), &bytes).map_err(|e| e.to_string())?;
@@ -1073,22 +1094,36 @@ mod tests {
         fs::create_dir_all(&tmp).unwrap();
         fs::write(tmp.join("NR0000 2026-12-01 03-26-05 manual.sl2"), b"old").unwrap();
         let mut idx = BTreeMap::new();
-        idx.insert("NR0000 2026-12-01 03-26-05 manual.sl2".to_string(), BackupMeta { src: "C:/x/NR0000.sl2".into(), at: 1.0, ..Default::default() });
+        idx.insert("NR0000 2026-12-01 03-26-05 manual.sl2".to_string(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "manual".into(), at: 1.0, ..Default::default() });
         save_index(&tmp, &idx);
         let idx = load_index(&tmp);
-        assert_eq!(idx.keys().cloned().collect::<Vec<_>>(), vec!["2026-12-01 03-26-05/NR0000.sl2"]);
-        assert_eq!(fs::read(tmp.join("2026-12-01 03-26-05").join("NR0000.sl2")).unwrap(), b"old");
-        assert_eq!(bk_folder(&tmp, "2026-12-01 03-26-05"), "2026-12-01 03-26-05 (2)");
+        assert_eq!(idx.keys().cloned().collect::<Vec<_>>(), vec!["01.12.2026_03-26_manual/NR0000.sl2"]);
+        assert_eq!(fs::read(tmp.join("01.12.2026_03-26_manual").join("NR0000.sl2")).unwrap(), b"old");
+        assert_eq!(folder_name("2026-12-03 10-55-12", "tray"), "03.12.2026_10-55_manual");
+        assert_eq!(folder_name("2026-12-03 10-55-12", "win"), "03.12.2026_10-55_win");
+        assert_eq!(bk_folder(&tmp, "01.12.2026_03-26_manual"), "01.12.2026_03-26_manual (2)");
+        // a 0.88.0 folder ("2026-12-02 09-15-30") gets the new name too
+        fs::create_dir_all(tmp.join("2026-12-02 09-15-30")).unwrap();
+        fs::write(tmp.join("2026-12-02 09-15-30").join("NR0000.sl2"), b"mid").unwrap();
+        let mut i2 = load_index(&tmp);
+        i2.insert("2026-12-02 09-15-30/NR0000.sl2".into(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "win".into(), at: 0.5, ..Default::default() });
+        save_index(&tmp, &i2);
+        let i2 = load_index(&tmp);
+        assert!(i2.contains_key("02.12.2026_09-15_win/NR0000.sl2") && !tmp.join("2026-12-02 09-15-30").exists());
+        let mut i2 = i2;
+        i2.remove("02.12.2026_09-15_win/NR0000.sl2");
+        let _ = fs::remove_dir_all(tmp.join("02.12.2026_09-15_win"));
+        save_index(&tmp, &i2);
         let mut idx = load_index(&tmp);
         prune(&tmp, &mut idx, 0);
         assert_eq!(idx.len(), 1, "0 keeps everything");
-        idx.get_mut("2026-12-01 03-26-05/NR0000.sl2").unwrap().at = 1.0;
+        idx.get_mut("01.12.2026_03-26_manual/NR0000.sl2").unwrap().at = 1.0;
         let mut more = idx.clone();
         fs::create_dir_all(tmp.join("b")).unwrap();
         fs::write(tmp.join("b").join("NR0000.sl2"), b"new").unwrap();
         more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, ..Default::default() });
         prune(&tmp, &mut more, 1);
-        assert!(!tmp.join("2026-12-01 03-26-05").exists(), "the pruned copy's folder goes too");
+        assert!(!tmp.join("01.12.2026_03-26_manual").exists(), "the pruned copy's folder goes too");
         assert!(tmp.join("b").join("NR0000.sl2").exists());
         let _ = fs::remove_dir_all(&tmp);
     }
