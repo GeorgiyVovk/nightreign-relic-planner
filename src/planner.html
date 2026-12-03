@@ -278,8 +278,6 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .c-R{--c:var(--r)} .c-B{--c:var(--b)} .c-Y{--c:var(--y)} .c-G{--c:var(--g)} .c-W{--c:var(--w)}
 /* the colour filters keep the old, darker colours */
 .cf .gem.c-R{--c:#78141A} .cf .gem.c-B{--c:#1C2D71} .cf .gem.c-Y{--c:#845A1B} .cf .gem.c-G{--c:#12704A}
-/* Add relic reads dimmer on the deep (Deep of Night) slots */
-.slot.add.dp .al,.slot.add.dp .plus{color:var(--faint)}
 /* deep relics are a darker, duller shade of their colour, as in the game */
 .dp.c-R,.deep.c-R{--c:var(--dr)} .dp.c-B,.deep.c-B{--c:var(--db)} .dp.c-Y,.deep.c-Y{--c:var(--dy)} .dp.c-G,.deep.c-G{--c:var(--dg)}
 
@@ -982,6 +980,7 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .gem,.gem.lg,.rpl .rrel .gem,.zsw{border-radius:1px}
 .rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
 
+.hkbtn .hkn{margin-left:6px;color:var(--muted);font-variant-numeric:tabular-nums}
 </style>
 
 <div class="chrome" id="chrome">
@@ -3640,7 +3639,7 @@ function overlayPage(){ const o=ovlGet();
       <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p></div>
     <div class="ovsec"><h5 class="sh3">Day timer</h5>${ovTgl('ov-day',o.day,'Show the day timer')}
       <p class="msg">${hkPress(o.dpress)} when DAY I shows after you land, and again at DAY II after the night boss. The card tells you when the circle closes and when the boss comes: the first circle closes from 4:30 to 7:30, the second from 11:00, and the boss comes at 14:00 (players' timings). The run's end resets it.</p>
-      ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start')+hkPresses('dpress',o.dpress):''}</div>
+      ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start'):''}</div>
     ${timerPage(o)}
     <p class="msg">The overlay reads your save file and listens to your hotkey. It never touches the game.</p>`; }
 // what's wrong with the zones, in words: empty ones, and ones that overlap (where they do, the first one counts)
@@ -3650,9 +3649,9 @@ function timerPage(o){ const full=!o.simple;
   const testWhy=!o.on?'<p class="msg">Test shows the timer on the overlay: turn on Show the overlay above first.</p>':!o.timer?'<p class="msg">Turn on Show the timer to test it.</p>':'';
   return `<div class="ovsec"><h5 class="sh3">Dreglord timer</h5>${ovTgl('ov-tm',o.timer,'Show the timer')}
       <p class="msg">${hkPress(o.press)} when the Dreglord status shows. The card tells you when touching grace is safe.</p>
-      <div class="ovrow3">${hkField('key','Hotkey',o.key,o.key?`${hkTimes(o.press,true)}: start or resync, counted from the first press · ${hkTimes(o.press+1)}: stop`:'No hotkey: the timer can only start from Test below')}${hkPresses('press',o.press)}
+      <div class="ovrow3">${hkField('key','Hotkey',o.key,o.key?`${hkTimes(o.press,true)}: start or resync, counted from the first press · ${hkTimes(o.press+1)}: stop`:'No hotkey: the timer can only start from Test below')}
         <div class="field"><label for="ov-cycle">Cycle, seconds</label><input id="ov-cycle" type="number" min="1" max="600" step="0.1" value="${o.cycle}"></div>
-        <div class="field"><label for="ov-start">Start at, seconds</label><input id="ov-start" type="number" min="0" max="${o.cycle}" step="0.1" value="${o.start}" aria-describedby="ov-starthelp"><span class="fhelp" id="ov-starthelp">Where the timer begins when you double-press</span></div></div></div>
+        <div class="field"><label for="ov-start">Start at, seconds</label><input id="ov-start" type="number" min="0" max="${o.cycle}" step="0.1" value="${o.start}" aria-describedby="ov-starthelp"><span class="fhelp" id="ov-starthelp">Where the timer begins when you start it</span></div></div></div>
     <div class="ovsec"><h5 class="sh3">Safe zone</h5>
       <div class="zsafe" role="group" aria-label="Safe zone"><i class="zsw zg" aria-hidden="true"></i><span>From</span><input type="number" id="ov-sa" min="0" max="${o.cycle}" step="0.1" value="${o.safe.a}" aria-label="Safe zone from, seconds"><span>to</span><input type="number" id="ov-sb" min="0" max="${o.cycle}" step="0.1" value="${o.safe.b}" aria-label="Safe zone to, seconds"><span>seconds</span></div>
       <p class="msg">The rest of the cycle is danger. The safe zone can wrap past the end, like 15 to 2.</p>
@@ -3910,22 +3909,34 @@ function openOverlayDlg(){ openSettings('overlay'); }
 // how many quick presses of a timer's hotkey start it (always timed from the first press); one more stops it
 const hkTimes=(n,cap)=>{ const w=['','once','twice','three times','four times'][n]+(n>1?' fast':''); return cap?w[0].toUpperCase()+w.slice(1):w; };
 const hkPress=n=>['','Press the hotkey','Double-press the hotkey','Triple-press the hotkey'][n]||'Double-press the hotkey';
-const hkPresses=(k,n)=>`<div class="field"><label for="ov-${k}">Start with</label><select id="ov-${k}">${[1,2,3].map(v=>`<option value="${v}"${v===n?' selected':''}>${['','One press','Two presses','Three presses'][v]}</option>`).join('')}</select></div>`;
-function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k;
-  return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l" aria-describedby="${id}-h">${rec?'Press a key… Esc cancels':`<kbd>${esc(keyName(val))}</kbd>`}</button>${val&&!rec?`<button class="btn sm ghost" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey">Remove</button>`:''}</div>
+const HK_PRESS={key:'press',dkey:'dpress'};   // which timer setting holds how many presses its hotkey takes
+function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k, n=HK_PRESS[k]?ovlGet()[HK_PRESS[k]]:1;
+  return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l" aria-describedby="${id}-h">${rec?(HK_PRESS[k]?'Press the key once, twice or three times… Esc cancels':'Press a key… Esc cancels'):`<kbd>${esc(keyName(val))}</kbd>${n>1&&val?`<span class="hkn">×${n}</span>`:''}`}</button>${val&&!rec?`<button class="btn sm ghost" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey">Remove</button>`:''}</div>
     <span class="fhelp" id="${id}-h">${help}</span>${!rec&&hkPlain(val)?`<span class="fhelp hkwarn">The game won't get ${esc(keyName(val))} while the app is open. Add Ctrl, Alt or Shift, or pick a key you don't play with.</span>`:''}</div>`; }
-async function setHotkey(which,combo){ keyRec=null; const o=ovlGet(), prev=o[which], taken=Object.keys(HK_NAME).find(k=>k!==which&&combo&&o[k]===combo);
+async function setHotkey(which,combo,n){ keyRec=null; hkPend=null; const o=ovlGet(), prev=o[which], taken=Object.keys(HK_NAME).find(k=>k!==which&&combo&&o[k]===combo);
   if(taken){ toast(`${keyName(combo)} is already the ${HK_NAME[taken]} hotkey`,'bad'); openSettings('overlay'); return; }
   const apply=async n=>{ if(which==='tkey') await APP.overlay.toggleKey(n.tkey); else if(which==='dkey'){ if(n.on) await APP.overlay.dayKey(n.day?n.dkey:''); } else if(n.on) await APP.overlay.hotkey(n.timer?n.key:''); if(n.on) APP.overlay.config(ovlCfg(n)); };
-  o[which]=combo; ovlSet(o);
-  try{ await apply(ovlGet()); }
+  o[which]=combo; if(HK_PRESS[which]&&n) o[HK_PRESS[which]]=Math.min(3,n); ovlSet(o);
+  try{ await apply(ovlGet()); await hkResume(); }
   catch(e){ const r=ovlGet(); r[which]=prev; ovlSet(r); try{ await apply(r); }catch(_){} toast(`Couldn't use ${keyName(combo)}: ${e}`,'bad'); }
   openSettings('overlay'); }
-// while a hotkey button waits, the next key goes to it and nowhere else
+// while a hotkey button waits, the next key goes to it and nowhere else. A timer's key is recorded with its presses:
+// press it twice or three times quickly and that's how the timer starts (timed from the first press); a short pause ends it.
+// The overlay's own hotkeys are let go meanwhile, so the key you press reaches the recorder even if it's already bound.
+let hkPend=null;
+async function hkPause(){ if(APP&&APP.overlay){ try{ await APP.overlay.hotkey(''); await APP.overlay.dayKey&&APP.overlay.dayKey(''); await APP.overlay.toggleKey(''); }catch(e){} } }
+async function hkResume(){ const n=ovlGet(); if(!APP||!APP.overlay) return; try{ await APP.overlay.toggleKey(n.tkey||''); if(n.on){ await APP.overlay.hotkey(n.timer?n.key:''); if(APP.overlay.dayKey) await APP.overlay.dayKey(n.day?n.dkey:''); } }catch(e){} }
+function hkCancel(){ keyRec=null; if(hkPend) clearTimeout(hkPend.t); hkPend=null; hkResume(); }
 addEventListener('keydown',ev=>{ if(!keyRec) return; ev.preventDefault(); ev.stopImmediatePropagation();
-  if(ev.key==='Escape'&&!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey){ keyRec=null; openSettings('overlay'); return; }
-  if(!ev.code||/^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/.test(ev.code)) return;   // a modifier alone: wait for the key
-  setHotkey(keyRec,[ev.ctrlKey&&'Ctrl',ev.altKey&&'Alt',ev.shiftKey&&'Shift',ev.metaKey&&'Super'].filter(Boolean).concat(ev.code).join('+')); },true);
+  if(ev.key==='Escape'&&!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey){ hkCancel(); openSettings('overlay'); return; }
+  if(!ev.code||/^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/.test(ev.code)||ev.repeat) return;   // a modifier alone: wait for the key; holding it isn't more presses
+  const combo=[ev.ctrlKey&&'Ctrl',ev.altKey&&'Alt',ev.shiftKey&&'Shift',ev.metaKey&&'Super'].filter(Boolean).concat(ev.code).join('+'), which=keyRec;
+  if(!HK_PRESS[which]){ setHotkey(which,combo,1); return; }
+  const now=performance.now();
+  if(hkPend&&hkPend.combo===combo&&now-hkPend.at<400){ hkPend.n=Math.min(3,hkPend.n+1); clearTimeout(hkPend.t); } else { if(hkPend) clearTimeout(hkPend.t); hkPend={combo,n:1}; }
+  hkPend.at=now;
+  const b=$(`[data-act=hkrec][data-k="${which}"]`); if(b) b.innerHTML=`<kbd>${esc(keyName(combo))}</kbd>${hkPend.n>1?`<span class="hkn">×${hkPend.n}</span>`:''}`;
+  const p=hkPend; p.t=setTimeout(()=>{ if(hkPend===p&&keyRec===which) setHotkey(which,p.combo,p.n); },450); },true);
 // the show/hide hotkey: the same as the Show the overlay switch; Settings, if open on that page, follows
 async function ovlToggle(){ const o=ovlGet(); o.on=!o.on; ovlSet(o); await ovlApply(o);
   if($('#setdlg')&&setPage==='overlay') openSettings('overlay'); }
@@ -4067,7 +4078,7 @@ async function saveBuild(){
 
 /* ============ EVENTS ============ */
 document.addEventListener('click', async ev=>{
-  if(keyRec&&!ev.target.closest('[data-act=hkrec]')){ keyRec=null; setTimeout(()=>{ if($('#setdlg')&&setPage==='overlay') openSettings('overlay'); }); }
+  if(keyRec&&!ev.target.closest('[data-act=hkrec]')){ hkCancel(); setTimeout(()=>{ if($('#setdlg')&&setPage==='overlay') openSettings('overlay'); }); }
   if(!$('#vlist').hidden && !ev.target.closest('.vsel')) toggleVlist(false);
   const pc=ev.target.closest('[data-place]'); if(pc && !ev.target.closest('button')){ placeRelic(pc.dataset.place); return; }
   const t=ev.target.closest('button'); if(!t) return;
@@ -4118,7 +4129,7 @@ document.addEventListener('click', async ev=>{
   if(a==='updinstall'){ installUpdate(); return; }
   if(a==='updnow'){ if(upd.st!=='new') return; if(appInstalled&&!upd.noSelf&&APP.updateInstall) installUpdate();
     else{ try{ await APP.openReleases(); }catch(e){ toast(`Couldn't open the browser: ${e}`,'bad'); } } return; }
-  if(a==='hkrec'){ keyRec=keyRec===t.dataset.k?null:t.dataset.k; openSettings('overlay'); const b=$(`[data-act=hkrec][data-k="${t.dataset.k}"]`); if(b) b.focus(); return; }
+  if(a==='hkrec'){ if(keyRec===t.dataset.k){ hkCancel(); } else { keyRec=t.dataset.k; hkPend=null; hkPause(); } openSettings('overlay'); const b=$(`[data-act=hkrec][data-k="${t.dataset.k}"]`); if(b) b.focus(); return; }
   if(a==='hkoff'){ await setHotkey(t.dataset.k,''); return; }
   if(a==='ovmove'){ await ovlLock(ovlMoving); openOverlayDlg(); return; }
   if(a==='ovtest'){ try{ APP.overlay.test(); }catch(e){} return; }
@@ -4283,7 +4294,6 @@ document.addEventListener('change', ev=>{
 document.addEventListener('input', ev=>{
   const t=ev.target;
   // the card's background, live while you drag
-  if(t.id==='ov-press'||t.id==='ov-dpress'){ const o=ovlGet(); o[t.id.slice(3)]=+t.value; ovlSet(o); const n=ovlGet(); if(n.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(n)); openSettings(); return; }
   if(t.id==='ov-sz'){ const o=ovlGet(); o.size=+t.value; ovlSet(o); const n=ovlGet(); const v=$('#ov-szv'); if(v) v.textContent=n.size+'%'; ovPreview();
     if(n.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(n)); return; }
   if(t.id==='ov-tr'){ const o=ovlGet(); o.tr=+t.value; ovlSet(o); const n=ovlGet(); const v=$('#ov-trv'); if(v) v.textContent=n.tr+'%';
