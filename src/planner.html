@@ -345,7 +345,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);box-shadow:inset 0 0 0 1px var(--accent)}
 /* rarity buttons in the game's colours: common grey, uncommon blue, rare purple, legendary gold */
 .seg button.rar{color:var(--rc)}
-.seg button.rar[aria-pressed="true"]{color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,transparent);box-shadow:inset 0 0 0 1px var(--rc)}
+.seg button.rar[aria-pressed="true"]{color:var(--rc);background:transparent;box-shadow:none}
 .flab{font-size:12px;color:var(--muted)}
 .wrow{display:flex;gap:10px;margin-bottom:10px}
 .wrow select{flex:1 1 auto;min-width:0;font-weight:600}
@@ -981,6 +981,15 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
 
 .hkbtn .hkn{margin-left:6px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* the picked rarity is underlined in its own colour, like the other choices */
+.seg button.rar[aria-pressed="true"]::after{background:linear-gradient(90deg,transparent,var(--rc) 25%,var(--rc) 75%,transparent);box-shadow:0 0 6px 1px color-mix(in srgb,var(--rc) 50%,transparent)}
+/* on a touch screen nothing stays lit after a tap: hover looks only where there's a mouse */
+@media (hover:none){
+  .tabs button:hover,.stabs button:hover,.seg button:hover,.btn:hover,.tier:hover,.vbtn:hover,.efbtn:hover,.saveitem:hover,.colorbtn:hover,.slot.add:hover,.vopt:hover,.slot .stabs button:hover{background-image:none}
+  .tabs button:hover,.seg button:hover{color:inherit}
+  .tabs button[aria-pressed="true"]:hover,.seg button[aria-pressed="true"]:hover{color:var(--fg)}
+  .seg button.rar:hover{color:var(--rc)}
+}
 </style>
 
 <div class="chrome" id="chrome">
