@@ -2467,7 +2467,7 @@ function renderDmgBuild(a){
   const d2=$('#don2'); if(d2) d2.checked=cs.don;
   const l2=$('#f-level2'); if(l2){ if(!l2.options.length) l2.innerHTML=Array.from({length:15},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join(''); l2.value=String(cs.level); }
   const n=curSlots().filter((x,i)=>x&&(i<3||build.don)).length;
-  const sum=$('#d-sum'); if(sum) sum.innerHTML=`<span>${esc(ch)}${build.temp&&!cs.preset?', from a run':` with the ${esc(curVessel())}`}, ${n} relic${n===1?'':'s'}</span><span class="dst">${STAT5.map(k=>`${STATN[k]} <b>${a[k]}</b>`).join(' ')}</span>`;
+  const sum=$('#d-sum'); if(sum) sum.innerHTML=`<span>${esc(ch)}${build.temp&&!cs.preset?', from a run':''}, ${n} relic${n===1?'':'s'}</span><span class="dst">${STAT5.map(k=>`${STATN[k]} <b>${a[k]}</b>`).join(' ')}</span>`;
   sum&&sum.classList.add('dsum');
   const gl=$('#d-gear'); if(gl){ const T=talArr().filter(Boolean).map(id=>EBY[id]?EBY[id].n:id), on=build.combat.wpOn!==false, np=armsState().reduce((n,c)=>n+c.filter(Boolean).length,0), nd=(gearSrc().dorm||[]).filter(Boolean).length;
     gl.innerHTML=`${T.length?esc(T.join(', ')):'No talismans'}, ${np?`${np} weapon passive${np===1?'':'s'}`:'no weapon passives'}, ${nd?`${nd} dormant power${nd===1?'':'s'}`:'no dormant powers'}${(np||nd)&&!on?' (run passives off)':''} <button class="lnk" data-act="gobuild">Change on the Build page</button>`; }
