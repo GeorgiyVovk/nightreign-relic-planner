@@ -61,6 +61,8 @@
       toggleKey: (key) => invoke('overlay_toggle_key', { key }),   // the key that shows or hides the overlay
       dayKey: (key) => invoke('overlay_day_key', { key }),   // the day timer's key ('' = off)
       onToggle: (cb) => { listen('overlay:toggle', () => cb()); },
+      // the overlay window finished loading: events sent before that (the card's size, look, the run) never reached it
+      onReady: (cb) => { listen('overlay:ready', () => cb()); },
       config: (cfg) => T.event.emit('overlay:config', cfg),
       run: (run) => T.event.emit('overlay:run', run),
       example: (run) => T.event.emit('overlay:example', run),   // what the card shows while you move it with no run going on

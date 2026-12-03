@@ -98,6 +98,8 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
     T.event.listen('overlay:example', e => { example = e.payload || null; draw(); });
     T.event.listen('overlay:locked', e => { moving = !e.payload; draw(); });
     T.event.listen('overlay:timer?', () => tell(true));
+    // a new window misses what the app sent while it loaded (size, look, the run): ask for it again
+    T.event.emit('overlay:ready', null).catch(() => {});
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
   draw();

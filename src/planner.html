@@ -3984,6 +3984,8 @@ async function startApp(){
   if(APP.overlay){ const b=$('#ovbtn'); if(b) b.hidden=false; const o=ovlGet();
     // the show/hide hotkey works whether the overlay is on or off, so it can bring it back from inside the game
     if(APP.overlay.onTimer) APP.overlay.onTimer(p=>{ ovTimerEpoch=p&&p.epoch?+p.epoch:null; ovDayEpoch=p&&p.dayEpoch?+p.dayEpoch:null; ovDayN=p&&+p.day||0; });
+    // the overlay window only hears settings sent after it has loaded: once it says it's ready, send them again
+    if(APP.overlay.onReady) APP.overlay.onReady(()=>{ const n=ovlGet(); if(!n.on) return; APP.overlay.config(ovlCfg(n)); APP.overlay.run(runCard(curRun)); if(ovlMoving) APP.overlay.example(runCard(curRun||exampleRun())); });
     if(APP.overlay.toggleKey){ APP.overlay.toggleKey(o.tkey).catch(e=>toast(`Overlay hotkey: ${e}`,'bad')); APP.overlay.onToggle(ovlToggle); }
     if(o.on) ovlApply(o); }
   APP.onSaveChanged(p=>{ if(p===appSavePath) loadAppSave(p,{quiet:true}); });
