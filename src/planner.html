@@ -980,6 +980,12 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .emptybox{border-style:solid}
 .slot,.vopt,.bar,.line,.tablewrap,.notes li,.rpl .rrelf,.htab .gic.nfic,.hplot svg,.stackf,.stackf input,.chip,.cond .cbox,.relic .inslot,.hero{border-radius:0}
 .gem,.gem.lg,.rpl .rrel .gem,.zsw{border-radius:1px}
+/* a relic's own picture wherever its colour shows (not in the build's slots): black falls away against the dark page */
+.gem{--ri:none}
+.gem.c-R,.gem.c-B,.gem.c-Y,.gem.c-G{background:var(--ri) center/128% no-repeat,radial-gradient(circle,color-mix(in srgb,var(--c) 70%,transparent) 0 32%,transparent 62%)!important;box-shadow:none!important;border-radius:50%!important;mix-blend-mode:screen;width:22px;height:22px}
+.gem.lg.c-R,.gem.lg.c-B,.gem.lg.c-Y,.gem.lg.c-G{width:28px;height:28px}
+:root[data-theme="light"] .gem.c-R,:root[data-theme="light"] .gem.c-B,:root[data-theme="light"] .gem.c-Y,:root[data-theme="light"] .gem.c-G{mix-blend-mode:normal}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .gem.c-R,:root:not([data-theme="dark"]) .gem.c-B,:root:not([data-theme="dark"]) .gem.c-Y,:root:not([data-theme="dark"]) .gem.c-G{mix-blend-mode:normal} }
 .rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
 
 .hkbtn .hkn{margin-left:6px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -2124,7 +2130,9 @@ const gameIcon = (k,cls) => { const OC=window.NROverlayCard, src=OC&&OC.img?OC.i
 const nfBg = c => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NF'+c)?` nlbg nfb${c}`:''; };
 (()=>{ const OC=window.NROverlayCard; if(!OC||!OC.img) return; const st=document.createElement('style');
   st.textContent=Array.from({length:10},(_,i)=>OC.img('NL'+i)?`.nlb${i}{--nlbg:url("${OC.img('NL'+i)}")}`:'').join('\n')
-    +Array.from({length:10},(_,i)=>OC.img('NF'+(i+1))?`.nfb${i+1}{--nlbg:url("${OC.img('NF'+(i+1))}")}`:'').join('\n'); document.head.append(st); })();
+    +Array.from({length:10},(_,i)=>OC.img('NF'+(i+1))?`.nfb${i+1}{--nlbg:url("${OC.img('NF'+(i+1))}")}`:'').join('\n')
+    // the game's relic pictures stand in for the colour squares (gems) on relic cards, filters and runs, deep ones too
+    +['R','B','Y','G'].map(c=>(OC.img('rel'+c)?`.gem.c-${c}{--ri:url("${OC.img('rel'+c)}")}`:'')+(OC.img('relD'+c)?`.gem.deep.c-${c}{--ri:url("${OC.img('relD'+c)}")}`:'')).join('\n'); document.head.append(st); })();
 const nfName = c => SV_CHARS[c-1] || 'Nightfarer';
 const AFFN={5:'Fire',6:'Lightning',7:'Sacred',8:'Magic',9:'Cold',10:'Poison',11:'Blood'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
