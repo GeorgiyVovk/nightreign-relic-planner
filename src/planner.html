@@ -336,8 +336,12 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .fxl li.dup{text-decoration:line-through;text-decoration-thickness:1.5px}
 .slot .fxl li > span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
 .relic{position:relative}
-.relic .inslot{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:8px;background:color-mix(in srgb,var(--surface) 78%,transparent);color:var(--fg);font-size:13px;font-weight:600;pointer-events:none}
-.relic .inslot .ck{width:12px;height:24px;border:solid currentColor;border-width:0 4px 4px 0;border-radius:1px;transform:rotate(45deg) translate(-3px,-3px)}
+.relic .used{position:absolute;top:8px;right:9px;z-index:2;display:flex;align-items:center;gap:4px;font-size:12px;line-height:1;color:var(--muted);cursor:default}
+.relic .used i{width:13px;height:13px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z'/%3E%3Cpath d='m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65'/%3E%3Cpath d='m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z'/%3E%3Cpath d='m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65'/%3E%3Cpath d='m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'/%3E%3C/svg%3E") center/contain no-repeat}
+.relic .used:hover{color:var(--fg)}
+.relic .rh:has(.used) .t{padding-right:36px}
 .fxl li.curse::before{background:var(--bad)}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h);border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:0 14px;font-size:13px;font-weight:500;white-space:nowrap}
@@ -996,7 +1000,7 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
   .cond{min-height:40px}
 }
 .emptybox{border-style:solid}
-.slot,.vopt,.bar,.line,.tablewrap,.notes li,.rpl .rrelf,.htab .gic.nfic,.hplot svg,.stackf,.stackf input,.chip,.cond .cbox,.relic .inslot,.hero{border-radius:0}
+.slot,.vopt,.bar,.line,.tablewrap,.notes li,.rpl .rrelf,.htab .gic.nfic,.hplot svg,.stackf,.stackf input,.chip,.cond .cbox,.hero{border-radius:0}
 .gem,.gem.lg,.rpl .rrel .gem,.zsw{border-radius:1px}
 /* a relic's own picture wherever its colour shows (not in the build's slots or a vessel's pattern): black falls away against the dark page */
 .gem{--ri:none}
@@ -2840,16 +2844,23 @@ function renderSlots(){
   $('#slots').innerHTML = `<div class="slotlabel">Standard relics</div><div class="slotrow">${[0,1,2].map(one).join('')}</div><div class="slotlabel">Deep relics</div><div class="slotrow">${[3,4,5].map(one).join('')}</div>`;
   renderPresets();
 }
+// how many presets a relic is in, as a small mark at the card's top right; hovering it lists them
+let _useMap=null, _useSig='';
+function usedIn(id){
+  const sig=build.presets.map(p=>p.id+':'+(p.slots||[]).join()).join('|');
+  if(!_useMap||sig!==_useSig){ _useSig=sig; _useMap=new Map(); build.presets.forEach(p=>new Set((p.slots||[]).filter(Boolean)).forEach(x=>{ if(!_useMap.has(x)) _useMap.set(x,[]); _useMap.get(x).push(p); })); }
+  const P=_useMap.get(id); if(!P||!P.length) return '';
+  const tip=`In ${P.length} preset${P.length===1?'':'s'}:\n`+P.map(p=>`${p.name||'Preset'}${p.char?' · '+p.char:''}`).join('\n');
+  return `<span class="used" title="${esc(tip)}" aria-label="${esc(tip)}"><i aria-hidden="true"></i>${P.length}</span>`; }
 function relicCard(r, pickMode, unowned){
   const code=curCode();
   const lis=(r.effects||[]).map(e=>{ const x=EBY[e], off=x&&!effWorks(x,build.char); return `<li${off?' class="off"':''} title="${esc(off?effOffWhy(x,build.char):(x?describe(x):''))}">${esc(x?x.n:e)}</li>`; }).join('')+(r.curses||[]).map(e=>`<li class="curse">${esc(EBY[e]?EBY[e].n:e)}</li>`).join('');
-  const inSlot=curSlots().indexOf(r.id);
   let acts='';
   if(pickMode && !slotOk(code,ui.pick,r)) acts=`<span class="msg">${!!r.deep!==(ui.pick>=3)?(r.deep?'deep relic':'standard relic'):'wrong color'}</span>`;
   if(!pickMode&&r.src!=='save'&&r.src!=='guar') acts+=`<button class="btn sm" data-act="edit" data-id="${r.id}">Edit</button>`;
   const incompat=pickMode && !slotOk(code,ui.pick,r); const pickable=pickMode && !incompat;
   const sus=r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited: ${esc(r.bad.join('; '))}</p>`:'';
-  return `<div class="relic ${incompat?'incompat':''} ${pickable?'pickable':''} ${sus?'sus':''} ${unowned?'unowned':''}"${pickable?` data-place="${r.id}" role="button" tabindex="0" title="Put in slot ${ui.pick+1}"`:''}>${inSlot>=0?`<div class="inslot"><span class="ck" aria-hidden="true"></span><span>In slot ${inSlot+1}</span></div>`:''}<div class="rh">${gem(r.color,r.deep,true,0,(r.effects||[]).length,UQPIC[r.name])}<div class="t">${isNamed(r)?`<b title="${esc(r.name)}">${esc(r.name)}</b>`:''}<small>${sizeName(r)} · ${COLORN[r.color]}${r.guar?` · <span class="gtag">Guaranteed</span>${r.from?` <span class="gfrom">${esc(fromLabel(r.from))}</span>`:''}${unowned?` · <span class="gno">not owned</span>`:''}`:''}</small></div></div><ul class="fxl">${lis||'<li>no effects</li>'}</ul>${sus}<div class="ra">${acts}</div></div>`;
+  return `<div class="relic ${incompat?'incompat':''} ${pickable?'pickable':''} ${sus?'sus':''} ${unowned?'unowned':''}"${pickable?` data-place="${r.id}" role="button" tabindex="0" title="Put in slot ${ui.pick+1}"`:''}><div class="rh">${gem(r.color,r.deep,true,0,(r.effects||[]).length,UQPIC[r.name])}${usedIn(r.id)}<div class="t">${isNamed(r)?`<b title="${esc(r.name)}">${esc(r.name)}</b>`:''}<small>${sizeName(r)} · ${COLORN[r.color]}${r.guar?` · <span class="gtag">Guaranteed</span>${r.from?` <span class="gfrom">${esc(fromLabel(r.from))}</span>`:''}${unowned?` · <span class="gno">not owned</span>`:''}`:''}</small></div></div><ul class="fxl">${lis||'<li>no effects</li>'}</ul>${sus}<div class="ra">${acts}</div></div>`;
 }
 function renderLibrary(){
   { const fb=$('#lf-flag'); if(fb){ const nf=flaggedCount(); fb.hidden=!nf; fb.textContent=`Flagged (${nf})`; if(!nf&&ui.lf==='f') ui.lf='all'; } }
