@@ -2173,13 +2173,14 @@ const skName = s => s&&s!==10 ? ((WSKILL[s]&&WSKILL[s][0])||WSKILLX[s]||'') : ''
 // and Stats with Settings → History. Runs read by a version without the run time stay in.
 const EARLY_S=14*60, earlyLoss=r=>!r.win&&r.dur>0&&r.dur<EARLY_S;
 // History and Stats share their filters: mode, team size, period, and one pick each of Nightlord, your Nightfarer, preset,
-// teammate, weapon and spell (a row in Stats sets one and opens History). The pickers list what the mode, team and period leave.
+// teammate, a teammate's Nightfarer, weapon and spell (a row in Stats sets one and opens History). The pickers list what the mode, team and period leave.
 // Run times are the game's local clock written as UTC, so "now" is taken the same way.
 const HF={
   nl:{name:'Nightlord',keys:r=>[r.nl+(r.u?10:0)],label:k=>nlName(+k),order:(a,b)=>(a.k%10)-(b.k%10)||a.k-b.k},
   nf:{name:'Your Nightfarer',keys:r=>[r.pl[0].ch],label:k=>nfName(+k)},
   pre:{name:'Preset',keys:r=>{ const m=runPreset(r); return [m?m.p.id:'none']; },label:(k,r)=>{ if(k==='none') return 'No preset'; const m=r&&runPreset(r); return m?m.p.name+(m.p.gone?' (old)':''):(k.split(':').pop()||k); }},
   mate:{name:'Teammate',keys:r=>[...new Set(r.pl.slice(1).map(p=>p.name))],label:k=>k},
+  mnf:{name:"Teammate's Nightfarer",keys:r=>[...new Set(r.pl.slice(1).map(p=>p.ch).filter(Boolean))],label:k=>nfName(+k)},
   w:{name:'Weapon',keys:r=>[...new Set(r.pl[0].w.filter(w=>w[0]!==110000).map(w=>wName(w[0],w[5],1)).filter(Boolean))],label:k=>k},
   s:{name:'Spell',keys:r=>[...new Set(r.pl[0].w.flatMap(w=>[w[6],w[7]]).map(spName).filter(Boolean))],label:k=>k},
 };
