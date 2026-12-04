@@ -958,8 +958,9 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .slot.filled,.slot.filled.dp{border:1px solid color-mix(in srgb,var(--c) 35%,var(--line2));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,var(--surface)),color-mix(in srgb,var(--c) 6%,var(--bg)))}
 .fxl li::before{display:none}
 .fxl li{padding-left:0}
-/* in a build slot each effect is split from the next by a hairline */
-.slot .fxl{gap:0} .slot .fxl li{padding:3px 0} .slot .fxl li+li{border-top:1px solid var(--line)}
+/* in a build slot each effect is split from the next by a fading hairline, like the page's sections */
+.slot .fxl{gap:0} .slot .fxl li{position:relative;padding:5px 0}
+.slot .fxl li+li::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--hair),color-mix(in srgb,var(--hair) 25%,transparent) 60%,transparent);pointer-events:none}
 .slotlabel{font-weight:500;font-size:16px;color:var(--fg)}
 .arm{background:linear-gradient(180deg,var(--surface),var(--bg))}
 .arm.fold{border:1px solid var(--line);background:radial-gradient(60% 40% at 50% 92%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
@@ -1007,6 +1008,10 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .relic .rh .gem.lg:not(.sq){position:absolute;right:-14px;top:50%;width:150px;height:150px;margin:0;transform:translateY(-50%);opacity:.32;z-index:0;pointer-events:none;
   -webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent)}
 .relic .rh .t,.relic > :not(.rh){position:relative;z-index:1}
+/* the same in a filled build slot */
+.slot.filled > .gem.lg:not(.sq){position:absolute;right:-14px;top:50%;width:150px;height:150px;margin:0;transform:translateY(-50%);opacity:.32;z-index:0;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent)}
+.slot.filled > :not(.gem){position:relative;z-index:1}
 :root[data-theme="light"] .gem.c-R:not(.sq),:root[data-theme="light"] .gem.c-B:not(.sq),:root[data-theme="light"] .gem.c-Y:not(.sq),:root[data-theme="light"] .gem.c-G:not(.sq){mix-blend-mode:normal}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .gem.c-R:not(.sq),:root:not([data-theme="dark"]) .gem.c-B:not(.sq),:root:not([data-theme="dark"]) .gem.c-Y:not(.sq),:root:not([data-theme="dark"]) .gem.c-G:not(.sq){mix-blend-mode:normal} }
 .rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
@@ -2829,7 +2834,7 @@ function renderSlots(){
     const nm=e=>EBY[e]?EBY[e].n:e;
     const lis=(r.effects||[]).map((e,j)=>{ const d=dead[i+':'+j]; return `<li${d?` class="off${d.dup?' dup':''}"`:''} title="${esc(nm(e)+(d?'\n'+d.why:''))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`; }).join('')+(r.curses||[]).map(e=>`<li class="curse" title="${esc(nm(e))}"><span>${esc(shortName(nm(e),build.char))}</span></li>`).join('');
     const bad=!slotOk(code,i,r);
-    return `<div class="slot filled c-${r.color} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" title="${esc(relicTitle(r))}">${isNamed(r)?`<div class="rn">${esc(r.name)}</div>`:''}<ul class="fxl">${lis}</ul>${r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited</p>`:''}${bad?'<span class="msg bad">Wrong color or type for this slot</span>':''}<div class="stabs"><button data-act="pick" data-slot="${i}">Replace</button><button class="rm" data-act="unslot" data-slot="${i}">Remove</button></div></div>`;
+    return `<div class="slot filled c-${r.color} ${i>=3?'dp':''} ${act?'active':''} ${off?'off':''}" title="${esc(relicTitle(r))}">${gem(r.color,r.deep,true,0,(r.effects||[]).length,UQPIC[r.name])}${isNamed(r)?`<div class="rn">${esc(r.name)}</div>`:''}<ul class="fxl">${lis}</ul>${r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited</p>`:''}${bad?'<span class="msg bad">Wrong color or type for this slot</span>':''}<div class="stabs"><button data-act="pick" data-slot="${i}">Replace</button><button class="rm" data-act="unslot" data-slot="${i}">Remove</button></div></div>`;
   };
   renderGear();
   $('#slots').innerHTML = `<div class="slotlabel">Standard relics</div><div class="slotrow">${[0,1,2].map(one).join('')}</div><div class="slotlabel">Deep relics</div><div class="slotrow">${[3,4,5].map(one).join('')}</div>`;
