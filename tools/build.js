@@ -18,7 +18,12 @@ const GAME_ICONS = ['Physical', 'Strike', 'Slash', 'Pierce', 'Magic', 'Fire', 'L
   // a vessel's slots, by colour (W: any colour), in the vessel picker
   'urnR', 'urnB', 'urnY', 'urnG', 'urnW',
   // relics with one or two effects look smaller in the game (Delicate, Polished): their own pictures, standard and deep
-  ...['1', '2', 'D1', 'D2'].flatMap(k => ['R', 'B', 'Y', 'G'].map(c => 'rel' + k + c))];
+  ...['1', '2', 'D1', 'D2'].flatMap(k => ['R', 'B', 'Y', 'G'].map(c => 'rel' + k + c)),
+  // the named relics' own pictures (a Night of … and its Dark Night share one)
+  ...['glassnecklace', 'monoclecase', 'dearsuccessor', 'cleansingtear', 'balance', 'dregs', 'beast', 'demon', 'miasma', 'fathom', 'wise', 'champion', 'baron',
+    'witchbrooch', 'vestige', 'braidedcord', 'thirdvolume', 'wylderearring', 'stonestake', 'makeupbrush', 'slatewhetstone', 'silvertear', 'oldportrait',
+    'pocketwatch', 'goldensprout', 'goldendew', 'felomen', 'edgeoforder', 'crownmedal', 'crackedbrooch', 'sealingwax', 'bonestone', 'ironcoin', 'clawnecklace',
+    'besmirched', 'blessedflowers'].map(k => 'uq' + k)];
 const gameImg = Object.fromEntries(GAME_ICONS.map(n => [n, 'data:image/webp;base64,' +
   fs.readFileSync(path.join(root, 'tools', 'game-icons', n.toLowerCase() + '.webp')).toString('base64')]));
 const overlayCard = fs.readFileSync(path.join(root, 'tools', 'overlay-card.js'), 'utf8')

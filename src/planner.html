@@ -1001,6 +1001,7 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .gem{--ri:none}
 .gem.c-R:not(.sq),.gem.c-B:not(.sq),.gem.c-Y:not(.sq),.gem.c-G:not(.sq){background:var(--ri) center/128% no-repeat,radial-gradient(circle,color-mix(in srgb,var(--c) 70%,transparent) 0 32%,transparent 62%)!important;box-shadow:none!important;border-radius:50%!important;mix-blend-mode:screen;width:22px;height:22px}
 .gem.lg.c-R:not(.sq),.gem.lg.c-B:not(.sq),.gem.lg.c-Y:not(.sq),.gem.lg.c-G:not(.sq){width:28px;height:28px}
+.gem.uq:not(.sq){background:var(--ri) center/contain no-repeat!important}
 :root[data-theme="light"] .gem.c-R:not(.sq),:root[data-theme="light"] .gem.c-B:not(.sq),:root[data-theme="light"] .gem.c-Y:not(.sq),:root[data-theme="light"] .gem.c-G:not(.sq){mix-blend-mode:normal}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .gem.c-R:not(.sq),:root:not([data-theme="dark"]) .gem.c-B:not(.sq),:root:not([data-theme="dark"]) .gem.c-Y:not(.sq),:root:not([data-theme="dark"]) .gem.c-G:not(.sq){mix-blend-mode:normal} }
 .rpl .rrelf{border-width:1px;box-shadow:inset 0 0 16px -6px var(--c)}
@@ -1930,8 +1931,17 @@ function slotOk(code, i, r){ if(!r) return false; if(!!r.deep!==(i>=3)) return f
 function resIdx(k){ return STATUS.findIndex(s=>s[0]===k); }
 function immune(boss, k){ const i=resIdx(k); return !boss || (boss.imm?boss.imm[i]:boss.res[i]===0); }
 const bossById = () => bossOf(curEnemy());
-// sq: a vessel's slot instead of a relic's picture; n: how many effects the relic has (1 and 2 have their own pictures)
-const gem = (c,deep,lg,sq,n) => `<i class="gem c-${c} ${deep?'deep':''} ${c==='W'?'any':''} ${lg?'lg':''} ${sq?'sq':''} ${n===1||n===2?'n'+n:''}"></i>`;
+// sq: a vessel's slot instead of a relic's picture; n: how many effects the relic has (1 and 2 have their own pictures);
+// uq: a named relic's own picture (UQPIC)
+const gem = (c,deep,lg,sq,n,uq) => `<i class="gem c-${c} ${deep?'deep':''} ${c==='W'?'any':''} ${lg?'lg':''} ${sq?'sq':''} ${n===1||n===2?'n'+n:''} ${uq?'uq uq-'+uq:''}"></i>`;
+// named relics with a picture of their own, by name (a Night of … and its Dark Night share one, so do both Wills)
+const UQPIC=Object.assign({"Glass Necklace":'glassnecklace',"Leather Monocle Case":'monoclecase',"Note My Dear Successor":'dearsuccessor',"Cleansing Tear":'cleansingtear',
+  "The Will of the Balancers":'balance',"The Will of the Balance":'balance',"The Night of Dregs":'dregs',"Witch's Brooch":'witchbrooch',"Vestige of Night":'vestige',
+  "Torn Braided Cord":'braidedcord',"Third Volume":'thirdvolume',"The Wylder's Earring":'wylderearring',"Stone Stake":'stonestake',"Small Makeup Brush":'makeupbrush',
+  "Slate Whetstone":'slatewhetstone',"Silver Tear":'silvertear',"Old Portrait":'oldportrait',"Old Pocketwatch":'pocketwatch',"Golden Sprout":'goldensprout',"Golden Dew":'goldendew',
+  "Fell Omen Fetish":'felomen',"Edge of Order":'edgeoforder',"Crown Medal":'crownmedal',"Cracked Witch's Brooch":'crackedbrooch',"Cracked Sealing Wax":'sealingwax',
+  "Bone-Like Stone":'bonestone',"Blessed Iron Coin":'ironcoin',"Black Claw Necklace":'clawnecklace',"Besmirched Frame":'besmirched',"Blessed Flowers":'blessedflowers'},
+  ...['Beast','Demon','Miasma','Fathom','Wise','Champion','Baron'].map(k=>({[`Night of the ${k}`]:k.toLowerCase(),[`Dark Night of the ${k}`]:k.toLowerCase()})));
 function pips(code){ return code.split('').map((c,i)=>(i===3?'<span class="sep"></span>':'')+gem(c,i>=3,0,1)).join(''); }
 
 const pct = m => { const v=Math.round((m-1)*1000)/10; return (v>0?'+':v<0?'−':'')+Math.abs(v)+'%'; };
@@ -2154,7 +2164,9 @@ const nfBg = c => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NF
     +['R','B','Y','G','W'].map(c=>OC.img('urn'+c)?`.pips .gem.c-${c}{--ui:url("${OC.img('urn'+c)}")}`:'').join('\n')
     +['R','B','Y','G'].map(c=>(OC.img('rel'+c)?`.gem.c-${c}{--ri:url("${OC.img('rel'+c)}")}`:'')+(OC.img('relD'+c)?`.gem.deep.c-${c}{--ri:url("${OC.img('relD'+c)}")}`:'')
       // a relic with one or two effects (Delicate, Polished) has its own smaller picture
-      +[1,2].map(n=>(OC.img('rel'+n+c)?`.gem.n${n}.c-${c}{--ri:url("${OC.img('rel'+n+c)}")}`:'')+(OC.img('relD'+n+c)?`.gem.deep.n${n}.c-${c}{--ri:url("${OC.img('relD'+n+c)}")}`:'')).join('')).join('\n'); document.head.append(st); })();
+      +[1,2].map(n=>(OC.img('rel'+n+c)?`.gem.n${n}.c-${c}{--ri:url("${OC.img('rel'+n+c)}")}`:'')+(OC.img('relD'+n+c)?`.gem.deep.n${n}.c-${c}{--ri:url("${OC.img('relD'+n+c)}")}`:'')).join('')).join('\n')
+    // a named relic's own picture
+    +[...new Set(Object.values(UQPIC))].map(k=>OC.img('uq'+k)?`.gem.uq-${k}{--ri:url("${OC.img('uq'+k)}")!important}`:'').join('\n'); document.head.append(st); })();
 const nfName = c => SV_CHARS[c-1] || 'Nightfarer';
 const AFFN={5:'Fire',6:'Lightning',7:'Sacred',8:'Magic',9:'Cold',10:'Poison',11:'Blood'};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2827,7 +2839,7 @@ function relicCard(r, pickMode, unowned){
   if(!pickMode&&r.src!=='save'&&r.src!=='guar') acts+=`<button class="btn sm" data-act="edit" data-id="${r.id}">Edit</button>`;
   const incompat=pickMode && !slotOk(code,ui.pick,r); const pickable=pickMode && !incompat;
   const sus=r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited: ${esc(r.bad.join('; '))}</p>`:'';
-  return `<div class="relic ${incompat?'incompat':''} ${pickable?'pickable':''} ${sus?'sus':''} ${unowned?'unowned':''}"${pickable?` data-place="${r.id}" role="button" tabindex="0" title="Put in slot ${ui.pick+1}"`:''}>${inSlot>=0?`<div class="inslot"><span class="ck" aria-hidden="true"></span><span>In slot ${inSlot+1}</span></div>`:''}<div class="rh">${gem(r.color,r.deep,true,0,(r.effects||[]).length)}<div class="t">${isNamed(r)?`<b title="${esc(r.name)}">${esc(r.name)}</b>`:''}<small>${sizeName(r)} · ${COLORN[r.color]}${r.guar?` · <span class="gtag">Guaranteed</span>${r.from?` <span class="gfrom">${esc(fromLabel(r.from))}</span>`:''}${unowned?` · <span class="gno">not owned</span>`:''}`:''}</small></div></div><ul class="fxl">${lis||'<li>no effects</li>'}</ul>${sus}<div class="ra">${acts}</div></div>`;
+  return `<div class="relic ${incompat?'incompat':''} ${pickable?'pickable':''} ${sus?'sus':''} ${unowned?'unowned':''}"${pickable?` data-place="${r.id}" role="button" tabindex="0" title="Put in slot ${ui.pick+1}"`:''}>${inSlot>=0?`<div class="inslot"><span class="ck" aria-hidden="true"></span><span>In slot ${inSlot+1}</span></div>`:''}<div class="rh">${gem(r.color,r.deep,true,0,(r.effects||[]).length,UQPIC[r.name])}<div class="t">${isNamed(r)?`<b title="${esc(r.name)}">${esc(r.name)}</b>`:''}<small>${sizeName(r)} · ${COLORN[r.color]}${r.guar?` · <span class="gtag">Guaranteed</span>${r.from?` <span class="gfrom">${esc(fromLabel(r.from))}</span>`:''}${unowned?` · <span class="gno">not owned</span>`:''}`:''}</small></div></div><ul class="fxl">${lis||'<li>no effects</li>'}</ul>${sus}<div class="ra">${acts}</div></div>`;
 }
 function renderLibrary(){
   { const fb=$('#lf-flag'); if(fb){ const nf=flaggedCount(); fb.hidden=!nf; fb.textContent=`Flagged (${nf})`; if(!nf&&ui.lf==='f') ui.lf='all'; } }
