@@ -20,6 +20,7 @@ The look follows the game's Relic Rites menu: deep night-blue, EB Garamond throu
 
 - First start, with no save loaded: a card across the top of the Build page with a big Load save button ("Not now" hides it until the app is opened again); History and Stats show the same button.
 
+- The page tabs go Build, Damage calculator, Relics, History, Stats.
 - The title, the save and the page tabs stay at the top while you scroll (not on a phone, where they'd take too much room).
 - Left and Right arrows switch pages (when you aren't typing in a field); with a tab focused they move along that tab row, Home and End jump to its first and last tab.
 - On a narrow phone the relic slots sit two to a row, three from 461px up.
