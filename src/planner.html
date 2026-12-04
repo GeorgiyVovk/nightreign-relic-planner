@@ -1013,7 +1013,7 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
   -webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent)}
 .relic .rh .t,.relic > :not(.rh){position:relative;z-index:1}
 /* the same in a filled build slot */
-.slot.filled > .gem.lg:not(.sq){position:absolute;right:-6px;bottom:-6px;top:auto;width:100px;height:100px;margin:0;opacity:.32;z-index:0;pointer-events:none;
+.slot.filled > .gem.lg:not(.sq){position:absolute;right:-6px;bottom:34px;top:auto;width:100px;height:100px;margin:0;opacity:.32;z-index:0;pointer-events:none;
   -webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent)}
 .slot.filled > :not(.gem){position:relative;z-index:1}
 :root[data-theme="light"] .gem.c-R:not(.sq),:root[data-theme="light"] .gem.c-B:not(.sq),:root[data-theme="light"] .gem.c-Y:not(.sq),:root[data-theme="light"] .gem.c-G:not(.sq){mix-blend-mode:normal}
@@ -2860,7 +2860,7 @@ function relicCard(r, pickMode, unowned){
   if(!pickMode&&r.src!=='save'&&r.src!=='guar') acts+=`<button class="btn sm" data-act="edit" data-id="${r.id}">Edit</button>`;
   const incompat=pickMode && !slotOk(code,ui.pick,r); const pickable=pickMode && !incompat;
   const sus=r.bad&&r.bad.length?`<p class="susnote" title="${esc(r.bad.join('\n'))}">Looks edited: ${esc(r.bad.join('; '))}</p>`:'';
-  return `<div class="relic ${incompat?'incompat':''} ${pickable?'pickable':''} ${sus?'sus':''} ${unowned?'unowned':''}"${pickable?` data-place="${r.id}" role="button" tabindex="0" title="Put in slot ${ui.pick+1}"`:''}><div class="rh">${gem(r.color,r.deep,true,0,(r.effects||[]).length,UQPIC[r.name])}${usedIn(r.id)}<div class="t">${isNamed(r)?`<b title="${esc(r.name)}">${esc(r.name)}</b>`:''}<small>${sizeName(r)} · ${COLORN[r.color]}${r.guar?` · <span class="gtag">Guaranteed</span>${r.from?` <span class="gfrom">${esc(fromLabel(r.from))}</span>`:''}${unowned?` · <span class="gno">not owned</span>`:''}`:''}</small></div></div><ul class="fxl">${lis||'<li>no effects</li>'}</ul>${sus}<div class="ra">${acts}</div></div>`;
+  return `<div class="relic ${incompat?'incompat':''} ${pickable?'pickable':''} ${sus?'sus':''} ${unowned?'unowned':''}"${pickable?` data-place="${r.id}" role="button" tabindex="0" title="Put in slot ${ui.pick+1}"`:''}><div class="rh">${gem(r.color,r.deep,true,0,(r.effects||[]).length,UQPIC[r.name])}${usedIn(r.id)}<div class="t">${isNamed(r)?`<b title="${esc(r.name)}">${esc(r.name)}</b>`:''}<small>${sizeName(r)}${r.guar?` · <span class="gtag">Guaranteed</span>${r.from?` <span class="gfrom">${esc(fromLabel(r.from))}</span>`:''}${unowned?` · <span class="gno">not owned</span>`:''}`:''}</small></div></div><ul class="fxl">${lis||'<li>no effects</li>'}</ul>${sus}<div class="ra">${acts}</div></div>`;
 }
 function renderLibrary(){
   { const fb=$('#lf-flag'); if(fb){ const nf=flaggedCount(); fb.hidden=!nf; fb.textContent=`Flagged (${nf})`; if(!nf&&ui.lf==='f') ui.lf='all'; } }
