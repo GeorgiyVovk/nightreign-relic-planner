@@ -14,7 +14,9 @@ const GAME_ICONS = ['Physical', 'Strike', 'Slash', 'Pierce', 'Magic', 'Fire', 'L
   // and the Nightfarers' portraits, by Nightfarer number (NF1 Wylder … NF10 Undertaker)
   ...Array.from({ length: 10 }, (_, i) => 'NF' + (i + 1)),
   // and the relics themselves, standard and deep, by colour: the colour marks on relic cards and filters
-  'relR', 'relB', 'relY', 'relG', 'relDR', 'relDB', 'relDY', 'relDG'];
+  'relR', 'relB', 'relY', 'relG', 'relDR', 'relDB', 'relDY', 'relDG',
+  // a vessel's slots, by colour (W: any colour), in the vessel picker
+  'urnR', 'urnB', 'urnY', 'urnG', 'urnW'];
 const gameImg = Object.fromEntries(GAME_ICONS.map(n => [n, 'data:image/webp;base64,' +
   fs.readFileSync(path.join(root, 'tools', 'game-icons', n.toLowerCase() + '.webp')).toString('base64')]));
 const overlayCard = fs.readFileSync(path.join(root, 'tools', 'overlay-card.js'), 'utf8')

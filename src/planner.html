@@ -261,6 +261,9 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .vopt[aria-selected="true"]{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .pips{display:flex;align-items:center;gap:5px}
 .pips .sep{width:1px;height:14px;background:var(--line2);margin:0 3px}
+.pips{gap:2px} .pips .gem{--ui:none}
+.pips .gem.sq{width:30px;height:30px;background:var(--ui) center/contain no-repeat!important;border:0!important;box-shadow:none!important;outline:0!important;border-radius:0!important}
+.pips .gem.sq.deep{filter:brightness(.8) saturate(.9)}
 
 /* relic dot: filled = standard, ring = deep */
 .gem{--c:var(--w);width:15px;height:15px;border-radius:4px;background:var(--c);flex:none;display:inline-block}
@@ -2133,6 +2136,8 @@ const nfBg = c => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NF
   st.textContent=Array.from({length:10},(_,i)=>OC.img('NL'+i)?`.nlb${i}{--nlbg:url("${OC.img('NL'+i)}")}`:'').join('\n')
     +Array.from({length:10},(_,i)=>OC.img('NF'+(i+1))?`.nfb${i+1}{--nlbg:url("${OC.img('NF'+(i+1))}")}`:'').join('\n')
     // the game's relic pictures stand in for the colour squares (gems) on relic cards, filters and runs, deep ones too
+    // a vessel's slots: the game's slot pictures, the deep ones darker
+    +['R','B','Y','G','W'].map(c=>OC.img('urn'+c)?`.pips .gem.c-${c}{--ui:url("${OC.img('urn'+c)}")}`:'').join('\n')
     +['R','B','Y','G'].map(c=>(OC.img('rel'+c)?`.gem.c-${c}{--ri:url("${OC.img('rel'+c)}")}`:'')+(OC.img('relD'+c)?`.gem.deep.c-${c}{--ri:url("${OC.img('relD'+c)}")}`:'')).join('\n'); document.head.append(st); })();
 const nfName = c => SV_CHARS[c-1] || 'Nightfarer';
 const AFFN={5:'Fire',6:'Lightning',7:'Sacred',8:'Magic',9:'Cold',10:'Poison',11:'Blood'};
