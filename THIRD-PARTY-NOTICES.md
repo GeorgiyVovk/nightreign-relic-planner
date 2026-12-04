@@ -51,3 +51,7 @@ EB Garamond, bundled from Fontsource, under the SIL Open Font License 1.1.
 
 == Electron ==
 Electron (MIT) and Chromium; see LICENSE and LICENSES.chromium.html in this folder.
+
+## Lucide
+
+The hand that marks the armaments in hand is the `hand` icon from [Lucide](https://lucide.dev), ISC License, Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022.

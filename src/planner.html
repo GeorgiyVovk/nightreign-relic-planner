@@ -454,9 +454,6 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .arms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .arm{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:var(--r-md)}
 .arm.held{border-color:var(--line2);background:var(--surface2)}
-.armh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:16px;min-width:0}
-.armh b{font-weight:600}
-.armw{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arm .field label{font-size:11px}
 .arm{gap:5px}
 .arm .field select{height:var(--h-sm);background-position:right 13px center,right 8px center;padding:0 26px 0 8px!important}
@@ -966,9 +963,21 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .slotlabel{font-weight:500;font-size:16px;color:var(--fg)}
 .arm{background:linear-gradient(180deg,var(--surface),var(--bg))}
 .arm.fold{border:1px solid var(--line);background:radial-gradient(60% 40% at 50% 92%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
-.arm .armadd .plus{display:none}
-.arm .armadd{justify-content:flex-end;padding-bottom:4px}
-.arm .armadd .al{font-weight:500}
+/* an empty armament slot looks like an empty relic slot: a thin plus over the label; the ones in hand carry a hand in the corner
+   (mirrored for the left hand) */
+.arm{position:relative}
+.arm.fold{border:1px solid var(--line);background:linear-gradient(180deg,var(--surface),var(--bg))}
+.arm.fold:hover{border-color:var(--line2)}
+.arm .armadd{justify-content:center;gap:10px;padding:0}
+.arm .armadd .plus{display:block;width:22px;height:22px;opacity:.6;transition:opacity .15s}
+.arm .armadd .plus::before{width:22px;height:1.5px} .arm .armadd .plus::after{width:1.5px;height:22px}
+.arm .armadd:hover .plus{opacity:1}
+.arm .armadd .al{font-weight:500;color:var(--muted)}
+.armhand{position:absolute;top:8px;right:8px;width:16px;height:16px;background:var(--muted);pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 11V6a2 2 0 0 0-4 0'/%3E%3Cpath d='M14 10V4a2 2 0 0 0-4 0v2'/%3E%3Cpath d='M10 10.5V6a2 2 0 0 0-4 0v8'/%3E%3Cpath d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 11V6a2 2 0 0 0-4 0'/%3E%3Cpath d='M14 10V4a2 2 0 0 0-4 0v2'/%3E%3Cpath d='M10 10.5V6a2 2 0 0 0-4 0v8'/%3E%3Cpath d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15'/%3E%3C/svg%3E") center/contain no-repeat}
+.arm.lh .armhand{transform:scaleX(-1)}
+.arm.held:not(.fold){padding-top:28px} .arm:not(.fold) .armhand{top:7px;right:10px}
 /* names and results stay readable on top of the Nightlord's medallion */
 .nlbg .res,.nlbg .meta,.nlbg .nlname,.nlbg small,.htab td{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}
 /* notices come up at the very top of the window */
@@ -2994,7 +3003,7 @@ const griefOf=id=>{ const g=WGRIEF[id]; return g?[g[0].replace(/^The /,'').repla
 function renderArms(c=gearSrc()){
   const host=$('#d-arms'); if(!host) return; const A=armsState(), O=wpOptions();
   if(!host.children.length){
-    const card=i=>`<div class="arm${i%3===0?' held':''}" id="arm-${i}"><div class="armh"><b>${WP_SLOTN[i]}</b><span class="armw" id="arm-w${i}"></span></div><button class="armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}"><span class="plus" aria-hidden="true"></span><span class="al">Grief, passives</span></button>${WP_KIND.map(([k,lab,tip],j)=>
+    const card=i=>`<div class="arm${i%3===0?' held':''}${i>=3?' lh':''}" id="arm-${i}">${i%3===0?`<span class="armhand" role="img" aria-label="In hand" title="${WP_SLOTN[i]}, in hand"></span>`:''}<button class="armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}"><span class="plus" aria-hidden="true"></span><span class="al">Grief, passives</span></button>${WP_KIND.map(([k,lab,tip],j)=>
       j===0?`<div class="field armg"><select id="arm-${i}-0" data-armg="${i}" aria-label="${WP_SLOTN[i]}: Grief, whose" title="${esc(tip)}"><option value="">Grief</option>${GRIEF_NF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><select id="arm-${i}-0l" data-armgl="${i}" aria-label="${WP_SLOTN[i]}: Grief level"><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select></div>`
       :`<div class="field${j>=2?' armdeep':''}"><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}" aria-label="${WP_SLOTN[i]}: ${lab}" title="${esc(tip)}">${O[k]}</select></div>`).join('')}<div class="stabs"><button data-act="armclear" data-i="${i}" aria-label="Remove the Grief and passives from ${WP_SLOTN[i]}">Remove</button></div></div>`;
     host.innerHTML=`<h3 class="sub">Armaments</h3><div class="arms">${[0,1,2,3,4,5].map(card).join('')}</div>`;
@@ -3006,8 +3015,7 @@ function renderArms(c=gearSrc()){
   host.querySelectorAll('.armdeep').forEach(f=>{ f.hidden=!build.don; });
   // a hand with nothing picked shows a big plus; picking something (or the plus) opens it
   A.forEach((card,i)=>{ const el=$('#arm-'+i); if(el) el.classList.toggle('fold',!card.some(Boolean)&&!armOpen.has(i)); });
-  const cs=curSpell(), w0=$('#arm-w0'), w3=$('#arm-w3');
-  if(w0) w0.textContent='in hand'; if(w3) w3.textContent='in hand';   // only the passives count here, not which weapon
+  const cs=curSpell();
 }
 function renderCombat0(){
   const c=build.combat; const {list}=collect();
