@@ -283,6 +283,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .c-R{--c:var(--r)} .c-B{--c:var(--b)} .c-Y{--c:var(--y)} .c-G{--c:var(--g)} .c-W{--c:var(--w)}
 /* the colour filters keep the old, darker colours */
 .cf .gem.c-R{--c:#78141A} .cf .gem.c-B{--c:#1C2D71} .cf .gem.c-Y{--c:#845A1B} .cf .gem.c-G{--c:#12704A}
+/* the colour filters keep the squares from before the game look: the old colours, rounded, deep ones as an outline */
+.cf .gem.sq,.cf .gem.sq.lg{border-radius:4px!important}
 /* deep relics are a darker, duller shade of their colour, as in the game */
 .dp.c-R,.deep.c-R{--c:var(--dr)} .dp.c-B,.deep.c-B{--c:var(--db)} .dp.c-Y,.deep.c-Y{--c:var(--dy)} .dp.c-G,.deep.c-G{--c:var(--dg)}
 
@@ -2824,7 +2826,7 @@ function renderLibrary(){
   // Standard greys out the deep colours and Deep the standard ones (and drops them from the colour filter)
   const cfOff=d=>(ui.lf==='n'&&d)||(ui.lf==='d'&&!d);
   for(let i=lc.length-1;i>=0;i--) if(cfOff(lc[i][0]==='d')) lc.splice(i,1);
-  if(cbox){ cbox.classList.toggle('some',lc.length>0); const chip=(c,n,d)=>cfOff(d)?`<button class="cf" disabled aria-pressed="false" title="${d?'Deep':'Standard'} relics are hidden by the ${ui.lf==='n'?'Standard':'Deep'} filter"><i class="gem c-${c}${d?' deep':''}"></i></button>`:`<button class="cf" data-lc="${d?'d':''}${c}" aria-pressed="${lc.includes((d?'d':'')+c)}" title="Only ${d?'deep ':''}${esc(n.split(' · ')[1]||n)} relics (${esc(n.split(' · ')[0])}); click again to show all"><i class="gem c-${c}${d?' deep':''}"></i></button>`;
+  if(cbox){ cbox.classList.toggle('some',lc.length>0); const chip=(c,n,d)=>cfOff(d)?`<button class="cf" disabled aria-pressed="false" title="${d?'Deep':'Standard'} relics are hidden by the ${ui.lf==='n'?'Standard':'Deep'} filter"><i class="gem sq c-${c}${d?' deep':''}"></i></button>`:`<button class="cf" data-lc="${d?'d':''}${c}" aria-pressed="${lc.includes((d?'d':'')+c)}" title="Only ${d?'deep ':''}${esc(n.split(' · ')[1]||n)} relics (${esc(n.split(' · ')[0])}); click again to show all"><i class="gem sq c-${c}${d?' deep':''}"></i></button>`;
     cbox.innerHTML=COLORS.map(([c,n])=>chip(c,n,false)).join('')+'<span class="sep" aria-hidden="true"></span>'+COLORS.map(([c,n])=>chip(c,n,true)).join(''); }
   $('#libcount').textContent = all.length ? `${all.length} relics` : '';
   if(!ui.loaded){ $('#library').innerHTML=`<div class="emptybox">Loading your relics…${ui.loadNote?'<br>'+esc(ui.loadNote):''}</div>`; return; }
