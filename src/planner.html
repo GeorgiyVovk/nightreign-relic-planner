@@ -618,8 +618,9 @@ table.bt{border-collapse:collapse;width:100%;font-size:12px;min-width:600px}
 .dlg.sm{width:min(440px,100%)}
 .dlg h3{font-family:var(--f-display);font-size:20px;font-weight:600;letter-spacing:.01em;text-transform:capitalize;margin:0;line-height:1.2}
 .dlg .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.dlg .dh .btn.ghost[data-act="close"]{color:var(--bad)}
-.dlg .dh .btn.ghost[data-act="close"]::before{content:"";width:9px;height:9px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+/* closing a dialog: a red cross in a framed square button */
+.btn.xclose{width:var(--h-sm);padding:0;color:var(--bad)}
+.btn.xclose::before{content:"";width:9px;height:9px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .profgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .prof{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-width:0;min-height:var(--h);text-align:left;border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:8px 12px}
 .prof b{font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -752,7 +753,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .dorm select{flex:1;min-width:0;font-size:13px}
 .dormhint{margin:8px 0 0;font-size:12px}
 #d-dorm{margin-top:4px}
-.ctrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px}
+.ctrs{display:flex;flex-wrap:wrap;gap:8px 10px} .ctrs .ctr{flex:1 1 90px;min-width:0}
 .ctr input{width:100%;height:var(--h);border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:0 10px;color:var(--fg);font:inherit;font-variant-numeric:tabular-nums}
 .ctr input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .dgear .lnk{border:0;background:none;padding:0;margin-left:6px;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -2328,7 +2329,7 @@ function openPlayerDlg(n,i){
   const r=runs.find(x=>x.n===n), p=r&&r.pl[i]; if(!p) return;
   const tabs=r.pl.length>1?`<div class="tabs ptabs" role="tablist" aria-label="Player">${r.pl.map((q,j)=>`<button role="tab" data-act="hplayer" data-run="${r.n}" data-p="${j}" aria-pressed="${j===i}" aria-selected="${j===i}"${j===i?' data-focusnow':''}><span class="pnf">${nfName(q.ch)}</span><span class="pnick">${esc(q.name)}</span>${j&&playerEdited(q)?'<span class="pnick redit">Edited relics</span>':''}</button>`).join('')}</div>`:'';
   const res=r.win?'Victory':'Defeat · '+dayName(r.day);
-  openOv(`<div class="dlg pdlg" role="dialog" aria-modal="true" aria-label="${esc(p.name)}: gear"><div class="dh"><div class="pdh"><h3>${esc(runNl(r))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small></h3><span class="msg"><span class="${r.win?'pwin':'ploss'}">${res}</span> · ${runDate(r.t)}</span></div><button class="btn sm ghost" data-act="close"${tabs?'':' data-autofocus'}>Close</button></div>${tabs}
+  openOv(`<div class="dlg pdlg" role="dialog" aria-modal="true" aria-label="${esc(p.name)}: gear"><div class="dh"><div class="pdh"><h3>${esc(runNl(r))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small></h3><span class="msg"><span class="${r.win?'pwin':'ploss'}">${res}</span> · ${runDate(r.t)}</span></div><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"${tabs?'':' data-autofocus'}></button></div>${tabs}
     <div class="pstat">${tabs?'':`<span><b>${esc(p.name)}</b> ${nfName(p.ch)}</span>`}<span>Lv <b>${p.lv}</b></span><span><b>${p.kills}</b> kills</span><span><b>${int(p.runes)}</b> runes</span><button class="btn sm pcalc" data-act="runcalc" data-run="${r.n}" data-p="${i}" title="Put ${esc(p.name)}'s relics, talismans and weapons from this run on the Build page and in the Damage calculator">Try this build</button></div><div class="rpl pgear">${histGear(p)}</div></div>`);
 }
 // History (the runs) and Stats (totals, the rating chart and the tables) share the two filters
@@ -2637,7 +2638,7 @@ function renderPresets(){
 }
 function openPresetDlg(){
   normBuild(); const ch=build.char, ap=build.presets.find(p=>p.id===build.activePreset[ch]&&p.char===ch), n=build.presets.filter(p=>p.char===ch).length;
-  openOv(`<div class="dlg sm" role="dialog" aria-modal="true" aria-label="Preset"><div class="dh"><h3>${ap?'Preset':'New preset'}</h3><button class="btn sm ghost" data-act="close">Close</button></div>
+  openOv(`<div class="dlg sm" role="dialog" aria-modal="true" aria-label="Preset"><div class="dh"><h3>${ap?'Preset':'New preset'}</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
     <p class="msg" style="margin:0">${ap&&ap.game?'This preset comes from your save and follows the game. Save it as new to keep a copy you can change.':`Keeps ${esc(ch)}'s vessel and the six relics in it.`}</p>
     <div class="field"><label for="pr-name">Name</label><input id="pr-name" class="search" maxlength="40" value="${esc(ap?ap.name:`${ch} ${n+1}`)}" data-autofocus></div>
     <div class="dh"><div>${ap&&!ap.game?`<button class="btn sm danger" data-act="prdel">Delete</button>`:''}</div><div class="btns">${ap&&ap.game?`<button class="btn pri" data-act="prnew">Save as new</button>`:ap?`<button class="btn" data-act="prnew">Save as new</button><button class="btn pri" data-act="prupd">Update</button>`:`<button class="btn pri" data-act="prnew">Save</button>`}</div></div></div>`);
@@ -2856,7 +2857,7 @@ function openSlotPick(i){
   ui.pick=i; ui.pq=''; ui.plf='all'; ui.plimit=60;
   const code=curCode(), deep=i>=3;
   openOv(`<div class="dlg lg" role="dialog" aria-modal="true" aria-label="Choose a relic for slot ${i+1}">
-    <div class="dh"><div class="pickhead"><h3>Slot ${i+1}</h3><span class="msg">${gem(code[i],deep)}${COLORN[code[i]]} · ${deep?'deep':'standard'}</span></div><button class="btn sm ghost" data-act="close">Close</button></div>
+    <div class="dh"><div class="pickhead"><h3>Slot ${i+1}</h3><span class="msg">${gem(code[i],deep)}${COLORN[code[i]]} · ${deep?'deep':'standard'}</span></div><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
     <div class="pickbar"><input class="search" id="pq" type="search" placeholder="Search effects: aff atk 2, vigor" autocomplete="off" data-autofocus><div class="seg" id="pfilter"><button data-plf="all" aria-pressed="true">All</button><button data-plf="g" aria-pressed="false">Guaranteed</button></div></div>
     <div class="pickbody" id="pbody"></div></div>`);
   renderSlotPick();
@@ -2930,7 +2931,8 @@ function renderDorm(){ const host=$('#d-dorm'); if(!host) return; const g=gearSr
     <button class="btn sm" data-act="dormadd">+ Add dormant power</button>`; }
 // what you've done in the run so far: the relic and dormant-power stacks read these (they change nothing without one,
 // except Marais and Vengeance, which are the stacks of those two weapons' own passives)
-const CTRS=[['evergaol','Evergaol bosses',30],['invader','Night Invaders',30],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
+// the most a run can have: 8 evergaols, 4 Night Invaders, 100 stacks
+const CTRS=[['evergaol','Evergaol bosses',8],['invader','Night Invaders',4],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
 function renderCtrs(){ const host=$('#d-ctrs'); if(!host) return; const S=build.combat.stacks||(build.combat.stacks={}), g=gearSrc();
   const list=CTRS.concat((g.dorm||[]).includes('dm_grace')?[['grace','Graces found',10]]:[]);
   if(host.dataset.k!==list.map(x=>x[0]).join()){ host.dataset.k=list.map(x=>x[0]).join();
@@ -3222,7 +3224,7 @@ function renderEditor(msg){
   const nE=Math.min(3,e.effects.length+1);
   const curseRow=i=>{ const id=e.ca[i], c=id?EBY[id]:null; return `<div class="efrow cur"><button class="efbtn curse ${c?'':'ph'}" data-act="pickfx" data-kind="c" data-i="${i}">${c?`<b>${esc(c.n)}</b><small>Curse</small>`:`<b>+ curse</b><small>This effect always comes with one</small>`}</button>${c?`<button class="btn sm ghost" data-act="clrfx" data-kind="c" data-i="${i}" aria-label="Remove curse">✕</button>`:''}</div>`; };
   openOv(`<div class="dlg" role="dialog" aria-modal="true" aria-label="Relic">
-    <div class="dh"><h3>${e.id?'Edit relic':'New relic'}</h3><button class="btn sm ghost" data-act="close">Close</button></div>
+    <div class="dh"><h3>${e.id?'Edit relic':'New relic'}</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
     <div class="field"><label for="ed-name">Name (optional)</label><input id="ed-name" class="search" value="${esc(e.name)}" placeholder="e.g. Deep phys +4 / poison +2" data-autofocus></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="msg">Type</span><div class="seg"><button data-act="setdeep" data-v="0" aria-pressed="${!e.deep}">Standard</button><button data-act="setdeep" data-v="1" aria-pressed="${!!e.deep}">Deep</button></div></div>
     <div class="colors">${COLORS.map(([k,n])=>`<button class="colorbtn" data-act="setcolor" data-v="${k}" aria-pressed="${e.color===k}" title="${esc(n)}">${gem(k,e.deep)}${esc(n.split(' · ')[1].replace(/^./,c=>c.toUpperCase()))}</button>`).join('')}</div>
@@ -3315,7 +3317,7 @@ local json='{"source":"nightreign-ce","relics":['..table.concat(out,",")..']}'
 writeToClipboard(json)
 print(("Relics found: %d. JSON copied to clipboard."):format(#out))`;
 function openIO(){
-  openOv(`<div class="dlg" role="dialog" aria-modal="true" aria-label="Import and export"><div class="dh"><h3>Import / Export</h3><button class="btn sm ghost" data-act="close">Close</button></div>
+  openOv(`<div class="dlg" role="dialog" aria-modal="true" aria-label="Import and export"><div class="dh"><h3>Import / Export</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
   <p class="msg" style="margin:0">The relics you made by hand, as text. Copy it to keep a backup or to move them to another device; to bring relics in, paste the text here and press Import. Duplicates are skipped. Relics from your save don't need this, just load the save again.</p>
   <textarea class="io" id="iotext" spellcheck="false">${esc(exportJson())}</textarea>
   <div class="dh"><button class="btn" data-act="copyio">Copy</button><button class="btn pri" data-act="doimport">Import</button></div>
@@ -3519,7 +3521,7 @@ function openSaveDlg(st){
   else if(st.step==='pick') body=`<p class="msg" style="margin:0">This save has more than one character. Which one do you play?${saveInfo&&st.slots.some(x=>x.name===saveInfo.name)?` Loaded now: <b>${esc(saveInfo.name)}</b>.`:''}</p>${profGrid(st.slots)}`;
   else if(st.step==='done') body=`<p class="msg good" style="margin:0">${esc(st.msg)}</p><div class="dh"><span></span><button class="btn pri" data-act="close" data-autofocus>Done</button></div>`;
   else body=`<p class="msg bad" style="margin:0">${esc(st.msg)}</p><div class="dh"><span></span><button class="btn" data-act="${APP?'loadsave':'choosesave'}">Pick another file</button></div>`;
-  openOv(`<div class="dlg sm savedlg" role="dialog" aria-modal="true" aria-label="Load save"><div class="dh"><h3>${st.step==='menu'?'Save':'Load save'}</h3>${st.step==='busy'?'':'<button class="btn sm ghost" data-act="close">Close</button>'}</div>${body}</div>`);
+  openOv(`<div class="dlg sm savedlg" role="dialog" aria-modal="true" aria-label="Load save"><div class="dh"><h3>${st.step==='menu'?'Save':'Load save'}</h3>${st.step==='busy'?'':'<button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button>'}</div>${body}</div>`);
 }
 async function onSaveFile(file){
   if(!file) return;
@@ -3955,7 +3957,7 @@ function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel')
   // what you just clicked stays where it was on screen, whatever the preview above it does when it redraws
   const ae=document.activeElement, aSel=same&&old&&old.contains(ae)?focusSel(ae):null, aTop=aSel?ae.getBoundingClientRect().top:0;
   if(!setPages().some(([k])=>k===setPage)) setPage=setPages()[0][0];
-  openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm ghost" data-act="close">Close</button></div>
+  openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
     <div class="setwrap"><nav class="stabs" aria-label="Settings pages">${setPages().map(([k,n])=>`<button data-act="setpage" data-p="${k}"${k===setPage?' aria-current="page"':''}>${n}${k==='updates'&&upd.st==='new'?'<i class="sdot" title="Update available" aria-label="update available"></i>':''}</button>`).join('')}</nav>
     <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():overlayPage()}</div></div></div>`);
   if(setPage==='overlay') startPreview();
@@ -4367,7 +4369,7 @@ document.addEventListener('input', ev=>{
   if(t.id==='libq'){ ui.q=t.value; ui.limit=60; renderLibrary(); return; }
   if(t.id==='pq'){ ui.pq=t.value; ui.plimit=60; renderSlotPick(); return; }
   if(t.dataset.c && t.type==='number'){ build.combat[t.dataset.c]=t.value===''?0:+t.value; saveBuildSoon(); renderResults(); return; }
-  if(t.dataset.stack){ build.combat.stacks[t.dataset.stack]=t.value===''?0:+t.value; saveBuildSoon(); renderResults(); return; }
+  if(t.dataset.stack){ if(t.max!==''&&+t.value>+t.max) t.value=t.max; if(+t.value<0) t.value=0; build.combat.stacks[t.dataset.stack]=t.value===''?0:+t.value; saveBuildSoon(); renderResults(); return; }
 });
 function placeRelic(id){ if(ui.pick==null) return; const s=curSlots(); s.forEach((x,i)=>{ if(x===id) s[i]=null; }); s[ui.pick]=id; ui.pick=null; closeOv(); saveBuildSoon(); renderSlots(); renderLibrary(); renderCombat(); renderResults(); }
 document.addEventListener('keydown', ev=>{
