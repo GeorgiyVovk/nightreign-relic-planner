@@ -742,7 +742,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .slotwrap .slotclr{position:absolute;right:0;top:-6px;z-index:1}
 .buildtop .slotwrap{flex:1;display:flex;flex-direction:column}
 .buildtop #slots{flex:1;display:flex;flex-direction:column}
-.buildtop #slots .slotrow{flex:1}
+/* relic slots keep one fixed height whatever is in them or beside them */
+.slot{height:200px} .slot .fxl{min-height:0;overflow:hidden}
+@media (max-width:460px){ .slot{height:220px} }
 .tempbar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:var(--r-md);background:var(--accent-soft)}
 .tempbar > span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tempbar .msg{font-size:12px}
