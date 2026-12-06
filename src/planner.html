@@ -3708,13 +3708,13 @@ function ovlRunStatus(){ if(!appSavePath) return 'Load your save in the app: the
   if(!curRun) return 'No run going on in your save right now.';
   const c=runCard(curRun); return `Run going on now: <b>${c.ev?'<span class="ev">Everdark</span> ':''}${esc(c.name)}</b>, ${esc(c.title)}${c.don?' · Deep of Night':''}`; }
 async function ovlApply(o){ const O=APP&&APP.overlay; if(!O) return;
-  try{ if(o.on){ await O.show(o.x,o.y); await O.hotkey(o.timer?o.key:''); if(O.dayKey) await O.dayKey(o.day?o.dkey:''); O.config(ovlCfg(o)); O.run(runCard(curRun)); }
+  try{ if(o.on){ await O.show(o.x,o.y,o.px,o.py); await O.hotkey(o.timer?o.key:''); if(O.dayKey) await O.dayKey(o.day?o.dkey:''); O.config(ovlCfg(o)); O.run(runCard(curRun)); }
     else { ovlMoving=false; await O.hotkey(''); if(O.dayKey) await O.dayKey(''); await O.hide(); } }
   catch(e){ toast(`Overlay: ${e}`,'bad'); } }
 async function ovlLock(lock){ const O=APP&&APP.overlay; if(!O) return; ovlMoving=!lock;
   // while you move it, the overlay shows the same card as the preview, so you place it at its real size
   if(!lock){ try{ O.example(runCard(curRun||exampleRun())); }catch(e){} }
-  try{ const p=await O.lock(lock); if(lock&&p){ const o=ovlGet(); o.x=p.x; o.y=p.y; ovlSet(o); } }catch(e){} }
+  try{ const p=await O.lock(lock); if(lock&&p){ const o=ovlGet(); o.x=p.x; o.y=p.y; o.px=p.px; o.py=p.py; ovlSet(o); } }catch(e){} }
 const ovTgl=(id,on,label,dis)=>`<label class="tgl"><input type="checkbox" id="${id}" role="switch" ${on?'checked':''} ${dis?'disabled':''}><span class="knob" aria-hidden="true"></span><span class="tt">${label}</span></label>`;
 function overlayPage(){ const o=ovlGet();
   return `<h4 class="spt">Overlay</h4>

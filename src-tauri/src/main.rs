@@ -62,6 +62,8 @@ struct AppState {
     day_sc: Mutex<Option<Shortcut>>,
     /// Settings > App: the close button, or minimizing, hides the planner in the tray instead
     close_to_tray: AtomicBool,
+    /// the overlay is unlocked, being dragged to a new place
+    ov_moving: AtomicBool,
     min_to_tray: AtomicBool,
     /// whether the planner window has the focus, so a restart after a crash knows whether to come to the front
     main_focused: AtomicBool,
@@ -236,13 +238,18 @@ const OVERLAY_W: f64 = 240.0;
 struct OverlayPos {
     x: f64,
     y: f64,
+    /// the same place in the screen's own pixels: what the overlay goes back to, whatever the screens' scaling
+    px: i32,
+    py: i32,
 }
 
-/// Opens the overlay window (or shows it again): borderless, transparent, always on top, clicks pass through.
+/// Opens the overlay window (or shows it again where it was): borderless, transparent, always on top, clicks pass through.
+/// It goes to px, py (screen pixels) when the page has them, else to x, y (logical pixels, from before 0.93.8).
 /// Async because creating a window from a synchronous command can deadlock on Windows.
 #[tauri::command]
-async fn overlay_show(app: AppHandle, x: Option<f64>, y: Option<f64>) -> Result<(), String> {
+async fn overlay_show(app: AppHandle, x: Option<f64>, y: Option<f64>, px: Option<i32>, py: Option<i32>) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("overlay") {
+        // hidden, not closed: it is still where it was
         return w.show().map_err(|e| e.to_string());
     }
     let mut b = WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App("overlay.html".into()))
@@ -261,13 +268,50 @@ async fn overlay_show(app: AppHandle, x: Option<f64>, y: Option<f64>) -> Result<
     };
     let w = b.build().map_err(|e| e.to_string())?;
     watch_crashes(&w);
-    w.set_ignore_cursor_events(true).map_err(|e| e.to_string())
+    w.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    if let (Some(px), Some(py)) = (px, py) {
+        place_overlay(&w, px, py);
+        // right after Windows starts, a screen can show up a few seconds late and Windows moves the window off it:
+        // for a while, put it back where it belongs, unless it is being moved by hand
+        let w2 = w.clone();
+        std::thread::spawn(move || {
+            for _ in 0..20 {
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+                if w2.state::<AppState>().ov_moving.load(Ordering::SeqCst) {
+                    return;
+                }
+                match w2.outer_position() {
+                    Ok(p) if (p.x, p.y) != (px, py) => place_overlay(&w2, px, py),
+                    Ok(_) => {}
+                    Err(_) => return,
+                }
+            }
+        });
+    }
+    Ok(())
+}
+
+/// Puts the overlay's top left corner at px, py in screen pixels; if Windows reports it a few pixels off (the window's
+/// invisible frame), corrects once for the difference.
+fn place_overlay(w: &tauri::WebviewWindow, px: i32, py: i32) {
+    let _ = w.set_position(tauri::PhysicalPosition::new(px, py));
+    if let Ok(p) = w.outer_position() {
+        let (dx, dy) = (p.x - px, p.y - py);
+        if (dx, dy) != (0, 0) && dx.abs() < 40 && dy.abs() < 40 {
+            let _ = w.set_position(tauri::PhysicalPosition::new(px - dx, py - dy));
+        }
+    }
 }
 
 #[tauri::command]
 async fn overlay_hide(app: AppHandle) -> Result<(), String> {
+    // hide, not close: shown again, it comes back exactly where it was (and locked, if it was hidden mid-move)
+    app.state::<AppState>().ov_moving.store(false, Ordering::SeqCst);
     match app.get_webview_window("overlay") {
-        Some(w) => w.close().map_err(|e| e.to_string()),
+        Some(w) => {
+            let _ = w.set_ignore_cursor_events(true);
+            w.hide().map_err(|e| e.to_string())
+        }
         None => Ok(()),
     }
 }
@@ -278,10 +322,11 @@ async fn overlay_hide(app: AppHandle) -> Result<(), String> {
 async fn overlay_lock(app: AppHandle, locked: bool) -> Result<Option<OverlayPos>, String> {
     let Some(w) = app.get_webview_window("overlay") else { return Ok(None) };
     w.set_ignore_cursor_events(locked).map_err(|e| e.to_string())?;
+    app.state::<AppState>().ov_moving.store(!locked, Ordering::SeqCst);
     let _ = app.emit("overlay:locked", locked);
     let p = w.outer_position().map_err(|e| e.to_string())?;
     let s = w.scale_factor().map_err(|e| e.to_string())?;
-    Ok(Some(OverlayPos { x: p.x as f64 / s, y: p.y as f64 / s }))
+    Ok(Some(OverlayPos { x: p.x as f64 / s, y: p.y as f64 / s, px: p.x, py: p.y }))
 }
 
 // ---- The app's own data in a file ----

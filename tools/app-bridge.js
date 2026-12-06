@@ -54,7 +54,7 @@
     },
     // the overlay: a click-through window on top of the game with this run's Nightlord and the Dreglord cycle timer
     overlay: {
-      show: (x, y) => invoke('overlay_show', { x: x ?? null, y: y ?? null }),
+      show: (x, y, px, py) => invoke('overlay_show', { x: x ?? null, y: y ?? null, px: px ?? null, py: py ?? null }),
       hide: () => invoke('overlay_hide'),
       lock: (locked) => invoke('overlay_lock', { locked }),
       hotkey: (key) => invoke('overlay_hotkey', { key }),
