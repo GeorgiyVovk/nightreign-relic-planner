@@ -825,7 +825,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run.win .res{color:var(--good)}
 .run .meta{font-size:12px;color:var(--muted);min-width:0}
 /* your part of the line (Nightfarer and preset) a step lighter than the rest, same weight */
-.run .meta .you{color:var(--fg);white-space:nowrap}
+.run .meta .you{color:var(--fg);white-space:nowrap} .run .meta .mate{color:var(--fg)}
 .redit{color:var(--bad)} .rpl .st.redit,.ptabs .pnick.redit{color:var(--bad)} .rpl .st.redit{font-weight:600}
 .run .meta .old,.htab .old{color:var(--muted)}
 .htab tr.faintrow td{color:var(--muted)}
@@ -2338,8 +2338,8 @@ const runTime=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s/6
   return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${String(m).padStart(2,'0')}:${x}`; };
 function histRunHtml(r){
   // you first (your Nightfarer and the preset you took), then who you played with
-  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${nfName(p.ch)} (${p.name})`).join(', ');   // teammates: Nightfarer (name)
-  const team=`<span class="you">${esc(nfName(r.pl[0].ch))}${pm?' · '+presetChip(pm):''}</span> · ${others?'with '+esc(others):'solo'}`;
+  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(', ');   // teammates: Nightfarer (name), the name stands out
+  const team=`<span class="you">${esc(nfName(r.pl[0].ch))}${pm?' · '+presetChip(pm):''}</span>${others?' · with '+others:''}`;
   const edited=r.pl.slice(1).filter(p=>playerEdited(p)).map(p=>p.name), flag=edited.length?` · <span class="redit" title="Relics the game can't make: an edited save">Edited relics: ${esc(edited.join(', '))}</span>`:'';
   const res=r.win?'Victory':'Defeat · '+dayName(r.day);
   // the date goes first on the right, on the same line as the run time, so the row keeps its two lines
