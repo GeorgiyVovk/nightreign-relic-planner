@@ -1009,20 +1009,21 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .gem.c-R:not(.sq),.gem.c-B:not(.sq),.gem.c-Y:not(.sq),.gem.c-G:not(.sq){background:var(--ri) center/128% no-repeat,radial-gradient(circle,color-mix(in srgb,var(--c) 70%,transparent) 0 32%,transparent 62%)!important;box-shadow:none!important;border-radius:50%!important;mix-blend-mode:screen;width:22px;height:22px}
 .gem.lg.c-R:not(.sq),.gem.lg.c-B:not(.sq),.gem.lg.c-Y:not(.sq),.gem.lg.c-G:not(.sq){width:28px;height:28px}
 .gem.uq:not(.sq){background:var(--ri) center/contain no-repeat!important}
-/* on a relic card the relic's picture sits at the right of the header row, in a space of its own (no text over it) */
+/* on a relic card the relic's picture sits large and faded in the bottom right corner, the card keeping room below its text for it */
 .relic{overflow:hidden}
 /* a relic card is framed and tinted in its relic's colour, like the build's empty slots */
 .relic.rc{border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 8%,var(--surface)),var(--bg))}
 .relic.rc.pickable:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--line2));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--surface)),var(--bg))}
 .relic.rc.sus{border-color:var(--bad)}
-.relic .rh{align-items:center;min-height:36px}
-.relic .rh .t{order:0;flex:1}
-.relic .rh .used{order:1;position:static}
-.relic .rh .gem.lg:not(.sq){order:2;width:36px;height:36px;margin:-4px -4px -4px 0;flex:none}
-/* in a filled build slot it sits in the top right corner, and the lines next to it leave it room */
-.slot.filled > .gem.lg:not(.sq){position:absolute;right:8px;top:8px;width:30px;height:30px;margin:0;pointer-events:none}
-.slot.filled > .rn{min-height:28px;padding-right:38px}
-.slot.filled > .fxl li:first-child{padding-right:38px} .slot.filled > .rn + .fxl li:first-child{padding-right:0}
+.relic{padding-bottom:44px}
+.relic .rh .gem.lg:not(.sq){position:absolute;right:-6px;bottom:-6px;top:auto;width:86px;height:86px;margin:0;opacity:.34;z-index:0;pointer-events:none;
+  -webkit-mask-image:radial-gradient(circle at 62% 62%,#000 45%,transparent 72%);mask-image:radial-gradient(circle at 62% 62%,#000 45%,transparent 72%)}
+.relic .rh .t,.relic > :not(.rh){position:relative;z-index:1}
+.relic .used{z-index:2}
+/* the same in a filled build slot, just above its buttons */
+.slot.filled > .gem.lg:not(.sq){position:absolute;right:-6px;bottom:30px;top:auto;width:86px;height:86px;margin:0;opacity:.34;z-index:0;pointer-events:none;
+  -webkit-mask-image:radial-gradient(circle at 62% 62%,#000 45%,transparent 72%);mask-image:radial-gradient(circle at 62% 62%,#000 45%,transparent 72%)}
+.slot.filled > :not(.gem){position:relative;z-index:1}
 .pickhead .pips{gap:6px}
 :root[data-theme="light"] .gem.c-R:not(.sq),:root[data-theme="light"] .gem.c-B:not(.sq),:root[data-theme="light"] .gem.c-Y:not(.sq),:root[data-theme="light"] .gem.c-G:not(.sq){mix-blend-mode:normal}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .gem.c-R:not(.sq),:root:not([data-theme="dark"]) .gem.c-B:not(.sq),:root:not([data-theme="dark"]) .gem.c-Y:not(.sq),:root:not([data-theme="dark"]) .gem.c-G:not(.sq){mix-blend-mode:normal} }
