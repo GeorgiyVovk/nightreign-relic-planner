@@ -2344,7 +2344,7 @@ function histRunHtml(r){
   const res=r.win?'Victory':'Defeat · '+dayName(r.day);
   // the date goes first on the right, on the same line as the run time, so the row keeps its two lines
   const dur=`<span class="rdate">${runDate(r.t)}</span> · `+(r.dur?`<span class="dur" title="Run time">${runTime(r.dur)}</span> · `:'');
-  const rt=don?`<span>${dur}Depth ${r.db}</span><span>${int(r.rb)} → ${int(rAfter(r))} <span class="${d>0?'up':d<0?'down':''}">${d>0?'+':''}${d?int(d):'±0'}</span></span>`:`<span>${dur}Normal</span>`;
+  const rt=don?`<span>${dur}Depth ${r.db}</span><span title="Rating before: ${int(r.rb)}">${int(rAfter(r))} <span class="${d>0?'up':d<0?'down':''}">(${d>0?'+':d<0?'−':'±'}${int(Math.abs(d))})</span></span>`:`<span>${dur}Normal</span>`;
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
