@@ -3553,7 +3553,8 @@ async function parseSave(buffer){
   for(let i=0;i<10;i++){
     const m=bFind(profile,MARK,from); if(m<0) break; from=m+MARK.length;
     const st=m-51, term=bFind(profile,[0,0],st); if(st<0||term<0) break;
-    const data=entries.get(i); if(data) slots.push(svCharacter(profile.slice(st,term+1),data));
+    // +650 in the profile's block: the Nightfarer it has picked now (1 Wylder … 10 Undertaker), so the one you're playing
+    const data=entries.get(i); if(data){ const c=svCharacter(profile.slice(st,term+1),data), nf=profile[st+650]; c.nf=nf>=1&&nf<=SV_CHARS.length?nf:0; slots.push(c); }
   }
   let hl=[]; try{ hl=svHistory(entries); }catch(e){}
   if(hl.length){ try{ const rel=await svRunRelics(entries); hl.forEach(r=>{ const st=rel.get(r.n); if(st&&st.length===r.pl.length) r.pl.forEach((p,i)=>{ p.rel=st[i]; }); }); }catch(e){} }
@@ -3653,7 +3654,11 @@ async function loadAppSave(p, opt={}){
   if(!opt.quiet){ closeOv(); toast(`Reading ${p.split(/[\\/]/).pop()}…`,'busy'); }
   try{
     const buf=await APP.readSave(p); lastFile=p.split(/[\\/]/).pop();
-    const parsed=await parseSave(buf); setCurRun(parsed.length?parsed[0].run:null);
+    const parsed=await parseSave(buf);
+    // the run goes with the Nightfarer the profile you use has picked in the game
+    let pn=saveInfo&&saveInfo.name||''; if(!pn) try{ pn=localStorage.getItem(LS_PROF)||''; }catch(e){}
+    const me=parsed.find(x=>x.name===pn)||lastPlayed(parsed)||parsed[0];
+    setCurRun(parsed.length&&parsed[0].run?{...parsed[0].run,nf:me&&me.nf||0}:null);
     const slots=parsed.filter(x=>x.relics.length);
     if(!slots.length) throw new SaveParseError('No relics found in this save.');
     lastProfiles=slots;
@@ -3925,7 +3930,7 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
   // one line who against what (ED: Everdark), under it the mode, with your rating as the last Deep of Night run left it
   const dn=curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night'+(dn?' · '+int(rAfter(dn)):''):'Normal';
-  D.presence(`As ${build.char} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode,t).catch(()=>{}); }
+  D.presence(`As ${curRun.nf?nfName(curRun.nf):build.char} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode,t).catch(()=>{}); }
 function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
