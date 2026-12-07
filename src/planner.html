@@ -3921,7 +3921,7 @@ async function dcPostRuns(list,prof,later){ const c=dcCfg(); if(!c.post||!c.hook
     if(later){ if(!dcWait.has(r.n)||(r.ra===r.rb&&r.da===r.db)) continue; clearTimeout(dcWait.get(r.n)); dcWait.delete(r.n); }
     else if(r.mode===2&&r.ra===r.rb&&r.da===r.db){ dcWait.set(r.n,setTimeout(()=>{ dcWait.delete(r.n); dcSend(c,r,prof); },180000)); continue; }
     if(!await dcSend(c,r,prof)) return; } }
-async function dcSend(c,r,prof){ try{ await APP.discord.post(c.hook,dcRunText(r,prof)); return true; }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return false; } }
+async function dcSend(c,r,prof){ try{ await APP.discord.post(c.hook,dcRunText(r,prof),r.win?0x5BAA78:0xE46A58); return true; }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return false; } }
 // the build on screen as a Discord message: one line per slot, the relic's colour as a square, curses in italics
 function dcBuildText(){ const ch=build.char, code=curCode(), sl=curSlots(), p=build.temp?null:build.presets.find(x=>x.id===build.activePreset[ch]);
   const E={R:'🟥',B:'🟦',Y:'🟨',G:'🟩',W:'⬜'}, nm=e=>EBY[e]?EBY[e].n:e;

@@ -1200,12 +1200,16 @@ async fn discord_presence(details: Option<String>, state: Option<String>, start:
 
 /// Posts a message to a Discord channel through its webhook (Channel settings > Integrations > Webhooks > Copy URL).
 #[tauri::command]
-async fn discord_post(url: String, content: String) -> Result<(), String> {
+async fn discord_post(url: String, content: String, color: Option<u32>) -> Result<(), String> {
     let ok = ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://canary.discord.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/"];
     if !ok.iter().any(|p| url.starts_with(p)) {
         return Err("That isn't a Discord webhook link.".into());
     }
-    let body = serde_json::json!({ "content": content, "allowed_mentions": { "parse": [] } });
+    // with a colour: an embed, the message in its body and the colour as the strip down its left side
+    let body = match color {
+        Some(c) => serde_json::json!({ "embeds": [{ "description": content, "color": c }], "allowed_mentions": { "parse": [] } }),
+        None => serde_json::json!({ "content": content, "allowed_mentions": { "parse": [] } }),
+    };
     match ureq::post(&url).timeout(std::time::Duration::from_secs(15)).set("Content-Type", "application/json").send_string(&body.to_string()) {
         Ok(_) => Ok(()),
         Err(ureq::Error::Status(code, _)) => Err(match code {
