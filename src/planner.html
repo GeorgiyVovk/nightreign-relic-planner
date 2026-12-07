@@ -3935,7 +3935,7 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
   // one line who against what (ED: Everdark), under it the mode, with your rating as the last Deep of Night run left it
   const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night'+(dn?' · '+int(rAfter(dn)):''):'Normal';
-  const mode2=(curRun.team?['','Solo','Duo','Trio'][curRun.team]+' · ':'')+mode+(curRun.lv?' · Lv '+curRun.lv:''), who=curRun.ch||curRun.nf;   // how many: once the match started
+  const mode2=(curRun.team?['','Solo','Duo','Trio'][curRun.team]+' · ':'')+mode+(curRun.lv?' · Lvl '+curRun.lv:''), who=curRun.ch||curRun.nf;   // how many: once the match started
   D.presence(`As ${who?nfName(who):build.char} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t).catch(()=>{}); }
 function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
