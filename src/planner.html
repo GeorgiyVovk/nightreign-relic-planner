@@ -964,9 +964,9 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 .slot.filled,.slot.filled.dp{border:1px solid color-mix(in srgb,var(--c) 35%,var(--line2));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,var(--surface)),color-mix(in srgb,var(--c) 6%,var(--bg)))}
 .fxl li::before{display:none}
 .fxl li{padding-left:0}
-/* in a build slot each effect is split from the next by a fading hairline, like the page's sections */
-.slot .fxl{gap:0} .slot .fxl li{position:relative;padding:5px 0}
-.slot .fxl li+li::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--hair),color-mix(in srgb,var(--hair) 25%,transparent) 60%,transparent);pointer-events:none}
+/* in a build slot and on a relic card each effect is split from the next by a fading hairline, like the page's sections */
+.slot .fxl,.relic .fxl{gap:0} .slot .fxl li,.relic .fxl li{position:relative;padding:5px 0}
+.slot .fxl li+li::after,.relic .fxl li+li::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--hair),color-mix(in srgb,var(--hair) 25%,transparent) 60%,transparent);pointer-events:none}
 .slotlabel{font-weight:500;font-size:16px;color:var(--fg)}
 .arm{background:linear-gradient(180deg,var(--surface),var(--bg))}
 .arm.fold{border:1px solid var(--line);background:radial-gradient(60% 40% at 50% 92%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 75%),linear-gradient(180deg,var(--surface),var(--bg))}
