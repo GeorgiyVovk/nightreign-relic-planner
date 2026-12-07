@@ -3983,7 +3983,7 @@ const dcEsc=x=>String(x).replace(/([*_~`|>\\])/g,'\\$1');
 function discordSetPage(){ const c=dcCfg();
   return `<h4 class="spt">Discord</h4>
     <div class="ovsec">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}
-      <p class="msg">In a run: your Nightfarer and level, the Nightlord, solo, duo or trio, Normal or Deep of Night and how long the run has lasted. Between runs: the Roundtable Hold. Discord has to be open on this computer.</p></div>
+      <p class="msg">In a run: your Nightfarer and level, the Nightlord, solo, duo or trio, Normal or Deep of Night and how long the run has lasted. Between runs: your Nightfarer in the Roundtable Hold. Discord has to be open on this computer.</p></div>
     <div class="ovsec"><div class="field"><label for="set-dchook">Channel webhook</label><input class="search" id="set-dchook" type="url" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}"></div>
       ${ovTgl('set-dcpost',!!(c.post&&c.hook),'Post each finished run there',!c.hook)}
       <div class="bkbtns"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button></div>
@@ -3994,11 +3994,11 @@ let dcLast='', dcLastAt=0;
 function dcPres(d,st,t){ const sig=JSON.stringify([d,st,t]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t).catch(()=>{ dcLast=''; }); }
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!c.rp){ dcPres(null,null,null); return; }
-  // no run in a match (none, or still matchmaking): with the game running, the Roundtable Hold and your Deep of Night
-  // rating (not the Nightfarer: the game doesn't save a switch there until the next run); with it closed, nothing
+  // no run in a match (none, or still matchmaking): with the game running, your Nightfarer in the Roundtable Hold and your
+  // Deep of Night rating (in a party the game saves a Nightfarer switch only later); with it closed, nothing
   if(!curRun||!NLORD[curRun.nl]||!curRun.team){
     const dn0=c.rate&&runs.find(r=>r.mode===2);
-    if(gameOn&&appSavePath) dcPres('In the Roundtable Hold',dn0?'Deep of Night · '+int(rAfter(dn0)):null,null); else dcPres(null,null,null);
+    if(gameOn&&profNf&&appSavePath) dcPres(`${nfName(profNf)} · Roundtable Hold`,dn0?'Deep of Night · '+int(rAfter(dn0)):null,null); else dcPres(null,null,null);
     return; }
   let st=null; try{ st=JSON.parse(localStorage.getItem('nr-dc-start')||'null'); }catch(e){}
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
