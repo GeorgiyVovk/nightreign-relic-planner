@@ -387,7 +387,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 
 /* library */
 .libbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:1fr;gap:8px}   /* every card the same size */
+.relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:190px;gap:8px}   /* every card one fixed size */
+.relics .relic .fxl{min-height:0;overflow:hidden} .relics .relic .fxl li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .relic{border:1px solid var(--line);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface);min-width:0}
 .relic .rh{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .relic .rh .gem{margin-top:1px}
