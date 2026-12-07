@@ -698,6 +698,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .hstat .k{font-size:12px;color:var(--muted)}
 .hstat .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:600;line-height:1.05}
 .hstat .s{font-size:12px;color:var(--muted)}
+.hstat.hrate{position:relative;padding-right:76px;overflow:hidden}
+.hstat.hrate .hmedal img{position:absolute;right:12px;top:50%;width:58px;max-width:none;height:auto;transform:translateY(-37%);opacity:.85;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent 80%);mask-image:linear-gradient(180deg,#000 45%,transparent 80%)}
+.hstat.hrate .hmedal .dep{display:none}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media (max-width:1000px){.hgrid{grid-template-columns:minmax(0,1fr)}}
@@ -781,8 +784,8 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .runs{display:flex;flex-direction:column;gap:6px}
 /* the result's colour runs down the left of the row itself only, not along what opens under it */
 .run{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);--res:var(--bad)}
-.run.win{--res:var(--good)}
-.run > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:3px 16px;align-items:center;padding:9px 12px 9px 14px;border-radius:var(--r-md);box-shadow:inset 3px 0 0 var(--res)}
+.run.win{--res:var(--good)} .run.now{--res:var(--accent)} .run.now > .nowsum{cursor:default} .run.now .res{color:var(--accent)} .runs.nowrun{margin-bottom:12px}
+.run > summary,.run > .nowsum{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:3px 16px;align-items:center;padding:9px 12px 9px 14px;border-radius:var(--r-md);box-shadow:inset 3px 0 0 var(--res)}
 .run[open] > summary{border-radius:var(--r-md) var(--r-md) 0 0}
 .run > summary::-webkit-details-marker{display:none}
 .run > summary:hover{background-color:var(--hov)}
@@ -792,7 +795,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
    bottom are cut off, fading out to the right (.nlb0 … .nlb9 set --nlbg, made once from the game icons) */
 .nlbg{position:relative;overflow:hidden;isolation:isolate}
 .nlbg::before{content:"";position:absolute;z-index:-1;left:-4px;top:50%;width:var(--nlbw,120px);aspect-ratio:1;transform:translateY(-50%);background:var(--nlbg) center/contain no-repeat;-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent 92%);mask-image:linear-gradient(90deg,#000 35%,transparent 92%);opacity:var(--nlbo,.4);pointer-events:none}
-.run > summary.nlbg{--nlbw:150px;--nlbo:.22}   /* faint enough that the text over it stays readable */
+.run > summary.nlbg,.run > .nowsum.nlbg{--nlbw:150px;--nlbo:.22}   /* faint enough that the text over it stays readable */
 /* Stats: the medallion or portrait whole, in a column of its own; a Nightlord's spans its Everdark row too */
 .htab .icc{width:66px;padding:4px 10px 4px 0!important;text-align:left;vertical-align:middle}
 /* the medallion spans the Nightlord's and its Everdark row: it keeps the line under the pair */
@@ -834,7 +837,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run .rt{grid-column:3;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 @media (max-width:560px){
   .hstats{gap:6px} .hstat{padding:8px 10px} .hstat .v{font-size:20px}
-  .run > summary{grid-template-columns:44px minmax(0,1fr)} .run > summary .depc{grid-row:1 / span 3}
+  .run > summary,.run > .nowsum{grid-template-columns:44px minmax(0,1fr)} .run > summary .depc,.run > .nowsum .depc{grid-row:1 / span 3}
   .run .rt{grid-column:2;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 }
 .run .rt .dep{color:var(--muted)} /* the Deep of Night depth badge left of everything, both lines tall; its column stays (empty) on normal runs so the names line up */
@@ -1051,6 +1054,8 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 /* the last of the boxes: Stats figures on one line split by hairlines, square chips and save, a quiet chart */
 .hstat{background:transparent;border-radius:0;padding:2px 18px;border-left:1px solid var(--line)}
 .hstat:first-child{border-left:0;padding-left:0}
+@media (max-width:560px){ .hstats{grid-auto-flow:row;grid-template-columns:1fr 1fr;row-gap:14px} .hstat:nth-child(odd){border-left:0;padding-left:0}
+  .hstat.hrate{padding-right:56px} .hstat.hrate .hmedal img{width:46px;right:4px} }
 .hstat .v{font-family:var(--f-display);font-weight:500}
 .savepill{border-radius:0}
 .cond,.cond .cbox{border-radius:0}
@@ -2245,6 +2250,8 @@ const EARLY_S=14*60, earlyLoss=r=>!r.win&&r.dur>0&&r.dur<EARLY_S;
 // teammate, a teammate's Nightfarer, weapon and spell (a row in Stats sets one and opens History). The pickers list what the mode, team and period leave.
 // Run times are the game's local clock written as UTC, so "now" is taken the same way.
 const HF={
+  res:{name:'Result',keys:r=>[r.win?'win':'loss'],label:k=>k==='win'?'Victories':'Defeats',order:(a,b)=>(a.k==='win'?0:1)-(b.k==='win'?0:1)},
+  dep:{name:'Depth',keys:r=>r.mode===2&&r.db?[r.db]:[],label:k=>'Depth '+k,order:(a,b)=>a.k-b.k},
   nl:{name:'Nightlord',keys:r=>[r.nl+(r.u?10:0)],label:k=>nlName(+k),order:(a,b)=>(a.k%10)-(b.k%10)||a.k-b.k},
   nf:{name:'Your Nightfarer',keys:r=>[r.pl[0].ch],label:k=>nfName(+k)},
   pre:{name:'Preset',keys:r=>{ const m=runPreset(r); return [m?m.p.id:'none']; },label:(k,r)=>{ if(k==='none') return 'No preset'; const m=r&&runPreset(r); return m?m.p.name+(m.p.gone?' (old)':''):(k.split(':').pop()||k); }},
@@ -2417,11 +2424,20 @@ function ratingChart(){
   return `<div class="hchart" id="hchart"><div class="hch"><span>Rating after each Deep of Night run</span><span class="hlegend"><span><i aria-hidden="true"></i>Victory</span><span><i class="o" aria-hidden="true"></i>Defeat</span></span></div><div class="hplot"></div></div>`;
 }
 function renderHistory(){ _pm=null; renderRuns(); renderStats(); }
+// the run going on now (once the match has started and while the game runs), above the finished ones: the Nightlord,
+// your Nightfarer, who you play with, when it started
+function nowRunHtml(){ const r=curRun; if(!r||!r.team||!NLORD[r.nl]) return '';
+  const mates=(r.mates||[]).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(' and ');
+  const who=r.ch||r.nf, mode=['','Solo','Duo','Trio'][r.team]+' · '+(r.mode===2?'Deep of Night':'Normal');
+  return `<div class="runs nowrun"><div class="run now"><div class="nowsum${nlBg(r.nl)}"><span class="depc"></span>
+    <span class="nl">${esc(NLORD[r.nl][0])}<small>${esc(NLORD[r.nl][1])}${r.ev?' · <span class="nlunk">Everdark</span>':''}</small></span>
+    <span class="meta"><span class="res">Going on now</span> · <span class="you">${who?esc(nfName(who)):''}${r.lv?' · Lvl '+r.lv:''}</span>${mates?' · with '+mates:''}</span>
+    <span class="rt"><span>${r.start?`Started ${runDate(r.start)}`:''}</span><span class="dep">${mode}</span></span></div></div></div>`; }
 function renderRuns(){
   const el=$('#pg-history'); if(!el) return; _pm=null;
   if(!runs.length){ el.innerHTML=histEmpty('History'); return; }
   const list=histRuns(), shown=list.slice(0,hist.limit);
-  el.innerHTML=`<section class="panel">${histHead('History',list)}${ratingChart()}${list.length?`<div class="runs">${shown.map(histRunHtml).join('')}</div>
+  el.innerHTML=`<section class="panel">${histHead('History',list)}${ratingChart()}${nowRunHtml()}${list.length?`<div class="runs">${shown.map(histRunHtml).join('')}</div>
     ${list.length>shown.length?`<div class="hpager"><button class="btn" data-act="hmore">Show ${Math.min(20,list.length-shown.length)} more runs</button></div>`:''}`:''}</section>`;
   if(curPage()==='history') drawRatingChart();
 }
@@ -2436,6 +2452,10 @@ function renderStats(){
   let best=0, run=0; for(let i=list.length-1;i>=0;i--){ run=list[i].win?run+1:0; if(run>best) best=run; }
   let now=0; for(const r of list){ if(!r.win) break; now++; }
   h+=`<div class="hstat"><span class="k">Best win streak</span><span class="v">${best}</span><span class="s">Current streak ${now}</span></div>`;
+  // your Deep of Night rating now (after the last Deep of Night run) with its depth's badge, and the best in the history
+  const dn=runs.filter(r=>r.mode===2);
+  if(dn.length){ const top=Math.max(...dn.map(r=>Math.max(rAfter(r),r.rb)));
+    h+=`<div class="hstat hrate"><span class="k">Deep of Night rating</span><span class="v">${int(rAfter(dn[0]))}</span><span class="s">Best ${int(top)}</span><span class="hmedal">${depIcon(dAfter(dn[0]))}</span></div>`; }
   h+=`</div>`;
   h+=`</section>`;
   // each Nightlord's Everdark Sovereign (key nl+10) sits in a compact row right under it
@@ -3549,7 +3569,9 @@ function svCurrentRun(entries){
   // so how many you are and the Nightfarer you play (not yet while matchmaking)
   const pq=on?[92,684,1276].map(o=>s+1+o).filter(q=>d[q]||d[q+1]):[], team=pq.length, ch=team&&d[pq[0]+34]<=SV_CHARS.length?d[pq[0]+34]:0;
   const lv=team?sv32(d,pq[0]+36)>>>0:0;   // your level, as of the game's last save
-  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{})};
+  const nm=q=>{ let t=''; for(let r=q;r<q+32;r+=2){ const c=d[r]|(d[r+1]<<8); if(!c) break; t+=String.fromCharCode(c); } return t; };
+  const mates=pq.slice(1).map(q=>({name:nm(q),ch:d[q+34]<=SV_CHARS.length?d[q+34]:0}));
+  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{})};
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
@@ -3754,7 +3776,7 @@ function gameWatch(){ if(!APP||!APP.gameRunning) return;
   if(!rawRun){ clearInterval(gameTimer); gameTimer=null; gameOn=true; return; }
   const look=async()=>{ let on=true; try{ on=!!(await APP.gameRunning()); }catch(e){} if(on===gameOn) return; gameOn=on; showCurRun(gameOn?rawRun:null); };
   if(!gameTimer){ gameTimer=setInterval(look,10000); look(); } }
-function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence();
+function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence(); if(curPage()==='history') renderRuns();
   ovlPushRun();
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
 function ovlPushRun(){ try{ localStorage.setItem(OVL_RUN,JSON.stringify(runCard(ovlCur()))); }catch(e){}
