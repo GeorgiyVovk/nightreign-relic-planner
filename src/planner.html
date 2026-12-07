@@ -3928,15 +3928,16 @@ function discordSetPage(){ const c=dcCfg();
       <p class="msg" id="dcmsg">In Discord: the channel's settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</p></div>`; }
 // the status line: who you play, against whom, and a clock from the moment the run showed up in the save
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
-  if(!c.rp||!curRun||!NLORD[curRun.nl]){ D.presence(null).catch(()=>{}); return; }
+  // nothing until the match has started (the save has the players then), so not while matchmaking
+  if(!c.rp||!curRun||!NLORD[curRun.nl]||!curRun.team){ D.presence(null).catch(()=>{}); return; }
   let st=null; try{ st=JSON.parse(localStorage.getItem('nr-dc-start')||'null'); }catch(e){}
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
   // one line who against what (ED: Everdark), under it the mode, with your rating as the last Deep of Night run left it
   const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night'+(dn?' · '+int(rAfter(dn)):''):'Normal';
-  // once the match started: your level in front (Lvl 1 Revenant vs Libra) and how many you are; before that "As Revenant"
-  const mode2=(curRun.team?['','Solo','Duo','Trio'][curRun.team]+' · ':'')+mode, who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
+  // your level in front (Lvl 1 Revenant vs Libra), under it how many you are
+  const mode2=['','Solo','Duo','Trio'][curRun.team]+' · '+mode, who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
   D.presence(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t).catch(()=>{}); }
 function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
