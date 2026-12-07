@@ -1178,7 +1178,8 @@ async fn discord_presence(details: Option<String>, state: Option<String>, start:
         }
         *slot = Some(c);
     }
-    let mut a = activity::Activity::new().details(&details);
+    // the app's picture: Art Assets key "app" in the Developer Portal
+    let mut a = activity::Activity::new().details(&details).assets(activity::Assets::new().large_image("app").large_text("Nightreign Companion"));
     if let Some(s) = state.as_deref().filter(|s| !s.is_empty()) {
         a = a.state(s);
     }

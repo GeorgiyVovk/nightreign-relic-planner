@@ -89,7 +89,7 @@ The gear button in the header opens Settings, with its pages down the left (the 
 
 - **Copy for Discord** (next to Save preset, app and website) copies the build on screen as a Discord message: the Nightfarer, vessel and preset, then one line per slot with the relic's colour as a square, its effects, and its curses in italics.
 - In the app, **Settings → Discord**:
-  - *Show the run in my Discord status* (on by default): while a run is going on, your Discord status shows your Nightfarer, the Nightlord and how long the run has lasted. It goes through the Discord app on the same computer, so Discord has to be open; with it closed, nothing happens.
+  - *Show the run in my Discord status* (on by default): while a run is going on, your Discord status shows the app's icon, your Nightfarer, the Nightlord and how long the run has lasted. It goes through the Discord app on the same computer, so Discord has to be open; with it closed, nothing happens.
   - *Channel webhook* and *Post each finished run there*: paste a channel's webhook link (in Discord: the channel's settings, Integrations, Webhooks, New Webhook, Copy Webhook URL), and every run that shows up in History is posted there, with a green strip down its side for a victory and a red one for a defeat: your profile, Nightfarer and preset, Victory or Defeat with the day, the Nightlord, the run time, Deep of Night rating with the change (`Deep of Night 2,150 ▲ +200`), and who you played with. *Send a test* checks the link. A Deep of Night run is posted once the game has written its new rating (it does that on a save after the run ends), or after 3 minutes.
 
 ## Overlay (desktop app)
