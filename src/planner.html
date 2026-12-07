@@ -3710,8 +3710,8 @@ async function loadAppSave(p, opt={}){
     const parsed=await parseSave(buf);
     // the run goes with the Nightfarer the profile you use has picked in the game
     let pn=saveInfo&&saveInfo.name||''; if(!pn) try{ pn=localStorage.getItem(LS_PROF)||''; }catch(e){}
-    const me=parsed.find(x=>x.name===pn)||lastPlayed(parsed)||parsed[0];
-    setCurRun(parsed.length&&parsed[0].run?{...parsed[0].run,nf:me&&me.nf||0}:null);
+    const me=parsed.find(x=>x.name===pn)||lastPlayed(parsed)||parsed[0]; profNf=me&&me.nf||0;
+    setCurRun(parsed.length&&parsed[0].run?{...parsed[0].run,nf:me&&me.nf||0}:null); dcPresence();
     const slots=parsed.filter(x=>x.relics.length);
     if(!slots.length) throw new SaveParseError('No relics found in this save.');
     lastProfiles=slots;
@@ -3787,12 +3787,12 @@ function nlWeak(nl,ev){ const parts=NL_PARTS[nl]||[], is=z=>parts.some(p=>z.n===
   return {dmg,st}; }
 // the save can still hold a run after the game was closed (it stays there until the game starts again), so while it
 // has one the app looks every 10 seconds whether the game is running, and with it closed shows no run
-let rawRun=null, gameOn=true, gameTimer=null;
+// (the Discord status also says you're in the Roundtable Hold while the game runs with no run going on, so it looks then too)
+let rawRun=null, gameOn=true, gameTimer=null, profNf=0;
 function setCurRun(r){ rawRun=r||null; gameWatch(); showCurRun(gameOn?rawRun:null); }
-function gameWatch(){ if(!APP||!APP.gameRunning) return;
-  if(!rawRun){ clearInterval(gameTimer); gameTimer=null; gameOn=true; return; }
-  const look=async()=>{ let on=true; try{ on=!!(await APP.gameRunning()); }catch(e){} if(on===gameOn) return; gameOn=on; showCurRun(gameOn?rawRun:null); };
-  if(!gameTimer){ gameTimer=setInterval(look,10000); look(); } }
+function gameWatch(){ if(!APP||!APP.gameRunning||gameTimer) return;
+  const look=async()=>{ let on=true; try{ on=!!(await APP.gameRunning()); }catch(e){} if(on!==gameOn){ gameOn=on; showCurRun(gameOn?rawRun:null); } dcPresence(); };
+  gameTimer=setInterval(look,10000); look(); }
 function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence(); if(curPage()==='history') renderRuns();
   ovlPushRun();
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
@@ -3983,15 +3983,23 @@ const dcEsc=x=>String(x).replace(/([*_~`|>\\])/g,'\\$1');
 function discordSetPage(){ const c=dcCfg();
   return `<h4 class="spt">Discord</h4>
     <div class="ovsec">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}
-      <p class="msg">Your Nightfarer and the Nightlord, solo, duo or trio, Normal or Deep of Night, your level and how long the run has lasted. Discord has to be open on this computer.</p></div>
+      <p class="msg">In a run: your Nightfarer and level, the Nightlord, solo, duo or trio, Normal or Deep of Night and how long the run has lasted. Between runs: your Nightfarer in the Roundtable Hold. Discord has to be open on this computer.</p></div>
     <div class="ovsec"><div class="field"><label for="set-dchook">Channel webhook</label><input class="search" id="set-dchook" type="url" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}"></div>
       ${ovTgl('set-dcpost',!!(c.post&&c.hook),'Post each finished run there',!c.hook)}
       <div class="bkbtns"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button></div>
       <p class="msg" id="dcmsg">In Discord: the channel's settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</p></div>`; }
 // the status line: who you play, against whom, and a clock from the moment the run showed up in the save
+// the same status again only once a minute (so it shows up after Discord is opened later)
+let dcLast='', dcLastAt=0;
+function dcPres(d,st,t){ const sig=JSON.stringify([d,st,t]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t).catch(()=>{ dcLast=''; }); }
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
-  // nothing until the match has started (the save has the players then), so not while matchmaking
-  if(!c.rp||!curRun||!NLORD[curRun.nl]||!curRun.team){ D.presence(null).catch(()=>{}); return; }
+  if(!c.rp){ dcPres(null,null,null); return; }
+  // no run in a match (none, or still matchmaking): with the game running, your Nightfarer in the Roundtable Hold and your
+  // Deep of Night rating; with it closed, nothing
+  if(!curRun||!NLORD[curRun.nl]||!curRun.team){
+    const dn0=c.rate&&runs.find(r=>r.mode===2);
+    if(gameOn&&profNf&&appSavePath) dcPres(`${nfName(profNf)} · Roundtable Hold`,dn0?'Deep of Night · '+int(rAfter(dn0)):null,null); else dcPres(null,null,null);
+    return; }
   let st=null; try{ st=JSON.parse(localStorage.getItem('nr-dc-start')||'null'); }catch(e){}
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
@@ -4000,7 +4008,7 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night'+(dn?' · '+int(rAfter(dn)):''):'Normal';
   // your level in front (Lvl 1 Revenant vs Libra), under it how many you are
   const mode2=['','Solo','Duo','Trio'][curRun.team]+' · '+mode, who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
-  D.presence(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t).catch(()=>{}); }
+  dcPres(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t); }
 function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
