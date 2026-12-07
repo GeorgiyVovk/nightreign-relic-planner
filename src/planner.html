@@ -840,7 +840,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run .rt .dep{color:var(--muted)} /* the Deep of Night depth badge left of everything, both lines tall; its column stays (empty) on normal runs so the names line up */
 /* big, its number in the middle of the row's height, the rest of the chevrons running out of the card (the row doesn't grow) */
 .run .depc{grid-column:1;grid-row:1 / span 2;align-self:stretch;position:relative}
-.run .depc .depic{position:absolute;left:50%;top:50%;width:68px;height:auto;transform:translate(-50%,-27.5%);display:block;pointer-events:auto;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent 78%);mask-image:linear-gradient(180deg,#000 45%,transparent 78%)}
+.run .depc .depic{position:absolute;left:50%;top:50%;width:64px;max-width:none;height:auto;transform:translate(-50%,-37%);opacity:.7;display:block;pointer-events:auto;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent 78%);mask-image:linear-gradient(180deg,#000 45%,transparent 78%)}
 .run .nl,.run .meta{grid-column:2} .run .rt .rating{font-size:16px;font-weight:600;color:var(--accent)} .run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)}
 .rbody{border-top:1px solid var(--line);padding:10px 12px 12px}
 .rcount{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin-bottom:10px}
