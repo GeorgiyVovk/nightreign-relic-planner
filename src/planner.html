@@ -782,7 +782,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 /* the result's colour runs down the left of the row itself only, not along what opens under it */
 .run{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);--res:var(--bad)}
 .run.win{--res:var(--good)}
-.run > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:center;padding:9px 12px 9px 14px;border-radius:var(--r-md);box-shadow:inset 3px 0 0 var(--res)}
+.run > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:3px 16px;align-items:center;padding:9px 12px 9px 14px;border-radius:var(--r-md);box-shadow:inset 3px 0 0 var(--res)}
 .run[open] > summary{border-radius:var(--r-md) var(--r-md) 0 0}
 .run > summary::-webkit-details-marker{display:none}
 .run > summary:hover{background-color:var(--hov)}
@@ -831,13 +831,15 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .redit{color:var(--bad)} .rpl .st.redit,.ptabs .pnick.redit{color:var(--bad)} .rpl .st.redit{font-weight:600}
 .run .meta .old,.htab .old{color:var(--muted)}
 .htab tr.faintrow td{color:var(--muted)}
-.run .rt{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+.run .rt{grid-column:3;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 @media (max-width:560px){
   .hstats{gap:6px} .hstat{padding:8px 10px} .hstat .v{font-size:20px}
-  .run > summary{grid-template-columns:minmax(0,1fr)}
-  .run .rt{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+  .run > summary{grid-template-columns:44px minmax(0,1fr)}
+  .run .rt{grid-column:2;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 }
-.run .rt .dep{color:var(--muted)} .run .rt .rating{font-size:16px;font-weight:600;color:var(--accent)} .run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)}
+.run .rt .dep{color:var(--muted)} /* the Deep of Night depth badge left of everything, both lines tall; its column stays (empty) on normal runs so the names line up */
+.run .depc{grid-column:1;grid-row:1 / span 2;align-self:center;display:flex;justify-content:center} .run .depc .depic{width:44px;height:auto;display:block}
+.run .nl,.run .meta{grid-column:2} .run .rt .rating{font-size:16px;font-weight:600;color:var(--accent)} .run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)}
 .rbody{border-top:1px solid var(--line);padding:10px 12px 12px}
 .rcount{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin-bottom:10px}
 .rcount b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600}
@@ -2182,6 +2184,8 @@ const runNl = r => (r.u?'Everdark ':'')+nlName(r.nl);   // r.u: the run's Nightl
 // a Nightlord's medallion as a row's background: the class that sets it, or nothing where the page has no medallions
 const nlBg = nl => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NL'+(nl%10))?` nlbg nlb${nl%10}`:''; };
 // a game picture whole, as an icon (Stats tables): NL0…NL9 medallions, NF1…NF10 portraits
+// the Deep of Night depth as the game's badge (Depth 4 in words for screen readers and on hover)
+const depIcon = n => { const OC=window.NROverlayCard, src=n>=1&&n<=5&&OC&&OC.img?OC.img('dep'+n):''; return src?`<img class="depic" src="${src}" alt="Depth ${n}" title="Depth ${n}">`:`<span class="dep">Depth ${n} · </span>`; };
 const gameIcon = (k,cls) => { const OC=window.NROverlayCard, src=OC&&OC.img?OC.img(k):''; return src?`<img class="gic${cls?' '+cls:''}" src="${src}" alt="">`:''; };
 // a Nightfarer's portrait the same way (Nightfarer number 1 Wylder … 10 Undertaker)
 const nfBg = c => { const OC=window.NROverlayCard; return OC&&OC.img&&OC.img('NF'+c)?` nlbg nfb${c}`:''; };
@@ -2349,13 +2353,13 @@ function histRunHtml(r){
   const res=r.win?'Victory':'Defeat on '+dayName(r.day);
   // the date goes first on the right, on the same line as the run time, so the row keeps its two lines
   const dur=`<span class="rdate">${runDate(r.t)}</span>`+(r.dur?` · <span class="dur" title="Run time">${runTime(r.dur)}</span>`:'');
-  const rt=don?`<span>${dur}</span><span title="Rating before: ${int(r.rb)}"><span class="dep">Depth ${r.db}</span> · <b class="rating">${int(rAfter(r))}</b> <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span></span>`:`<span>${dur}</span><span class="dep">Normal</span>`;
+  const rt=don?`<span>${dur}</span><span title="Rating before: ${int(r.rb)}"><b class="rating">${int(rAfter(r))}</b> <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span></span>`:`<span>${dur}</span><span class="dep">Normal</span>`;
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
       <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary class="${nlBg(r.nl).trim()}">
-    <span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</small></span>
+    <span class="depc">${don?depIcon(r.db):''}</span><span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</small></span>
     <span class="meta"><span class="res">${res}</span> · ${team}${flag}</span><span class="rt">${rt}</span></summary>
     <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div></div></details>`;
 }

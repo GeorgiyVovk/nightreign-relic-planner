@@ -17,6 +17,8 @@ const GAME_ICONS = ['Physical', 'Strike', 'Slash', 'Pierce', 'Magic', 'Fire', 'L
   'relR', 'relB', 'relY', 'relG', 'relDR', 'relDB', 'relDY', 'relDG',
   // a vessel's slots, by colour (W: any colour), in the vessel picker
   'urnR', 'urnB', 'urnY', 'urnG', 'urnW',
+  // the Deep of Night depth badges, depth 1 … 5
+  'dep1', 'dep2', 'dep3', 'dep4', 'dep5',
   // relics with one or two effects look smaller in the game (Delicate, Polished): their own pictures, standard and deep
   ...['1', '2', 'D1', 'D2'].flatMap(k => ['R', 'B', 'Y', 'G'].map(c => 'rel' + k + c)),
   // the named relics' own pictures (a Night of … and its Dark Night share one)
