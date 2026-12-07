@@ -3536,15 +3536,19 @@ function svCurrentRun(entries){
   // Nightlord (+46 and +48 taken as mode and Everdark, laid out like the block below; 0 in every save seen)
   const s=R+28+100*1872, on=s+64<=d.length&&d[s]===1&&(sv32(d,s+5)>>>0)>lastN;
   const t0=on?((sv32(d,s+13)>>>0)*2**32+(sv32(d,s+9)>>>0))/1e4-11644473600000:0, start=t0>1.6e12&&t0<4e12?Math.round(t0):0;
+  // the block is the run's history record as it will be (one byte in): once the match has started it has the players,
+  // so how many you are and the Nightfarer you play (not yet while matchmaking)
+  const pq=on?[92,684,1276].map(o=>s+1+o).filter(q=>d[q]||d[q+1]):[], team=pq.length, ch=team&&d[pq[0]+34]<=SV_CHARS.length?d[pq[0]+34]:0;
+  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{})};
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
-    if(mode<=2&&NLORD[nl]&&ev<=1&&stamp>last) return {mode,nl,ev:ev===1,stamp,...(start?{start}:{})}; }
+    if(mode<=2&&NLORD[nl]&&ev<=1&&stamp>last) return {mode,nl,ev:ev===1,stamp,...extra}; }
   // solo normal runs: only the block after the history
   if(!on) return null;
   const stamp=sv32(d,s+33)>>>0, nl=d[s+47], mode=d[s+46]<=2?d[s+46]:0, ev=d[s+48]===1;
   if(!NLORD[nl]||stamp<=last) return null;
-  return {mode,nl,ev,stamp,...(start?{start}:{})};
+  return {mode,nl,ev,stamp,...extra};
 }
 async function parseSave(buffer){
   const entries=await svDecrypt(buffer); const profile=entries.get(10);
@@ -3910,13 +3914,13 @@ async function autoSet(on,tray){ try{ const a=await APP.autostart.set(on,tray); 
 /* ============ DISCORD ============ */
 // the run in your Discord status (app only, through the Discord app), finished runs posted to a channel's webhook (app only),
 // and the build copied as a Discord message (app and website)
-const dcCfg=()=>Object.assign({rp:true,hook:'',post:false},setGet().dc||{});
+const dcCfg=()=>Object.assign({rp:true,rate:true,hook:'',post:false},setGet().dc||{});
 function dcSet(p){ const o=setGet(); o.dc=Object.assign(dcCfg(),p); setSave(o); }
 const dcEsc=x=>String(x).replace(/([*_~`|>\\])/g,'\\$1');
 function discordSetPage(){ const c=dcCfg();
   return `<h4 class="spt">Discord</h4>
-    <div class="ovsec">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}
-      <p class="msg">Your Nightfarer, the Nightlord and how long the run has lasted. Discord has to be open on this computer.</p></div>
+    <div class="ovsec">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}
+      <p class="msg">Your Nightfarer and the Nightlord, solo, duo or trio, Normal or Deep of Night, and how long the run has lasted. Discord has to be open on this computer.</p></div>
     <div class="ovsec"><div class="field"><label for="set-dchook">Channel webhook</label><input class="search" id="set-dchook" type="url" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}"></div>
       ${ovTgl('set-dcpost',!!(c.post&&c.hook),'Post each finished run there',!c.hook)}
       <div class="bkbtns"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button></div>
@@ -3929,8 +3933,9 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
   // one line who against what (ED: Everdark), under it the mode, with your rating as the last Deep of Night run left it
-  const dn=curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night'+(dn?' · '+int(rAfter(dn)):''):'Normal';
-  D.presence(`As ${curRun.nf?nfName(curRun.nf):build.char} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode,t).catch(()=>{}); }
+  const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night'+(dn?' · '+int(rAfter(dn)):''):'Normal';
+  const mode2=(curRun.team?['','Solo','Duo','Trio'][curRun.team]+' · ':'')+mode, who=curRun.ch||curRun.nf;   // how many: once the match started
+  D.presence(`As ${who?nfName(who):build.char} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t).catch(()=>{}); }
 function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
@@ -4443,7 +4448,8 @@ document.addEventListener('change', ev=>{
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }
   if(t.id==='set-preclose'){ const o=setGet(); o.preClose=t.checked; setSave(o); renderHistory(); return; }
   if(t.id==='set-autostart'){ autoSet(t.checked,autoSt.tray); return; }
-  if(t.id==='set-dcrp'||t.id==='set-dcpost'){ dcSet(t.id==='set-dcrp'?{rp:t.checked}:{post:t.checked}); if(t.id==='set-dcrp') dcPresence(); return; }
+  if(t.id==='set-dcrp'||t.id==='set-dcpost'){ dcSet(t.id==='set-dcrp'?{rp:t.checked}:{post:t.checked}); if(t.id==='set-dcrp'){ dcPresence(); openSettings('discord'); } return; }
+  if(t.id==='set-dcrate'){ dcSet({rate:t.checked}); dcPresence(); return; }
   if(t.id==='set-dchook'){ const v=t.value.trim(); dcSet({hook:v,post:v?(dcCfg().hook?dcCfg().post:true):false}); openSettings('discord'); return; }
   if(t.id==='set-autotray'){ autoSet(autoSt.on,t.checked); return; }
   if(t.id==='set-closetray'||t.id==='set-mintray'){ const o=setGet(); o[t.id==='set-closetray'?'closeTray':'minTray']=t.checked; setSave(o); trayApply(); return; }
