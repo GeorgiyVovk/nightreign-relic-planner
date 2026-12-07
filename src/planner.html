@@ -3531,15 +3531,20 @@ function svCurrentRun(entries){
   const R=bFind(d,[0x52,0x53,0x43,0x4c]); if(R<64) return null;
   let last=0, lastN=0; for(let k=0;k<100;k++){ const q=R+28+k*1872; if(q+1872>d.length) break; const n=sv32(d,q+4)>>>0; if(!n||n===0xffffffff) continue; last=Math.max(last,sv32(d,q+32)>>>0); lastN=Math.max(lastN,n); }
   // Deep of Night and online runs: a block just before the run history
+  // a block right after the run history: +0 is 1 while a run goes on, +5 the run's number, +9 when it started (the game's
+  // local time as a Windows file time, the same as the run's date in the history once it ends), +33 its stamp, +47 the
+  // Nightlord (+46 and +48 taken as mode and Everdark, laid out like the block below; 0 in every save seen)
+  const s=R+28+100*1872, on=s+64<=d.length&&d[s]===1&&(sv32(d,s+5)>>>0)>lastN;
+  const t0=on?((sv32(d,s+13)>>>0)*2**32+(sv32(d,s+9)>>>0))/1e4-11644473600000:0, start=t0>1.6e12&&t0<4e12?Math.round(t0):0;
+  // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
-    if(mode<=2&&NLORD[nl]&&ev<=1&&stamp>last) return {mode,nl,ev:ev===1,stamp}; }
-  // solo normal runs: a block right after the run history. +0 is 1 while a run goes on, +5 the run's number, +33 when it
-  // started, +47 the Nightlord (+46 and +48 taken as mode and Everdark, laid out like the block above; 0 in every save seen)
-  const s=R+28+100*1872; if(s+64>d.length||d[s]!==1) return null;
-  const n=sv32(d,s+5)>>>0, stamp=sv32(d,s+33)>>>0, nl=d[s+47], mode=d[s+46]<=2?d[s+46]:0, ev=d[s+48]===1;
-  if(!NLORD[nl]||n<=lastN||stamp<=last) return null;
-  return {mode,nl,ev,stamp};
+    if(mode<=2&&NLORD[nl]&&ev<=1&&stamp>last) return {mode,nl,ev:ev===1,stamp,...(start?{start}:{})}; }
+  // solo normal runs: only the block after the history
+  if(!on) return null;
+  const stamp=sv32(d,s+33)>>>0, nl=d[s+47], mode=d[s+46]<=2?d[s+46]:0, ev=d[s+48]===1;
+  if(!NLORD[nl]||stamp<=last) return null;
+  return {mode,nl,ev,stamp,...(start?{start}:{})};
 }
 async function parseSave(buffer){
   const entries=await svDecrypt(buffer); const profile=entries.get(10);
@@ -3916,7 +3921,9 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!c.rp||!curRun||!NLORD[curRun.nl]){ D.presence(null).catch(()=>{}); return; }
   let st=null; try{ st=JSON.parse(localStorage.getItem('nr-dc-start')||'null'); }catch(e){}
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
-  D.presence(build.char,'vs '+(curRun.ev?'Everdark ':'')+NLORD[curRun.nl][0],st.t).catch(()=>{}); }
+  // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
+  const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
+  D.presence('As '+build.char,'vs '+(curRun.ev?'Everdark ':'')+NLORD[curRun.nl][0],t).catch(()=>{}); }
 function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
