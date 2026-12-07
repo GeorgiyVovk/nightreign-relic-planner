@@ -790,7 +790,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
    bottom are cut off, fading out to the right (.nlb0 … .nlb9 set --nlbg, made once from the game icons) */
 .nlbg{position:relative;overflow:hidden;isolation:isolate}
 .nlbg::before{content:"";position:absolute;z-index:-1;left:-4px;top:50%;width:var(--nlbw,120px);aspect-ratio:1;transform:translateY(-50%);background:var(--nlbg) center/contain no-repeat;-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent 92%);mask-image:linear-gradient(90deg,#000 35%,transparent 92%);opacity:var(--nlbo,.4);pointer-events:none}
-.run > summary.nlbg{--nlbw:150px}
+.run > summary.nlbg{--nlbw:150px;--nlbo:.22}   /* faint enough that the text over it stays readable */
 /* Stats: the medallion or portrait whole, in a column of its own; a Nightlord's spans its Everdark row too */
 .htab .icc{width:66px;padding:4px 10px 4px 0!important;text-align:left;vertical-align:middle}
 /* the medallion spans the Nightlord's and its Everdark row: it keeps the line under the pair */
@@ -821,9 +821,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .rpl.nlbg .who{justify-content:flex-start}
 .run .nl small{font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
 .run .nlunk{color:var(--rar2)}
-.run .res{font-size:12px;font-weight:600;color:var(--bad);white-space:nowrap}
+.run .res{font-weight:600;color:var(--bad);white-space:nowrap}
 .run.win .res{color:var(--good)}
-.run .meta{font-size:12px;color:var(--muted);min-width:0}
+.run .meta{font-size:14px;color:var(--muted);min-width:0}
 /* your part of the line (Nightfarer and preset) a step lighter than the rest, same weight */
 .run .meta .you{color:var(--fg);white-space:nowrap} .run .meta .mate{color:var(--fg)}
 .redit{color:var(--bad)} .rpl .st.redit,.ptabs .pnick.redit{color:var(--bad)} .rpl .st.redit{font-weight:600}
@@ -835,7 +835,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
   .run > summary{grid-template-columns:minmax(0,1fr)}
   .run .rt{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 }
-.run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)}
+.run .rt .dep{color:var(--muted)} .run .rt .rating{font-size:16px;font-weight:600;color:var(--accent)} .run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)}
 .rbody{border-top:1px solid var(--line);padding:10px 12px 12px}
 .rcount{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin-bottom:10px}
 .rcount b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600}
@@ -2338,13 +2338,13 @@ const runTime=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s/6
   return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${String(m).padStart(2,'0')}:${x}`; };
 function histRunHtml(r){
   // you first (your Nightfarer and the preset you took), then who you played with
-  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(', ');   // teammates: Nightfarer (name), the name stands out
+  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(' and ');   // teammates: Nightfarer (name), the name stands out
   const team=`<span class="you">${esc(nfName(r.pl[0].ch))}${pm?' · '+presetChip(pm):''}</span>${others?' · with '+others:''}`;
   const edited=r.pl.slice(1).filter(p=>playerEdited(p)).map(p=>p.name), flag=edited.length?` · <span class="redit" title="Relics the game can't make: an edited save">Edited relics: ${esc(edited.join(', '))}</span>`:'';
-  const res=r.win?'Victory':'Defeat · '+dayName(r.day);
+  const res=r.win?'Victory':'Defeat on '+dayName(r.day);
   // the date goes first on the right, on the same line as the run time, so the row keeps its two lines
   const dur=`<span class="rdate">${runDate(r.t)}</span>`+(r.dur?` · <span class="dur" title="Run time">${runTime(r.dur)}</span>`:'');
-  const rt=don?`<span>${dur}</span><span title="Rating before: ${int(r.rb)}">Depth ${r.db} · ${int(rAfter(r))} <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span></span>`:`<span>${dur} · Normal</span>`;
+  const rt=don?`<span>${dur}</span><span title="Rating before: ${int(r.rb)}"><span class="dep">Depth ${r.db}</span> · <b class="rating">${int(rAfter(r))}</b> <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span></span>`:`<span>${dur} · Normal</span>`;
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
@@ -2374,7 +2374,7 @@ function histGear(p){
 function openPlayerDlg(n,i){
   const r=runs.find(x=>x.n===n), p=r&&r.pl[i]; if(!p) return;
   const tabs=r.pl.length>1?`<div class="tabs ptabs" role="tablist" aria-label="Player">${r.pl.map((q,j)=>`<button role="tab" data-act="hplayer" data-run="${r.n}" data-p="${j}" aria-pressed="${j===i}" aria-selected="${j===i}"${j===i?' data-focusnow':''}><span class="pnf">${nfName(q.ch)}</span><span class="pnick">${esc(q.name)}</span>${j&&playerEdited(q)?'<span class="pnick redit">Edited relics</span>':''}</button>`).join('')}</div>`:'';
-  const res=r.win?'Victory':'Defeat · '+dayName(r.day);
+  const res=r.win?'Victory':'Defeat on '+dayName(r.day);
   openOv(`<div class="dlg pdlg" role="dialog" aria-modal="true" aria-label="${esc(p.name)}: gear"><div class="dh"><div class="pdh"><h3>${esc(runNl(r))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small></h3><span class="msg"><span class="${r.win?'pwin':'ploss'}">${res}</span> · ${runDate(r.t)}</span></div><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"${tabs?'':' data-autofocus'}></button></div>${tabs}
     <div class="pstat">${tabs?'':`<span><b>${esc(p.name)}</b> ${nfName(p.ch)}</span>`}<span>Lv <b>${p.lv}</b></span><span><b>${p.kills}</b> kills</span><span><b>${int(p.runes)}</b> runes</span><button class="btn sm pcalc" data-act="runcalc" data-run="${r.n}" data-p="${i}" title="Put ${esc(p.name)}'s relics, talismans and weapons from this run on the Build page and in the Damage calculator">Try this build</button></div><div class="rpl pgear">${histGear(p)}</div></div>`);
 }
@@ -3913,7 +3913,7 @@ function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
     `${r.win?'🏆 Victory':'💀 Defeat on '+dayName(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · Deep of Night ${int(rAfter(r))} ${dcDelta(rAfter(r)-r.rb)}`:''}`,
-    mates.length?'With '+mates.map(p=>`${dcEsc(p.name)} (${nfName(p.ch)})`).join(', '):'Solo'].join('\n'); }
+    ...(mates.length?['With '+mates.map(p=>`${nfName(p.ch)} (${dcEsc(p.name)})`).join(' and ')]:[])].join('\n'); }   // same as History: Nightfarer (name), nothing when solo
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
 const dcWait=new Map();
 async function dcPostRuns(list,prof,later){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
