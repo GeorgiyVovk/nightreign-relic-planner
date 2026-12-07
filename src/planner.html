@@ -1071,6 +1071,7 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
       <div class="presetrow">
         <select id="f-preset" aria-label="Preset"></select>
         <button class="btn" data-act="presetdlg">Save preset</button>
+        <button class="btn" data-act="dccopy">Copy for Discord</button>
       </div>
       <div class="pickrow">
         <select id="f-char" aria-label="Nightfarer"></select>
@@ -3601,7 +3602,7 @@ async function importSaveSlot(slot, opt={}){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
     const old=!fresh&&hs.length&&runs.length&&runs[0].v!==HIST_V;   // kept by an older version, with less in it
     if(fresh||old){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old) renderHistory(); }
-    if(fresh&&APP){ const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); }
+    if(fresh&&APP){ const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); dcPostRuns(hs.slice(0,fresh).reverse(),slot.name); }
     const sig=JSON.stringify([rows,slot.presets||[]]);
     // a run that just ended with a teammate whose relics the game can't make: say so right away (the save has teammates'
     // relics only once the run is over)
@@ -3705,7 +3706,7 @@ function nlWeak(nl,ev){ const parts=NL_PARTS[nl]||[], is=z=>parts.some(p=>z.n===
   const res=WEAK_ST.map((_,i)=>{ const v=es.map(z=>z.res[i]||0).filter(x=>x>0); return v.length?Math.min(...v):0; });
   const st=WEAK_ST.map(([n,c],i)=>({n,c,v:res[i]})).filter(w=>w.v>0&&w.v<900).sort((a,b)=>a.v-b.v).map(({n,c,v})=>({n,c,lv:v<=200?1:v<=400?2:3}));
   return {dmg,st}; }
-function setCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return;
+function setCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence();
   try{ localStorage.setItem(OVL_RUN,JSON.stringify(runCard(curRun))); }catch(e){}
   if(APP&&APP.overlay&&ovlGet().on) APP.overlay.run(runCard(curRun));
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
@@ -3865,7 +3866,7 @@ function updatesPage(){ const s=setGet();
       ${ovTgl('set-updstart',s.updStart,'Check for updates when the app starts and every 30 minutes')}
       <div class="btns"><button class="btn" data-act="updcheck" ${upd.st==='checking'||upd.st==='installing'?'disabled':''}>Check for updates</button></div>
       <div role="status">${st}</div></div>`; }
-const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['updates','Updates'],['history','History']];
+const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['discord','Discord'],['updates','Updates'],['history','History']];
 const setPages=()=>SET_PAGES.filter(([k])=>APP||k==='history'||k==='backups');   // the website has History, and Backups with only your data file
 if(!APP){ const b=document.getElementById('ovbtn'); if(b) b.hidden=false; }
 // the app's tray icon is always there; these make the close and minimize buttons hide the planner in it
@@ -3883,6 +3884,39 @@ function windowSetPage(){ const s=setGet();
 let autoSt={on:false,tray:false,err:''};
 async function autoRefresh(){ if(!APP||!APP.autostart) return; try{ const a=await APP.autostart.get(); autoSt={on:!!a.on,tray:!!a.tray,err:''}; }catch(e){} if($('#setdlg')&&setPage==='window') openSettings('window'); }
 async function autoSet(on,tray){ try{ const a=await APP.autostart.set(on,tray); autoSt={on:!!a.on,tray:!!a.tray,err:''}; }catch(e){ autoSt.err=String(e); } if($('#setdlg')&&setPage==='window') openSettings('window'); }
+/* ============ DISCORD ============ */
+// the run in your Discord status (app only, through the Discord app), finished runs posted to a channel's webhook (app only),
+// and the build copied as a Discord message (app and website)
+const dcCfg=()=>Object.assign({rp:true,hook:'',post:false},setGet().dc||{});
+function dcSet(p){ const o=setGet(); o.dc=Object.assign(dcCfg(),p); setSave(o); }
+const dcEsc=x=>String(x).replace(/([*_~`|>\\])/g,'\\$1');
+function discordSetPage(){ const c=dcCfg();
+  return `<h4 class="spt">Discord</h4>
+    <div class="ovsec">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}
+      <p class="msg">Your Nightfarer, the Nightlord and how long the run has lasted. Discord has to be open on this computer.</p></div>
+    <div class="ovsec"><div class="field"><label for="set-dchook">Channel webhook</label><input class="search" id="set-dchook" type="url" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}"></div>
+      ${ovTgl('set-dcpost',!!(c.post&&c.hook),'Post each finished run there',!c.hook)}
+      <div class="bkbtns"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button></div>
+      <p class="msg" id="dcmsg">In Discord: the channel's settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</p></div>`; }
+// the status line: who you play, against whom, and a clock from the moment the run showed up in the save
+function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
+  if(!c.rp||!curRun||!NLORD[curRun.nl]){ D.presence(null).catch(()=>{}); return; }
+  let st=null; try{ st=JSON.parse(localStorage.getItem('nr-dc-start')||'null'); }catch(e){}
+  if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
+  D.presence(build.char,'vs '+(curRun.ev?'Everdark ':'')+NLORD[curRun.nl][0],st.t).catch(()=>{}); }
+function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
+  return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
+    `${r.win?'🏆 Victory':'💀 Defeat on '+dayName(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · Deep of Night ${int(r.rb)} → ${int(rAfter(r))}`:''}`,
+    mates.length?'With '+mates.map(p=>`${dcEsc(p.name)} (${nfName(p.ch)})`).join(', '):'Solo'].join('\n'); }
+async function dcPostRuns(list,prof){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
+  for(const r of list){ try{ await APP.discord.post(c.hook,dcRunText(r,prof)); }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return; } } }
+// the build on screen as a Discord message: one line per slot, the relic's colour as a square, curses in italics
+function dcBuildText(){ const ch=build.char, code=curCode(), sl=curSlots(), p=build.temp?null:build.presets.find(x=>x.id===build.activePreset[ch]);
+  const E={R:'🟥',B:'🟦',Y:'🟨',G:'🟩',W:'⬜'}, nm=e=>EBY[e]?EBY[e].n:e;
+  const line=i=>{ const r=sl[i]&&relicById(sl[i]); if(!r) return `${E[code[i]]||'⬜'} —`;
+    const fx=(r.effects||[]).map(nm).join(' · '), cu=(r.curses||[]).map(nm).join(' · ');   // names have commas of their own
+    return `${E[r.color]||'⬜'} ${isNamed(r)?`**${dcEsc(r.name)}**: `:''}${dcEsc(fx)}${cu?` · *${dcEsc(cu)}*`:''}`; };
+  return [`**${ch}**${build.temp?'':' · '+curVessel()}${p?' · '+dcEsc(p.name):''}`,'**Standard relics**',line(0),line(1),line(2),'**Deep relics**',line(3),line(4),line(5)].join('\n'); }
 /* ============ SAVE BACKUPS (desktop app) ============ */
 // Copies of the save in the app's folder; the save itself is only read. When: after each run, after a victory, when the app
 // starts, when it closes (the app does that one itself, with what bkSync last told it). Pinned copies don't count to the limit.
@@ -4011,7 +4045,7 @@ function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel')
   if(!setPages().some(([k])=>k===setPage)) setPage=setPages()[0][0];
   openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
     <div class="setwrap"><nav class="stabs" aria-label="Settings pages">${setPages().map(([k,n])=>`<button data-act="setpage" data-p="${k}"${k===setPage?' aria-current="page"':''}>${n}${k==='updates'&&upd.st==='new'?'<i class="sdot" title="Update available" aria-label="update available"></i>':''}</button>`).join('')}</nav>
-    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():overlayPage()}</div></div></div>`);
+    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():setPage==='discord'?discordSetPage():overlayPage()}</div></div></div>`);
   if(setPage==='overlay') startPreview();
   const np=document.querySelector('#setdlg .setpanel'); if(np){ np.scrollTop=keep; const na=aSel&&np.querySelector(aSel); if(na) np.scrollTop+=na.getBoundingClientRect().top-aTop; }
   if(setPage==='backups') bkRenderList(); }
@@ -4237,6 +4271,9 @@ document.addEventListener('click', async ev=>{
   if(a==='bkaskyes'){ bkLimSet(bkAsk.k,bkAsk.v,true); return; }
   if(a==='bkaskno'){ bkAsk=null; openSettings('backups'); return; }
   if(a==='bknow'){ backupNow('manual'); return; }
+  if(a==='dccopy'){ const txt=dcBuildText(); try{ await navigator.clipboard.writeText(txt); toast('Build copied: paste it in Discord.'); }catch(e){ toast("Couldn't copy to the clipboard.",'bad'); } return; }
+  if(a==='dctest'){ const m=$('#dcmsg'), c=dcCfg(); if(!APP||!APP.discord||!c.hook) return; if(m) m.textContent='Sending…';
+    APP.discord.post(c.hook,'Nightreign Companion can post here.').then(()=>{ if(m){ m.textContent='Sent. Check the channel.'; } }).catch(e=>{ if(m){ m.innerHTML=`<span class="bad">${esc(String(e))}</span>`; } }); return; }
   if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
   if(a==='bkpin'){ const old=t.dataset.name; if(APP&&APP.backup) APP.backup.pin(old,t.dataset.pin!=='1').then(n=>{ if(n&&n!==old&&bkOpen.delete(old)) bkOpen.add(n); bkRenderList(); }).catch(e=>toast(String(e),'bad')); return; }
   if(a==='updcheck'){ checkUpdates(false); return; }
@@ -4345,7 +4382,7 @@ document.addEventListener('change', ev=>{
     if(!p){ build.activePreset[build.char]=null; saveBuildSoon(); renderPresets(); return; }
     build.char=p.char; build.vessel[p.char]=p.vessel; build.slots[p.char+'|'+p.vessel]=p.slots.slice(); build.activePreset[p.char]=p.id; ui.pick=null; saveBuildSoon(); renderAll(); return; }
   if(t.id==='d-preset'){ calcState().preset=t.value||null; saveBuildSoon(); renderCombat(); renderResults(); return; }
-  if(t.id==='f-char'){ exitTemp(); build.char=t.value; ui.pick=null; saveBuildSoon(); renderAll(); return; }
+  if(t.id==='f-char'){ exitTemp(); build.char=t.value; ui.pick=null; saveBuildSoon(); renderAll(); dcPresence(); return; }
   if(t.id==='f-level2'){ calcState().level=+t.value; saveBuildSoon(); renderCombat(); renderResults(); return; }
   if(t.id==='f-level'){ build.level=+t.value; saveBuildSoon(); renderResults(); return; }
   if(t.id==='sp-pick'){ const ws=weaponState(); ws.sp[ws.mode]=+t.value; saveBuildSoon(); renderCombat(); renderResults(); return; }
@@ -4372,6 +4409,8 @@ document.addEventListener('change', ev=>{
   if(t.id==='set-keepoldpre'){ const o=setGet(); o.keepOldPre=t.checked; setSave(o); _pm=null; renderHistory(); return; }
   if(t.id==='set-preclose'){ const o=setGet(); o.preClose=t.checked; setSave(o); renderHistory(); return; }
   if(t.id==='set-autostart'){ autoSet(t.checked,autoSt.tray); return; }
+  if(t.id==='set-dcrp'||t.id==='set-dcpost'){ dcSet(t.id==='set-dcrp'?{rp:t.checked}:{post:t.checked}); if(t.id==='set-dcrp') dcPresence(); return; }
+  if(t.id==='set-dchook'){ const v=t.value.trim(); dcSet({hook:v,post:v?(dcCfg().hook?dcCfg().post:true):false}); openSettings('discord'); return; }
   if(t.id==='set-autotray'){ autoSet(autoSt.on,t.checked); return; }
   if(t.id==='set-closetray'||t.id==='set-mintray'){ const o=setGet(); o[t.id==='set-closetray'?'closeTray':'minTray']=t.checked; setSave(o); trayApply(); return; }
   if(t.id==='set-updstart'){ const o=setGet(); o.updStart=t.checked; setSave(o); if(t.checked&&!updTimer) scheduleUpdateChecks(); return; }

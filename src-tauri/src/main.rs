@@ -64,6 +64,8 @@ struct AppState {
     close_to_tray: AtomicBool,
     /// the overlay is unlocked, being dragged to a new place
     ov_moving: AtomicBool,
+    /// the connection to the Discord app on this computer, for the status line; None until there is something to show
+    discord: Mutex<Option<discord_rich_presence::DiscordIpcClient>>,
     min_to_tray: AtomicBool,
     /// whether the planner window has the focus, so a restart after a crash knows whether to come to the front
     main_focused: AtomicBool,
@@ -1141,7 +1143,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import, discord_presence, discord_post])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
@@ -1150,6 +1152,69 @@ fn main() {
                 backup_from_config(app, "close", true);
             }
         });
+}
+
+/// The app's application id on Discord (Developer Portal), for Rich Presence.
+const DISCORD_APP_ID: &str = "1579379290691338250";
+
+/// Sets the Discord status line: details over state, and a "for 12:34" clock from start (Unix seconds).
+/// No details clears it. Quietly does nothing when Discord isn't running; tries again next time.
+#[tauri::command]
+async fn discord_presence(details: Option<String>, state: Option<String>, start: Option<i64>, app: AppHandle) -> Result<(), String> {
+    use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
+    let st = app.state::<AppState>();
+    let mut slot = st.discord.lock().map_err(|e| e.to_string())?;
+    let Some(details) = details.filter(|d| !d.is_empty()) else {
+        if let Some(mut c) = slot.take() {
+            let _ = c.clear_activity();
+            let _ = c.close();
+        }
+        return Ok(());
+    };
+    if slot.is_none() {
+        let mut c = DiscordIpcClient::new(DISCORD_APP_ID).map_err(|e| e.to_string())?;
+        if c.connect().is_err() {
+            return Ok(()); // Discord isn't open
+        }
+        *slot = Some(c);
+    }
+    let mut a = activity::Activity::new().details(&details);
+    if let Some(s) = state.as_deref().filter(|s| !s.is_empty()) {
+        a = a.state(s);
+    }
+    if let Some(t) = start {
+        a = a.timestamps(activity::Timestamps::new().start(t));
+    }
+    let c = slot.as_mut().unwrap();
+    if c.set_activity(a.clone()).is_err() {
+        // Discord was closed and opened again: one new connection, then leave it for next time
+        let _ = c.close();
+        *slot = None;
+        let mut n = DiscordIpcClient::new(DISCORD_APP_ID).map_err(|e| e.to_string())?;
+        if n.connect().is_ok() && n.set_activity(a).is_ok() {
+            *slot = Some(n);
+        }
+    }
+    Ok(())
+}
+
+/// Posts a message to a Discord channel through its webhook (Channel settings > Integrations > Webhooks > Copy URL).
+#[tauri::command]
+async fn discord_post(url: String, content: String) -> Result<(), String> {
+    let ok = ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://canary.discord.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/"];
+    if !ok.iter().any(|p| url.starts_with(p)) {
+        return Err("That isn't a Discord webhook link.".into());
+    }
+    let body = serde_json::json!({ "content": content, "allowed_mentions": { "parse": [] } });
+    match ureq::post(&url).timeout(std::time::Duration::from_secs(15)).set("Content-Type", "application/json").send_string(&body.to_string()) {
+        Ok(_) => Ok(()),
+        Err(ureq::Error::Status(code, _)) => Err(match code {
+            401 | 404 => "Discord doesn't know this webhook: it was deleted or the link is wrong.".into(),
+            429 => "Discord asks to slow down; try again in a minute.".into(),
+            _ => format!("Discord answered {code}."),
+        }),
+        Err(_) => Err("Couldn't reach Discord. Check the internet connection.".into()),
+    }
 }
 
 #[cfg(test)]

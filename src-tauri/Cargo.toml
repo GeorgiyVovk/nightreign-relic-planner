@@ -1,6 +1,6 @@
 [package]
 name = "nightreign-relic-planner"
-version = "0.93.18"
+version = "0.94.0"
 description = "Plan Elden Ring Nightreign relic loadouts from your own save"
 authors = ["GeorgiyVovk"]
 license = "MIT"
@@ -19,6 +19,9 @@ tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
+# Discord: the status line (Rich Presence, through the Discord app on this computer) and posting runs to a channel's webhook
+discord-rich-presence = "0.2"
+ureq = "2"
 
 # to hear when WebView2's own processes die (an overlay tool hooked into them, say) and come back on its own
 [target.'cfg(windows)'.dependencies]
