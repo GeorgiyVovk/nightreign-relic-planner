@@ -2338,7 +2338,7 @@ const runTime=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s/6
   return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${String(m).padStart(2,'0')}:${x}`; };
 function histRunHtml(r){
   // you first (your Nightfarer and the preset you took), then who you played with
-  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>nfName(p.ch)).join(', ');
+  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${nfName(p.ch)} (${p.name})`).join(', ');   // teammates: Nightfarer (name)
   const team=`<span class="you">${esc(nfName(r.pl[0].ch))}${pm?' · '+presetChip(pm):''}</span> · ${others?'with '+esc(others):'solo'}`;
   const edited=r.pl.slice(1).filter(p=>playerEdited(p)).map(p=>p.name), flag=edited.length?` · <span class="redit" title="Relics the game can't make: an edited save">Edited relics: ${esc(edited.join(', '))}</span>`:'';
   const res=r.win?'Victory':'Defeat · '+dayName(r.day);
@@ -2350,7 +2350,7 @@ function histRunHtml(r){
       <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary class="${nlBg(r.nl).trim()}">
     <span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small>${r.u?'<span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</span>
-    <span class="meta"><span class="res">${res}</span> · ${runDate(r.t)} · ${team}${flag}</span><span class="rt">${rt}</span></summary>
+    <span class="meta"><span class="res">${res}</span> · ${team}${flag}</span><span class="rt"><span class="rdate">${runDate(r.t)}</span>${rt}</span></summary>
     <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div></div></details>`;
 }
 // a player's weapons (left), talismans and relics (right), for the gear window
