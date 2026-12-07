@@ -977,7 +977,10 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
    (mirrored for the left hand) */
 .arm{position:relative}
 .arm.fold{border:1px solid var(--line);background:linear-gradient(180deg,var(--surface),var(--bg))}
+/* the empty hand: the whole card is the button and lights up as one, like an empty relic slot */
+.arm.fold{padding:0} .arm.fold .armadd{border-radius:calc(var(--r-md) - 1px);min-height:102px}
 .arm.fold:hover{border-color:var(--line2)}
+.arm .armadd:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 7%,var(--surface)),var(--bg))}
 .arm .armadd{justify-content:center;gap:10px;padding:0}
 .arm .armadd .plus{display:block;width:22px;height:22px;opacity:.6;transition:opacity .15s}
 .arm .armadd .plus::before{width:22px;height:1.5px} .arm .armadd .plus::after{width:1.5px;height:22px}
