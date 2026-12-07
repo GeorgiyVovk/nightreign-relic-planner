@@ -2344,7 +2344,7 @@ function histRunHtml(r){
   const res=r.win?'Victory':'Defeat · '+dayName(r.day);
   // the date goes first on the right, on the same line as the run time, so the row keeps its two lines
   const dur=`<span class="rdate">${runDate(r.t)}</span> · `+(r.dur?`<span class="dur" title="Run time">${runTime(r.dur)}</span> · `:'');
-  const rt=don?`<span>${dur}Depth ${r.db}</span><span title="Rating before: ${int(r.rb)}">${int(rAfter(r))} <span class="${d>0?'up':d<0?'down':''}">(${d>0?'+':d<0?'−':'±'}${int(Math.abs(d))})</span></span>`:`<span>${dur}Normal</span>`;
+  const rt=don?`<span>${dur}Depth ${r.db}</span><span title="Rating before: ${int(r.rb)}">${int(rAfter(r))} <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span></span>`:`<span>${dur}Normal</span>`;
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
@@ -3909,9 +3909,10 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   let st=null; try{ st=JSON.parse(localStorage.getItem('nr-dc-start')||'null'); }catch(e){}
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
   D.presence(build.char,'vs '+(curRun.ev?'Everdark ':'')+NLORD[curRun.nl][0],st.t).catch(()=>{}); }
+function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
-    `${r.win?'🏆 Victory':'💀 Defeat on '+dayName(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · Deep of Night ${int(r.rb)} → ${int(rAfter(r))}`:''}`,
+    `${r.win?'🏆 Victory':'💀 Defeat on '+dayName(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · Deep of Night ${int(rAfter(r))} ${dcDelta(rAfter(r)-r.rb)}`:''}`,
     mates.length?'With '+mates.map(p=>`${dcEsc(p.name)} (${nfName(p.ch)})`).join(', '):'Solo'].join('\n'); }
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
 const dcWait=new Map();
