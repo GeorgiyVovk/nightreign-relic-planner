@@ -3601,8 +3601,12 @@ async function importSaveSlot(slot, opt={}){
   if(opt.quiet){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
     const old=!fresh&&hs.length&&runs.length&&runs[0].v!==HIST_V;   // kept by an older version, with less in it
-    if(fresh||old){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old) renderHistory(); }
+    // the game writes a run's record as it ends and fills in the Deep of Night rating after it on a later save:
+    // a record already in History that changed since is taken again
+    const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify(byN.get(r.n))!==JSON.stringify(r));
+    if(fresh||old||upd){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old||upd) renderHistory(); }
     if(fresh&&APP){ const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); dcPostRuns(hs.slice(0,fresh).reverse(),slot.name); }
+    if(upd&&APP) dcPostRuns(hs.slice(0,5),slot.name,true);
     const sig=JSON.stringify([rows,slot.presets||[]]);
     // a run that just ended with a teammate whose relics the game can't make: say so right away (the save has teammates'
     // relics only once the run is over)
@@ -3908,8 +3912,14 @@ function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.sl
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
     `${r.win?'🏆 Victory':'💀 Defeat on '+dayName(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · Deep of Night ${int(r.rb)} → ${int(rAfter(r))}`:''}`,
     mates.length?'With '+mates.map(p=>`${dcEsc(p.name)} (${nfName(p.ch)})`).join(', '):'Solo'].join('\n'); }
-async function dcPostRuns(list,prof){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
-  for(const r of list){ try{ await APP.discord.post(c.hook,dcRunText(r,prof)); }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return; } } }
+// a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
+const dcWait=new Map();
+async function dcPostRuns(list,prof,later){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
+  for(const r of list){
+    if(later){ if(!dcWait.has(r.n)||(r.ra===r.rb&&r.da===r.db)) continue; clearTimeout(dcWait.get(r.n)); dcWait.delete(r.n); }
+    else if(r.mode===2&&r.ra===r.rb&&r.da===r.db){ dcWait.set(r.n,setTimeout(()=>{ dcWait.delete(r.n); dcSend(c,r,prof); },180000)); continue; }
+    if(!await dcSend(c,r,prof)) return; } }
+async function dcSend(c,r,prof){ try{ await APP.discord.post(c.hook,dcRunText(r,prof)); return true; }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return false; } }
 // the build on screen as a Discord message: one line per slot, the relic's colour as a square, curses in italics
 function dcBuildText(){ const ch=build.char, code=curCode(), sl=curSlots(), p=build.temp?null:build.presets.find(x=>x.id===build.activePreset[ch]);
   const E={R:'🟥',B:'🟦',Y:'🟨',G:'🟩',W:'⬜'}, nm=e=>EBY[e]?EBY[e].n:e;
