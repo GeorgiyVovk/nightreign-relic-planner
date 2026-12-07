@@ -752,9 +752,19 @@ async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
 /// the page hears the download's progress as "update:progress" (bytes so far, total). Windows closes the app
 /// to install; elsewhere it restarts.
 #[tauri::command]
-async fn update_install(app: AppHandle) -> Result<(), String> {
-    let found = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
-    let Some(update) = found else { return Err("No update to install".into()) };
+async fn update_install(app: AppHandle, version: Option<String>) -> Result<(), String> {
+    // the version the page found: its own release's latest.json, not ".../releases/latest/...", which GitHub can
+    // still answer with the release before for a minute or two after a new one comes out
+    let ver = version.filter(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'));
+    let updater = match ver {
+        Some(v) => {
+            let url = tauri::Url::parse(&format!("https://github.com/GeorgiyVovk/nightreign-relic-planner/releases/download/v{v}/latest.json")).map_err(|e| e.to_string())?;
+            app.updater_builder().endpoints(vec![url]).map_err(|e| e.to_string())?.build().map_err(|e| e.to_string())?
+        }
+        None => app.updater().map_err(|e| e.to_string())?,
+    };
+    let found = updater.check().await.map_err(|e| e.to_string())?;
+    let Some(update) = found else { return Err("GitHub isn't handing out this update yet; try again in a minute".into()) };
     let (tx, mut got) = (app.clone(), 0u64);
     update
         .download_and_install(

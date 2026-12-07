@@ -834,11 +834,13 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run .rt{grid-column:3;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 @media (max-width:560px){
   .hstats{gap:6px} .hstat{padding:8px 10px} .hstat .v{font-size:20px}
-  .run > summary{grid-template-columns:44px minmax(0,1fr)}
+  .run > summary{grid-template-columns:44px minmax(0,1fr)} .run > summary .depc{grid-row:1 / span 3}
   .run .rt{grid-column:2;grid-row:auto;flex-direction:row;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 }
 .run .rt .dep{color:var(--muted)} /* the Deep of Night depth badge left of everything, both lines tall; its column stays (empty) on normal runs so the names line up */
-.run .depc{grid-column:1;grid-row:1 / span 2;align-self:center;display:flex;justify-content:center} .run .depc .depic{width:44px;height:auto;display:block}
+/* big, its number in the middle of the row's height, the rest of the chevrons running out of the card (the row doesn't grow) */
+.run .depc{grid-column:1;grid-row:1 / span 2;align-self:stretch;position:relative}
+.run .depc .depic{position:absolute;left:50%;top:50%;width:74px;height:auto;transform:translate(-50%,-27.5%);display:block;pointer-events:auto}
 .run .nl,.run .meta{grid-column:2} .run .rt .rating{font-size:16px;font-weight:600;color:var(--accent)} .run .up{color:var(--good)} .run .down{color:var(--bad)} .run .rt .dur{color:var(--muted)}
 .rbody{border-top:1px solid var(--line);padding:10px 12px 12px}
 .rcount{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin-bottom:10px}
@@ -3883,10 +3885,10 @@ async function installUpdate(){
   upd.st='installing'; upd.err=''; upd.prog='Downloading…'; showUpdate(); if($('#setdlg')) openSettings();
   toast(`Updating to ${upd.v}: ${upd.prog}`,'busy');
   const stop=APP.onUpdateProgress(([got,total])=>{ upd.prog=total?`Downloading… ${Math.min(100,Math.round(got/total*100))}%`:`Downloading… ${(got/1048576).toFixed(1)} MB`; if(got&&total&&got>=total) upd.prog='Installing…'; showUpdate(); const el=$('#upd-prog'); if(el) el.textContent=upd.prog; toast(`Updating to ${upd.v}: ${upd.prog}${upd.prog==='Installing…'?' The app closes and opens again.':''}`,'busy'); });
-  try{ await APP.updateInstall(); }
+  try{ await APP.updateInstall(upd.v); }
   catch(e){ stop(); upd.st='new'; const m=String(e||'');
     // a release built without the update files can't install itself: send people to the release page
-    if(/No update|latest\.json|404|signature/i.test(m)) upd.noSelf=true;
+    if(/latest\.json|404|signature/i.test(m)) upd.noSelf=true;
     upd.err=upd.noSelf?"This update can't install itself. Download it from the release page instead.":`Couldn't install the update: ${m}. Try again, or download it from the release page.`;
     showUpdate(); if($('#setdlg')) openSettings(); toast(upd.err,'bad'); } }
 function updatesPage(){ const s=setGet();
