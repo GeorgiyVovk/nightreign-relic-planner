@@ -69,8 +69,9 @@
 .oc.oc-alert{border-color:var(--oc-bad);box-shadow:inset 0 0 0 2px var(--oc-bad)}
 .oc.oc-calm{border-color:var(--oc-good);box-shadow:inset 0 0 0 2px var(--oc-good)}
 .oc.oc-move{border:1px dashed var(--oc-accent);cursor:move}
-/* simple mode with nothing else on the card: a small empty box for the coloured frame */
-.oc-sbox{min-height:28px;min-width:60px}
+/* simple mode with nothing else on the card: a square filled with the zone's colour, out to the card's edges */
+.oc-sbox{width:48px;height:48px;margin:-10px -14px;border-radius:7px;background:var(--oc-muted)}
+.oc-sbox.oc-safe{background:var(--oc-good)} .oc-sbox.oc-danger{background:var(--oc-bad)}
 `;
   // "Ctrl+Shift+KeyO" as people say it: Ctrl + Shift + O
   const keyName = k => String(k || '').split('+').filter(Boolean).map(t => t === 'Super' ? 'Win' : t.replace(/^Key(?=[A-Z]$)/, '').replace(/^Digit(?=\d$)/, '').replace(/^Numpad/, 'Num ').replace(/^Arrow/, '')).join(' + ');
@@ -191,8 +192,8 @@
     else if (cfg.nl !== false) html += `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
     if (cfg.day !== false) html += dayHtml(cfg, day);
     if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html; state = r.state; }
-    // a simple timer on an otherwise empty card: an empty box, so its coloured frame still shows
-    if (!html && state && state !== 'idle') html = '<div class="oc-sec oc-sbox"></div>';
+    // a simple timer on an otherwise empty card: the card is just a square filled with the zone's colour
+    if (!html && state && state !== 'idle') html = `<div class="oc-sec oc-sbox oc-${state}"></div>`;
     if (!html && moving) html = '<div class="oc-sec"><span class="oc-hint">Drag me</span></div>';
     const cls = 'oc' + (state === 'danger' ? ' oc-alert' : state === 'safe' ? ' oc-calm' : '') + (moving ? ' oc-move' : '');
     // how solid the card's dark background is, 0 to 1 (cfg.bg is 0 to 100); the host sets it as --oc-bga
