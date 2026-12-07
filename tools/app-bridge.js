@@ -34,6 +34,7 @@
     // updates: the installed app downloads, verifies and installs a new version itself; the portable exe can't
     installed: () => invoke('app_installed'),
     updateCheck: () => invoke('update_check'),
+    gameRunning: () => invoke('game_running'),
     updateInstall: (version) => invoke('update_install', { version: version || null }),
     onUpdateProgress: (cb) => {
       let stop = null;

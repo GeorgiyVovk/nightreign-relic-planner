@@ -1,6 +1,6 @@
 [package]
 name = "nightreign-relic-planner"
-version = "0.97.5"
+version = "0.98.0"
 description = "Plan Elden Ring Nightreign relic loadouts from your own save"
 authors = ["GeorgiyVovk"]
 license = "MIT"
@@ -26,6 +26,8 @@ ureq = "2"
 # to hear when WebView2's own processes die (an overlay tool hooked into them, say) and come back on its own
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
+# whether the game is running: the list of processes (Toolhelp)
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
 
 [profile.release]
 codegen-units = 1

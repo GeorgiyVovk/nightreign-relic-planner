@@ -2299,7 +2299,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nightreign-relic-planner"
-version = "0.97.5"
+version = "0.98.0"
 dependencies = [
  "discord-rich-presence",
  "serde",
@@ -2314,6 +2314,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "ureq",
  "webview2-com",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
