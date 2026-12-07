@@ -2707,7 +2707,7 @@ function shortName(n,ch){
     [/^(.+?) in possession at start of expedition$/i,(_,x)=>`Pouch: ${x}`],
     [/^(?:Starting armament|Armament) (?:deals|inflicts) (.+?)(?: damage)?(\s\+\d)? at start of expedition$/i,(_,x,r)=>`Start weapon: ${x.replace(/ damage$/,'')}${r||''}`],
     [/^Starting armament (?:deals|inflicts) (.+?)(?: damage)?$/i,(_,x)=>`Start weapon: ${x}`],
-    [/^Dormant Power Helps Discover (.+)$/i,(_,x)=>`Dormant: ${x}`],
+    [/^Dormant Power Helps Discover (.+)$/i,(_,x)=>`Dormant: ${x==='Katana'?'Katanas':x}`],   // plural like the rest; the game writes Katana
     [/^Improved Attack Power with 3\+ (.+?) Equipped$/i,(_,x)=>`3+ ${x}: Atk`],
     [/^(Max \w+) Up with 3\+ (.+?) Equipped$/i,(_,a,x)=>`3+ ${x}: ${a}`],
     [/^(HP|FP) Restoration upon (.+?) Attacks$/i,(_,a,x)=>`${a} on ${x} hits`],
