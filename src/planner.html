@@ -4016,10 +4016,12 @@ function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.sl
     ...(mates.length?['With '+mates.map(p=>`${nfName(p.ch)} (${dcEsc(p.name)})`).join(' and ')]:[])].join('\n'); }   // same as History: Nightfarer (name), nothing when solo
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
 const dcWait=new Map();
+// a Deep of Night run whose new rating the game hasn't written yet: the rating after is still empty (or the same as before)
+const dnPending = r => (!r.ra&&!r.da)||(r.ra===r.rb&&r.da===r.db);
 async function dcPostRuns(list,prof,later){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
   for(const r of list){
-    if(later){ if(!dcWait.has(r.n)||(r.ra===r.rb&&r.da===r.db)) continue; clearTimeout(dcWait.get(r.n)); dcWait.delete(r.n); }
-    else if(r.mode===2&&r.ra===r.rb&&r.da===r.db){ dcWait.set(r.n,setTimeout(()=>{ dcWait.delete(r.n); dcSend(c,r,prof); },180000)); continue; }
+    if(later){ if(!dcWait.has(r.n)||dnPending(r)) continue; clearTimeout(dcWait.get(r.n)); dcWait.delete(r.n); }
+    else if(r.mode===2&&dnPending(r)){ dcWait.set(r.n,setTimeout(()=>{ dcWait.delete(r.n); dcSend(c,runs.find(x=>x.n===r.n)||r,prof); },180000)); continue; }
     if(!await dcSend(c,r,prof)) return; } }
 async function dcSend(c,r,prof){ try{ await APP.discord.post(c.hook,dcRunText(r,prof),r.win?0x5BAA78:0xE46A58); return true; }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return false; } }
 // the build on screen as a Discord message: one line per slot, the relic's colour as a square, curses in italics
