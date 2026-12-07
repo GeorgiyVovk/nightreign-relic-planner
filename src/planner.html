@@ -387,7 +387,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 
 /* library */
 .libbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:1fr;gap:8px}   /* every card the same size */
 .relic{border:1px solid var(--line);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface);min-width:0}
 .relic .rh{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .relic .rh .gem{margin-top:1px}
@@ -2862,7 +2862,9 @@ function usedIn(id){
   return `<span class="used" title="${esc(tip)}" aria-label="${esc(tip)}"><i aria-hidden="true"></i>${P.length}</span>`; }
 function relicCard(r, pickMode, unowned){
   const code=curCode();
-  const lis=(r.effects||[]).map(e=>{ const x=EBY[e], off=x&&!effWorks(x,build.char); return `<li${off?' class="off"':''} title="${esc(off?effOffWhy(x,build.char):(x?describe(x):''))}">${esc(x?x.n:e)}</li>`; }).join('')+(r.curses||[]).map(e=>`<li class="curse">${esc(EBY[e]?EBY[e].n:e)}</li>`).join('');
+  // effects in their short names, as in the build's slots; the full name and what it does on hover
+  const lis=(r.effects||[]).map(e=>{ const x=EBY[e], off=x&&!effWorks(x,build.char), n=x?x.n:e; return `<li${off?' class="off"':''} title="${esc(n+'\n'+(off?effOffWhy(x,build.char):(x?describe(x):'')))}">${esc(shortName(n,build.char))}</li>`; }).join('')
+    +(r.curses||[]).map(e=>{ const n=EBY[e]?EBY[e].n:e; return `<li class="curse" title="${esc(n)}">${esc(shortName(n,build.char))}</li>`; }).join('');
   let acts='';
   if(pickMode && !slotOk(code,ui.pick,r)) acts=`<span class="msg">${!!r.deep!==(ui.pick>=3)?(r.deep?'deep relic':'standard relic'):'wrong color'}</span>`;
   if(!pickMode&&r.src!=='save'&&r.src!=='guar') acts+=`<button class="btn sm" data-act="edit" data-id="${r.id}">Edit</button>`;
