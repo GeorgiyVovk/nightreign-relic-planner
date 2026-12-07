@@ -69,13 +69,8 @@
 .oc.oc-alert{border-color:var(--oc-bad);box-shadow:inset 0 0 0 2px var(--oc-bad)}
 .oc.oc-calm{border-color:var(--oc-good);box-shadow:inset 0 0 0 2px var(--oc-good)}
 .oc.oc-move{border:1px dashed var(--oc-accent);cursor:move}
-/* simple mode: the timer part is filled with the zone's colour, out to the card's edges */
-.oc-simple{margin:0 -14px -10px;padding:10px 14px;border-radius:0 0 7px 7px}
-.oc > .oc-simple:first-child{margin-top:-10px;border-radius:7px}
-.oc-sec + .oc-simple{border-top:0}
-.oc-simple.oc-safe{background:#3E9B60} .oc-simple.oc-danger{background:#D2483A} .oc-simple.oc-run{background:#F2F4F8}
-.oc-tm.oc-simple.oc-safe .oc-zbig,.oc-tm.oc-simple.oc-danger .oc-zbig{color:#fff}
-.oc-simple .oc-main{min-height:38px;align-items:center}
+/* simple mode with nothing else on the card: a small empty box for the coloured frame */
+.oc-sbox{min-height:28px;min-width:60px}
 `;
   // "Ctrl+Shift+KeyO" as people say it: Ctrl + Shift + O
   const keyName = k => String(k || '').split('+').filter(Boolean).map(t => t === 'Super' ? 'Win' : t.replace(/^Key(?=[A-Z]$)/, '').replace(/^Digit(?=\d$)/, '').replace(/^Numpad/, 'Num ').replace(/^Arrow/, '')).join(' + ');
@@ -179,10 +174,10 @@
         : z && names ? `<div class="oc-main"><span class="oc-zbig">${zname(z)}</span></div>` : '';
       return { state, html: `<div class="oc-sec oc-tm oc-${state}">${main}${bar ? track(x) : ''}</div>` };
     }
+    // simple: once it runs, nothing of its own on the card, only the card's frame in the zone's colour
     function simple(x) {
       if (x == null) return { state: 'idle', html: ready() };
-      const z = zoneAt(x), state = stateOf(z);
-      return { state, html: `<div class="oc-sec oc-tm oc-simple oc-${state}"><div class="oc-main"><span class="oc-zbig">${cfg.showZone !== false ? zname(z) : ''}</span></div></div>` };
+      return { state: stateOf(zoneAt(x)), html: '' };
     }
     let html = '', state = null;
     // the Nightlord's name, its expedition's (cfg.nlName 'exp') or both, the expedition small under the name ('both');
@@ -196,6 +191,8 @@
     else if (cfg.nl !== false) html += `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
     if (cfg.day !== false) html += dayHtml(cfg, day);
     if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html; state = r.state; }
+    // a simple timer on an otherwise empty card: an empty box, so its coloured frame still shows
+    if (!html && state && state !== 'idle') html = '<div class="oc-sec oc-sbox"></div>';
     if (!html && moving) html = '<div class="oc-sec"><span class="oc-hint">Drag me</span></div>';
     const cls = 'oc' + (state === 'danger' ? ' oc-alert' : state === 'safe' ? ' oc-calm' : '') + (moving ? ' oc-move' : '');
     // how solid the card's dark background is, 0 to 1 (cfg.bg is 0 to 100); the host sets it as --oc-bga

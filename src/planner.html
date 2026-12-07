@@ -3801,8 +3801,8 @@ function timerPage(o){ const full=!o.simple;
       <div id="ov-zwarn">${zoneWarn(o)}</div></div>
     <div class="ovsec"><h5 class="sh3">Timer look</h5>
       <div class="seg" role="group" aria-label="Look"><button data-act="ovlook" data-v="full" aria-pressed="${full}">Full</button><button data-act="ovlook" data-v="simple" aria-pressed="${!full}">Simple</button></div>
-      <p class="msg">${full?'The time, the zone and the bar, each as you set it here.':"The timer fills with the zone's colour: green safe, red danger."}</p>
-      <div class="ovshowrow">${full?ovTgl('ov-time',o.showTime,'Seconds'):''}${ovTgl('ov-zone',o.showZone,'Zone name')}${full?ovTgl('ov-bar',o.showBar,'Bar'):''}</div>
+      <p class="msg">${full?'The time, the zone and the bar, each as you set it here.':"Only the card's frame takes the zone's colour: green safe, red danger."}</p>
+      ${full?`<div class="ovshowrow">${ovTgl('ov-time',o.showTime,'Seconds')}${ovTgl('ov-zone',o.showZone,'Zone name')}${ovTgl('ov-bar',o.showBar,'Bar')}</div>`:''}
       ${full?`<div class="ovrow"><div class="field"><label for="ov-barh">Bar height</label><select id="ov-barh" ${o.showBar?'':'disabled'}>${OVL_BARS.map(([h,n])=>`<option value="${h}" ${h===o.barH?'selected':''}>${n} · ${h} px</option>`).join('')}</select></div>
         <div class="field"><label for="ov-mk">Playhead</label><select id="ov-mk" ${o.showBar?'':'disabled'}>${OVL_MK.map(([v,n])=>`<option value="${v}" ${v===o.mk?'selected':''}>${n}</option>`).join('')}</select></div></div>`:''}</div>
     <div class="ovsec"><h5 class="sh3">Test the timer</h5>
