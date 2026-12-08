@@ -4011,10 +4011,12 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   // your level in front (Lvl 1 Revenant vs Libra), under it how many you are
   const mode2=['','Solo','Duo','Trio'][curRun.team]+' · '+mode, who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
   dcPres(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t); }
-function dcDelta(d){return d>0?'▲ +'+int(d):d<0?'▼ −'+int(-d):'±0'}
+// the change kept on one line with the rating (no-break spaces), the day as a number, so the post's result line fits on one row
+function dcDelta(d){return d>0?'▲\u00a0+'+int(d):d<0?'▼\u00a0−'+int(-d):'±0'}
+const dcDay = d => 'Day '+(d>=4?3:d>=2?2:1);
 function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
-    `${r.win?'🏆 Victory':'💀 Defeat on '+dayName(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · Deep of Night ${int(rAfter(r))} ${dcDelta(rAfter(r)-r.rb)}`:''}`,
+    `${r.win?'🏆 Victory':'💀 Defeat on '+dcDay(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · DoN ${int(rAfter(r))}\u00a0${dcDelta(rAfter(r)-r.rb)}`:''}`,
     ...(mates.length?['With '+mates.map(p=>`${nfName(p.ch)} (${dcEsc(p.name)})`).join(' and ')]:[])].join('\n'); }   // same as History: Nightfarer (name), nothing when solo
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
 const dcWait=new Map();
