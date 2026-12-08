@@ -3674,7 +3674,7 @@ async function importSaveSlot(slot, opt={}){
     const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify(byN.get(r.n))!==JSON.stringify(r));
     if(fresh||old||upd){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old||upd) renderHistory(); }
     if(fresh&&APP){ const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); dcPostRuns(hs.slice(0,fresh).reverse(),slot.name); }
-    if(upd&&APP) dcPostRuns(hs.slice(0,5),slot.name,true);
+    if(upd&&APP) dcPostRuns(hs.slice(0,5),slot.name,true); else if(APP) dcFlush();   // also right after the app starts
     const sig=JSON.stringify([rows,slot.presets||[]]);
     // a run that just ended with a teammate whose relics the game can't make: say so right away (the save has teammates'
     // relics only once the run is over)
@@ -4019,13 +4019,27 @@ function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.sl
     `${r.win?'🏆 Victory':'💀 Defeat on '+dcDay(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · DoN ${int(rAfter(r))}\u00a0${dcDelta(rAfter(r)-r.rb)}`:''}`,
     ...(mates.length?['With '+mates.map(p=>`${nfName(p.ch)} (${dcEsc(p.name)})`).join(' and ')]:[])].join('\n'); }   // same as History: Nightfarer (name), nothing when solo
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
-const dcWait=new Map();
 // a Deep of Night run whose new rating the game hasn't written yet: the rating after is still empty (or the same as before)
 const dnPending = r => (!r.ra&&!r.da)||(r.ra===r.rb&&r.da===r.db);
+// the runs held back are kept (run number, profile, until when), so one still gets posted if the app restarts (an update,
+// say) while it waits; dcFlush posts those whose rating is in or whose 3 minutes are up
+const DC_WAIT='nr-dc-wait', dcWait=new Map();
+const dcWaitGet=()=>{ try{ return JSON.parse(localStorage.getItem(DC_WAIT)||'{}')||{}; }catch(e){ return {}; } };
+const dcWaitPut=o=>{ try{ localStorage.setItem(DC_WAIT,JSON.stringify(o)); }catch(e){} };
+function dcHold(n,prof,until){ const o=dcWaitGet(); o[n]={prof,until}; dcWaitPut(o); clearTimeout(dcWait.get(n)); dcWait.set(n,setTimeout(dcFlush,Math.max(1000,until-Date.now()+500))); }
+function dcDrop(n){ const o=dcWaitGet(); delete o[n]; dcWaitPut(o); clearTimeout(dcWait.get(n)); dcWait.delete(n); }
+let dcFlushing=false;
+async function dcFlush(){ const c=dcCfg(); if(dcFlushing||!c.post||!c.hook||!APP||!APP.discord) return; dcFlushing=true;
+  try{ const o=dcWaitGet();
+    for(const k of Object.keys(o)){ const n=+k, h=o[k], r=runs.find(x=>x.n===n);
+      if(!r){ if(Date.now()>h.until+3600000) dcDrop(n); continue; }   // the save isn't loaded yet
+      if(!dnPending(r)||Date.now()>=h.until){ dcDrop(n); if(!await dcSend(c,r,h.prof)) break; }
+      else if(!dcWait.has(n)) dcWait.set(n,setTimeout(dcFlush,Math.max(1000,h.until-Date.now()+500))); } }
+  finally{ dcFlushing=false; } }
 async function dcPostRuns(list,prof,later){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
+  if(later){ await dcFlush(); return; }
   for(const r of list){
-    if(later){ if(!dcWait.has(r.n)||dnPending(r)) continue; clearTimeout(dcWait.get(r.n)); dcWait.delete(r.n); }
-    else if(r.mode===2&&dnPending(r)){ dcWait.set(r.n,setTimeout(()=>{ dcWait.delete(r.n); dcSend(c,runs.find(x=>x.n===r.n)||r,prof); },180000)); continue; }
+    if(r.mode===2&&dnPending(r)){ dcHold(r.n,prof,Date.now()+180000); continue; }
     if(!await dcSend(c,r,prof)) return; } }
 async function dcSend(c,r,prof){ try{ await APP.discord.post(c.hook,dcRunText(r,prof),r.win?0x5BAA78:0xE46A58); return true; }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return false; } }
 // the build on screen as a Discord message: one line per slot, the relic's colour as a square, curses in italics
