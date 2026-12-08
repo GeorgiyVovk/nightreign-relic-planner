@@ -3586,9 +3586,12 @@ function svCurrentRun(entries){
   // so how many you are and the Nightfarer you play (not yet while matchmaking)
   const pq=on?[92,684,1276].map(o=>s+1+o).filter(q=>d[q]||d[q+1]):[], team=pq.length, ch=team&&d[pq[0]+34]<=SV_CHARS.length?d[pq[0]+34]:0;
   const lv=team?sv32(d,pq[0]+36)>>>0:0;   // your level, as of the game's last save
+  // +41 the part of the run (0 Day I, 1 its night boss, 2 Day II, 3 its night boss, 4 the final boss), +42..44 the day's
+  // clock (h, m, s): 6:30 when you land, about 76 game seconds a second, 23:59:59 at the night boss
+  const phase=on?d[s+41]:null, clock=on?d[s+42]*3600+d[s+43]*60+d[s+44]:0, dur=on?sv32(d,s+17)>>>0:0;
   const nm=q=>{ let t=''; for(let r=q;r<q+32;r+=2){ const c=d[r]|(d[r+1]<<8); if(!c) break; t+=String.fromCharCode(c); } return t; };
   const mates=pq.slice(1).map(q=>({name:nm(q),ch:d[q+34]<=SV_CHARS.length?d[q+34]:0}));
-  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{})};
+  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{})};
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
@@ -3706,12 +3709,12 @@ async function loadAppSave(p, opt={}){
   if(!APP||!p) return;
   if(!opt.quiet){ closeOv(); toast(`Reading ${p.split(/[\\/]/).pop()}…`,'busy'); }
   try{
-    const buf=await APP.readSave(p); lastFile=p.split(/[\\/]/).pop();
+    const readAt=Date.now(), buf=await APP.readSave(p); lastFile=p.split(/[\\/]/).pop();
     const parsed=await parseSave(buf);
     // the run goes with the Nightfarer the profile you use has picked in the game
     let pn=saveInfo&&saveInfo.name||''; if(!pn) try{ pn=localStorage.getItem(LS_PROF)||''; }catch(e){}
     const me=parsed.find(x=>x.name===pn)||lastPlayed(parsed)||parsed[0]; profNf=me&&me.nf||0;
-    setCurRun(parsed.length&&parsed[0].run?{...parsed[0].run,nf:me&&me.nf||0}:null); dcPresence();
+    setCurRun(parsed.length&&parsed[0].run?{...parsed[0].run,nf:me&&me.nf||0}:null); dcPresence(); ovlDaySync(readAt);
     const slots=parsed.filter(x=>x.relics.length);
     if(!slots.length) throw new SaveParseError('No relics found in this save.');
     lastProfiles=slots;
@@ -3744,7 +3747,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:2,dpress:2},o); o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:2,dpress:2,daySync:true},o); o.daySync=o.daySync!==false; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -3760,7 +3763,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.zones=o.safe.a===o.safe.b?[{c:'r',a:0,b:o.cycle}]:[{c:'g',a:o.safe.a,b:o.safe.b},{c:'r',a:o.safe.b,b:o.safe.a}];
   return o; }
 function ovlSet(o){ try{ localStorage.setItem(OVL_KEY,JSON.stringify(o)); }catch(e){} }
-const ovlCfg = o => ({key:o.key,dkey:o.dkey,press:o.press,dpress:o.dpress,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
+const ovlCfg = o => ({daySync:o.daySync,key:o.key,dkey:o.dkey,press:o.press,dpress:o.dpress,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
 // the cycle drawn as a bar: each zone's share of it, split in two when it wraps past the end
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
 const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle).map(([x,w])=>`<i class="z${z.c}" style="left:${(x/o.cycle*100).toFixed(2)}%;width:${(w/o.cycle*100).toFixed(2)}%"></i>`)).join('')}<b style="left:${(o.start/o.cycle*100).toFixed(2)}%;background:${mkAt(o,o.start)}" title="Start point"></b></div><div class="zticks"><span>0 s</span><span class="zleg"><i aria-hidden="true" style="background:${mkAt(o,o.start)}"></i>start ${o.start} s</span><span>${o.cycle} s</span></div>`;
@@ -3798,6 +3801,18 @@ function gameWatch(){ if(!APP||!APP.gameRunning||gameTimer) return;
 function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence(); if(curPage()==='history') renderRuns();
   ovlPushRun();
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
+// the day timer from the save: the day (Day I or II) and the seconds since its title, from the day's clock (it starts at
+// 6:30 when you land, ~15 s after the title, and runs about 76 game seconds a second); the night boss; the final boss.
+// `at`: about when the game wrote it (the app looks every 2 s and waits 1.5 s for the write to finish)
+let ovlDayLast=null;
+function ovlDaySync(readAt){ const o=ovlGet(); if(!APP||!APP.overlay||!APP.overlay.daySync||!o.on||!o.day||!o.daySync) return;
+  const r=curRun; let d=null;
+  if(r&&r.phase!=null){
+    if(r.phase>=4) d={end:true};
+    else if(r.phase%2) d={n:(r.phase+1)/2,boss:true};
+    else if(r.clock>23400&&r.clock<86340) d={n:r.phase/2+1,s:(r.clock-23400)/75.88+15,at:(readAt||Date.now())-2500};
+  }
+  if(d){ ovlDayLast=d; APP.overlay.daySync(d); } }
 function ovlPushRun(){ try{ localStorage.setItem(OVL_RUN,JSON.stringify(runCard(ovlCur()))); }catch(e){}
   if(APP&&APP.overlay&&ovlGet().on) APP.overlay.run(runCard(ovlCur())); }
 function ovlRunStatus(){ if(!appSavePath) return 'Load your save in the app: the Nightlord is read from it.';
@@ -3828,8 +3843,8 @@ function overlayPage(){ const o=ovlGet();
       ${o.secret?ovTgl('ov-early',!!o.early,'Deep of Night: show it before the match starts',!o.nl):''}
       <p class="msg">Read from your save as soon as a run starts, so a hidden Nightlord isn't hidden from you. Under its name: the damage types it takes more of, then the statuses it isn't immune to, with a green bar if they build up easily, yellow if slower and red if very slowly.</p>
       <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p></div>
-    <div class="ovsec"><h5 class="sh3">Day timer</h5>${ovTgl('ov-day',o.day,'Show the day timer')}
-      <p class="msg">${hkPress(o.dpress)} when DAY I shows after you land, and again at DAY II after the night boss. The card tells you when the circle closes and when the boss comes: the first circle closes from 4:30 to 7:30, the second from 11:00, and the boss comes at 14:00 (players' timings). The run's end resets it.</p>
+    <div class="ovsec"><h5 class="sh3">Day timer</h5>${ovTgl('ov-day',o.day,'Show the day timer')}${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}
+      <p class="msg">${o.daySync?'It starts by itself: the game writes the day and its time into the save as you play, and each save sets the timer right. The hotkey still starts it by hand, at DAY I after you land and at DAY II after the night boss.':`${hkPress(o.dpress)} when DAY I shows after you land, and again at DAY II after the night boss.`} The card tells you when the circle closes and when the boss comes: the first circle closes from 4:30 to 7:30, the second from 11:00, and the boss comes at 14:00 (players' timings). The run's end resets it.</p>
       ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start'):''}</div>
     ${timerPage(o)}
     <p class="msg">The overlay reads your save file and listens to your hotkey. It never touches the game.</p>`; }
@@ -4229,7 +4244,7 @@ async function startApp(){
     // the show/hide hotkey works whether the overlay is on or off, so it can bring it back from inside the game
     if(APP.overlay.onTimer) APP.overlay.onTimer(p=>{ ovTimerEpoch=p&&p.epoch?+p.epoch:null; ovDayEpoch=p&&p.dayEpoch?+p.dayEpoch:null; ovDayN=p&&+p.day||0; });
     // the overlay window only hears settings sent after it has loaded: once it says it's ready, send them again
-    if(APP.overlay.onReady) APP.overlay.onReady(()=>{ const n=ovlGet(); if(!n.on) return; APP.overlay.config(ovlCfg(n)); APP.overlay.run(runCard(ovlCur())); if(ovlMoving) APP.overlay.example(runCard(curRun||exampleRun())); });
+    if(APP.overlay.onReady) APP.overlay.onReady(()=>{ const n=ovlGet(); if(!n.on) return; APP.overlay.config(ovlCfg(n)); APP.overlay.run(runCard(ovlCur())); if(ovlDayLast&&APP.overlay.daySync) APP.overlay.daySync(ovlDayLast); if(ovlMoving) APP.overlay.example(runCard(curRun||exampleRun())); });
     if(APP.overlay.toggleKey){ APP.overlay.toggleKey(o.tkey).catch(e=>toast(`Overlay hotkey: ${e}`,'bad')); APP.overlay.onToggle(ovlToggle); }
     if(o.on) ovlApply(o); }
   APP.onSaveChanged(p=>{ if(p===appSavePath) loadAppSave(p,{quiet:true}); });
@@ -4565,6 +4580,7 @@ document.addEventListener('change', ev=>{
     if(t.id==='ov-mk'){ const pv=$('#ov-zprev'); if(pv) pv.innerHTML=zoneTrack(ovlGet()); }
     if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(ovlGet())); return; }
   if(t.id==='ov-early'){ const o=ovlGet(); o.early=t.checked; ovlSet(o); ovlPushRun(); const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); return; }
+  if(t.id==='ov-dsync'){ const o=ovlGet(); o.daySync=t.checked; ovlSet(o); openSettings(); if(o.on&&APP&&APP.overlay){ APP.overlay.config(ovlCfg(o)); ovlDaySync(); } return; }
   if(t.id==='ov-day'){ const o=ovlGet(); o.day=t.checked; ovlSet(o); openSettings();
     if(o.on&&APP&&APP.overlay){ if(APP.overlay.dayKey) APP.overlay.dayKey(o.day?o.dkey:'').catch(e=>toast(`Overlay: ${e}`,'bad')); APP.overlay.config(ovlCfg(o)); }
     return; }

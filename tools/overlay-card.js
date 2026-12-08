@@ -8,7 +8,7 @@
 //   day: the day timer, {s: seconds since the day's title showed, n: 1 or 2}, or null before the first press
 (function (g) {
   const CSS = `
-.oc{--oc-fg:#DDE3EC;--oc-muted:#8E9AB0;--oc-accent:#AFC3E3;--oc-good:#6CC48C;--oc-mid:#E8C04A;--oc-bad:#E2685A;--oc-ev:#B48AE8;--oc-line:rgba(175,195,227,.22);
+.oc{--oc-fg:#DDE3EC;--oc-muted:#8E9AB0;--oc-accent:#AFC3E3;--oc-good:#6CC48C;--oc-mid:#E8C04A;--oc-bad:#E2685A;--oc-ev:#B48AE8;--oc-night:#8F80F5;--oc-line:rgba(175,195,227,.22);
   font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-size-adjust:.47;font-variant-numeric:lining-nums tabular-nums;font-size:14px;line-height:normal;text-align:left;color:var(--oc-fg);
   border-radius:8px;background:rgba(9,14,24,var(--oc-bga,.7));text-shadow:0 1px 3px rgba(0,0,0,calc((1 - var(--oc-bga,.7)) * .9));border:1px solid var(--oc-line);padding:10px 14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 .oc[hidden]{display:none}
@@ -41,14 +41,20 @@
 .oc-none{font-size:12px;color:var(--oc-muted)}
 /* the day timer: one line (which day, the next event and how long until it) over a thin bar of the 14 minutes */
 .oc-day{gap:6px}
-.oc-dl{display:flex;align-items:baseline;gap:8px;font-size:14px;white-space:nowrap}
-.oc-dn{font-size:12px;color:var(--oc-muted)}
-.oc-dt b{font-weight:600;font-variant-numeric:tabular-nums}
-.oc-idle .oc-dt{color:var(--oc-muted);white-space:normal;min-width:0}   /* a long hotkey name wraps instead of running out of the card */
-.oc-dtrack{position:relative;height:6px;border-radius:3px;background:rgba(175,195,227,.18);overflow:hidden}
-.oc-dtrack i{position:absolute;top:0;bottom:0;background:var(--oc-bad);opacity:.75}
-.oc-dtrack s{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.45)}
-.oc-dtrack b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--mkc,#fff)}
+.oc-dl{display:flex;align-items:baseline;gap:10px;font-size:14px;white-space:nowrap}
+.oc-dn{font-size:13px;color:var(--oc-muted)}
+.oc-idle .oc-dt{margin-left:auto;color:var(--oc-muted);white-space:normal;min-width:0;text-align:right}   /* a long hotkey name wraps instead of running out of the card */
+.oc-dlab{margin-left:auto;font-size:14px;color:var(--oc-muted)}
+.oc-dbig{font-family:"EB Garamond",Garamond,serif;font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--oc-fg)}
+.oc-dword{margin-left:auto;font-size:22px}
+.oc-dhot .oc-dbig{color:var(--oc-night)}
+.oc-dtw{position:relative;padding:3px 0}
+.oc-dtrack{position:relative;height:9px;border-radius:2px;background:rgba(175,195,227,.14);overflow:hidden}
+.oc-dtrack i{position:absolute;top:0;bottom:0;background:var(--oc-night);opacity:.8;box-shadow:inset 1px 0 0 rgba(0,0,0,.5),inset -1px 0 0 rgba(0,0,0,.5)}
+.oc-dtrack s{position:absolute;left:0;top:0;bottom:0;background:rgba(6,9,16,.55)}
+.oc-dtw b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--mkc,#fff);border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+.oc-dticks{position:relative;height:12px;font-size:11px;line-height:12px;color:var(--oc-muted)}
+.oc-dticks span{position:absolute;transform:translateX(-50%)} .oc-dticks span:last-child{transform:translateX(-100%)}
 .oc-wait{visibility:hidden}
 .oc-main{display:flex;align-items:baseline;gap:8px}
 .oc-big{font-family:"EB Garamond",Garamond,serif;font-size:38px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
@@ -126,13 +132,20 @@
   const mmss = x => { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   // "F8 twice" / "F8" / "F8 three times": how the hotkey starts a timer
   const presses = (k, n) => esc(keyName(k) || 'Hotkey') + ({ 1: '', 3: ' three times' }[n] ?? ' twice');
+  // the day: Day I / Day II at the left, what comes next and its time big at the right, under it the day's bar (the
+  // stretches where a circle closes lit, the part gone dimmed, a mark where you are) with the timings under it.
+  // No red here: the closing stretches and the last minute are in the colour of the night's tide (violet blue).
   function dayHtml(cfg, day) {
-    const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff';
-    const bar = s => `<div class="oc-dtrack" style="--mkc:${mkc}">${DAY_CLOSE.map(([a, b]) => `<i style="left:${(a / DAY_END * 100).toFixed(2)}%;width:${((b - a) / DAY_END * 100).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${(Math.min(s, DAY_END) / DAY_END * 100).toFixed(2)}%"></s><b style="left:${(Math.min(s, DAY_END) / DAY_END * 100).toFixed(2)}%"></b>`}</div>`;
-    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey, cfg.dpress)} at DAY I`}</span></div>${bar(null)}</div>`;
+    const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff', pc = x => (Math.min(x, DAY_END) / DAY_END * 100).toFixed(2);
+    const ticks = `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
+    const bar = s => `<div class="oc-dtw" style="--mkc:${mkc}"><div class="oc-dtrack">${DAY_CLOSE.map(([a, b]) => `<i style="left:${pc(a)}%;width:${(+pc(b) - +pc(a)).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${pc(s)}%"></s>`}</div>${s == null ? '' : `<b style="left:${pc(s)}%"></b>`}</div>` + ticks;
+    if (!day) {
+      const idle = cfg.daySync !== false ? 'Starts by itself when you land' : cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey, cfg.dpress)} at DAY I`;
+      return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${idle}</span></div>${bar(null)}</div>`;
+    }
     const s = day.s, n = day.n === 2 ? 'Day II' : 'Day I';
-    const txt = s < 270 ? `Circle in <b>${mmss(270 - s)}</b>` : s < 450 ? `Circle closing <b>${mmss(450 - s)}</b>` : s < 660 ? `Next circle in <b>${mmss(660 - s)}</b>` : s < DAY_END ? `Boss in <b>${mmss(DAY_END - s)}</b>` : 'Night boss';
-    return `<div class="oc-sec oc-day"><div class="oc-dl"><span class="oc-dn">${n}</span><span class="oc-dt">${txt}</span></div>${bar(s)}</div>`;
+    const [lab, left, hot] = s < 270 ? ['Circle in', 270 - s, 0] : s < 450 ? ['Circle closes', 450 - s, 1] : s < 660 ? ['Next circle', 660 - s, 0] : s < DAY_END ? ['Boss in', DAY_END - s, s >= DAY_END - 60] : ['Night boss', null, 1];
+    return `<div class="oc-sec oc-day${hot ? ' oc-dhot' : ''}"><div class="oc-dl"><span class="oc-dn">${n}</span>${left == null ? `<span class="oc-dbig oc-dword">${lab}</span>` : `<span class="oc-dlab">${lab}</span><span class="oc-dbig">${mmss(left)}</span>`}</div>${bar(s)}</div>`;
   }
   function render(cfg, run, t, moving, day) {
     cfg = cfg || {};

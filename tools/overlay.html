@@ -96,6 +96,15 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
     // after you've already started Day I)
     T.event.listen('overlay:run', e => { const r = e.payload || null; if (!r || (run && runKey(r) !== runKey(run))) { dStart = 0; dN = 0; } run = r; draw(); });
     T.event.listen('overlay:example', e => { example = e.payload || null; draw(); });
+    // the day as the save has it (the planner reads it when the game saves): { n: 1 or 2, s: seconds since the day's
+    // title, at: when (wall clock) }, { n, boss: true } for the night boss, { end: true } for the final boss. It sets the
+    // day timer when it's off by more than a couple of seconds; the hotkey still starts it by hand in between
+    T.event.listen('overlay:daysync', e => { const d = e.payload || {}; if (cfg.day === false || cfg.daySync === false) return;
+      if (d.end) { dStart = 0; dN = 0; draw(); return; }
+      const n = d.n === 2 ? 2 : 1, s = d.boss ? 840 : (+d.s || 0) + (Date.now() - (+d.at || Date.now())) / 1000;
+      const cur = dStart ? (performance.now() - dStart) / 1000 : null;
+      if (dN === n && cur != null && (d.boss ? cur >= 840 : Math.abs(cur - s) < 2.5)) return;
+      dN = n; dStart = performance.now() - s * 1000; ticking(); draw(); });
     T.event.listen('overlay:locked', e => { moving = !e.payload; draw(); });
     T.event.listen('overlay:timer?', () => tell(true));
     // a new window misses what the app sent while it loaded (size, look, the run): ask for it again
