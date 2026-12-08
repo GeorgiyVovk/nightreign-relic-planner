@@ -137,7 +137,7 @@
   // No red here: the closing stretches and the last minute are in the Everdark violet.
   function dayHtml(cfg, day) {
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff', pc = x => (Math.min(x, DAY_END) / DAY_END * 100).toFixed(2);
-    const ticks = `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
+    const ticks = cfg.dayTicks !== true ? '' : `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
     const bar = s => `<div class="oc-dtw" style="--mkc:${mkc}"><div class="oc-dtrack">${DAY_CLOSE.map(([a, b]) => `<i style="left:${pc(a)}%;width:${(+pc(b) - +pc(a)).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${pc(s)}%"></s>`}</div>${s == null ? '' : `<b style="left:${pc(s)}%"></b>`}</div>` + ticks;
     if (!day) {
       const idle = cfg.daySync !== false ? 'Starts by itself when you land' : cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey, cfg.dpress)} at DAY I`;

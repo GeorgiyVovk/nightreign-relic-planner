@@ -3747,7 +3747,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:2,dpress:2,daySync:true},o); o.daySync=o.daySync!==false; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:2,dpress:2,daySync:true,dayTicks:false},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -3763,7 +3763,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.zones=o.safe.a===o.safe.b?[{c:'r',a:0,b:o.cycle}]:[{c:'g',a:o.safe.a,b:o.safe.b},{c:'r',a:o.safe.b,b:o.safe.a}];
   return o; }
 function ovlSet(o){ try{ localStorage.setItem(OVL_KEY,JSON.stringify(o)); }catch(e){} }
-const ovlCfg = o => ({daySync:o.daySync,key:o.key,dkey:o.dkey,press:o.press,dpress:o.dpress,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
+const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,dkey:o.dkey,press:o.press,dpress:o.dpress,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
 // the cycle drawn as a bar: each zone's share of it, split in two when it wraps past the end
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
 const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle).map(([x,w])=>`<i class="z${z.c}" style="left:${(x/o.cycle*100).toFixed(2)}%;width:${(w/o.cycle*100).toFixed(2)}%"></i>`)).join('')}<b style="left:${(o.start/o.cycle*100).toFixed(2)}%;background:${mkAt(o,o.start)}" title="Start point"></b></div><div class="zticks"><span>0 s</span><span class="zleg"><i aria-hidden="true" style="background:${mkAt(o,o.start)}"></i>start ${o.start} s</span><span>${o.cycle} s</span></div>`;
@@ -3843,7 +3843,7 @@ function overlayPage(){ const o=ovlGet();
       ${o.secret?ovTgl('ov-early',!!o.early,'Deep of Night: show it before the match starts',!o.nl):''}
       <p class="msg">Read from your save as soon as a run starts, so a hidden Nightlord isn't hidden from you. Under its name: the damage types it takes more of, then the statuses it isn't immune to, with a green bar if they build up easily, yellow if slower and red if very slowly.</p>
       <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p></div>
-    <div class="ovsec"><h5 class="sh3">Day timer</h5>${ovTgl('ov-day',o.day,'Show the day timer')}${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}
+    <div class="ovsec"><h5 class="sh3">Day timer</h5>${ovTgl('ov-day',o.day,'Show the day timer')}${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}${ovTgl('ov-dticks',o.dayTicks,'Timings under the bar',!o.day)}
       <p class="msg">${o.daySync?'It starts by itself: the game writes the day and its time into the save as you play, and each save sets the timer right. The hotkey still starts it by hand, at DAY I after you land and at DAY II after the night boss.':`${hkPress(o.dpress)} when DAY I shows after you land, and again at DAY II after the night boss.`} The card tells you when the circle closes and when the boss comes: the first circle closes from 4:30 to 7:30, the second from 11:00, and the boss comes at 14:00 (players' timings). The run's end resets it.</p>
       ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start'):''}</div>
     ${timerPage(o)}
@@ -4580,6 +4580,7 @@ document.addEventListener('change', ev=>{
     if(t.id==='ov-mk'){ const pv=$('#ov-zprev'); if(pv) pv.innerHTML=zoneTrack(ovlGet()); }
     if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(ovlGet())); return; }
   if(t.id==='ov-early'){ const o=ovlGet(); o.early=t.checked; ovlSet(o); ovlPushRun(); const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); return; }
+  if(t.id==='ov-dticks'){ const o=ovlGet(); o.dayTicks=t.checked; ovlSet(o); if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(o)); return; }
   if(t.id==='ov-dsync'){ const o=ovlGet(); o.daySync=t.checked; ovlSet(o); openSettings(); if(o.on&&APP&&APP.overlay){ APP.overlay.config(ovlCfg(o)); ovlDaySync(); } return; }
   if(t.id==='ov-day'){ const o=ovlGet(); o.day=t.checked; ovlSet(o); openSettings();
     if(o.on&&APP&&APP.overlay){ if(APP.overlay.dayKey) APP.overlay.dayKey(o.day?o.dkey:'').catch(e=>toast(`Overlay: ${e}`,'bad')); APP.overlay.config(ovlCfg(o)); }
