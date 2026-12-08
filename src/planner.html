@@ -4069,9 +4069,9 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
-  // one line who against what (ED: Everdark), under it the mode: Deep of Night as your depth (D4) as the last Deep of Night run left it
-  const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?(dn?'D'+dAfter(dn):'Deep of Night'):'Normal';   // D4: Deep of Night at your depth
-  // your level in front (Lvl 1 Revenant vs Libra), under it how many you are, the mode and which day it is (Trio · D4 · Day 2 boss), as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
+  // one line who against what (ED: Everdark), under it the mode: Deep of Night with your rating as the last Deep of Night run left it
+  const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'DoN'+(dn?' '+int(rAfter(dn)):''):'Normal';   // DoN 4,200: Deep of Night with your rating
+  // your level in front (Lvl 1 Revenant vs Libra), under it how many you are, the mode and which day it is (Trio · DoN 4,200 · Day 2 boss), as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
   const day=curRun.phase==null?'':' · '+dcDay(curRun.phase)+(curRun.phase%2&&curRun.phase<4?' boss':'');
   const mode2=['','Solo','Duo','Trio'][curRun.team]+' · '+mode+day,
     who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
