@@ -142,8 +142,8 @@
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff', pc = x => (Math.min(x, DAY_END) / DAY_END * 100).toFixed(2);
     const ticks = cfg.dayTicks !== true ? '' : `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
     const bar = s => `<div class="oc-dtw" style="--mkc:${mkc}"><div class="oc-dtrack">${DAY_CLOSE.map(([a, b]) => `<i style="left:${pc(a)}%;width:${(+pc(b) - +pc(a)).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${pc(s)}%"></s>`}</div>${s == null ? '' : `<b style="left:${pc(s)}%"></b>`}</div>` + ticks;
-    const idle = cfg.daySync !== false ? 'Starts by itself when you land' : cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey)} at DAY I`;
-    const idleLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Day</span><span class="oc-dt">${idle}</span></div>`;
+    // before it starts: just its name over the bar
+    const idleLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Day</span></div>`;
     const runLine = (n, lab, left, w) => `<div class="oc-dl${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">${n}</span>${left == null ? `<span class="oc-dbig oc-dword">${lab}</span>` : `<span class="oc-dlab">${lab}</span><span class="oc-dbig">${mmss(left)}</span>`}</div>`;
     if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-stack">${runLine('Day I', 'Circle closes', 450, 1)}${idleLine(0)}</div>${bar(null)}</div>`;
     const s = day.s, n = day.n === 2 ? 'Day II' : 'Day I';
@@ -180,9 +180,9 @@
       const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff';
       return `<div class="oc-trackw" style="--mk:${mk}px;--mkc:${mkc}"><div class="oc-track" style="height:${h}px">${segs.join('')}${at == null ? '' : `<s style="width:${at}%"></s>`}</div>${at == null ? '' : `<b style="left:${at}%"></b>`}</div>`;
     }
-    // before the timer starts: one quiet line naming the hotkey, like the day timer's (the big numbers and the bar come
+    // before the timer starts: one quiet line, its name and the start key you bound (the big numbers and the bar come
     // when it runs); after that there are no labels at all
-    const readyLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `${presses(cfg.key)} at the status`}</span></div>`;
+    const readyLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Dreg timer</span>${cfg.key ? `<span class="oc-dt">${presses(cfg.key)}</span>` : ''}</div>`;
     // what the running timer shows (the big line, the hint, the bar); `w`: invisible, only keeping its place
     function running(x, w) {
       const bar = cfg.showBar !== false, nums = cfg.showTime !== false, names = cfg.showZone !== false;
