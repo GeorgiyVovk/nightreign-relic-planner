@@ -52,7 +52,7 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
     if (cfg.timer === false) start = 0;
     if (cfg.day === false) { dStart = 0; dN = 0; }
     const t = now(), day = dStart ? { s: (performance.now() - dStart) / 1000, n: dN } : moving ? OC.daySample() : null;
-    const r = OC.render(cfg, run || (moving ? example : null), t == null && moving ? OC.sample(cfg) : t, moving, day);
+    const r = OC.render(cfg, run || (moving ? example : null), t == null && moving ? OC.sample(cfg) : t, moving, day, !!run);
     card.hidden = r.empty; card.className = r.cls; card.innerHTML = r.html; card.style.setProperty('--oc-bga', r.bga);
     if (moving) card.setAttribute('data-tauri-drag-region', ''); else card.removeAttribute('data-tauri-drag-region');
     card.querySelectorAll('*').forEach(el => moving ? el.setAttribute('data-tauri-drag-region','') : el.removeAttribute('data-tauri-drag-region'));

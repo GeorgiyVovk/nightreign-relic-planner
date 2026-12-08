@@ -3916,7 +3916,7 @@ function ovPreview(){ const el=$('#ov-prev'), OC=window.NROverlayCard; if(!el||!
   const tRun=cfg.timer&&ovTimerEpoch?((+o.start||0)+(Date.now()-ovTimerEpoch)/1000)%Math.max(1,+o.cycle||20):null;
   const t=!cfg.timer?null:tRun!=null?tRun:ovlMoving?OC.sample(cfg):null;
   const day=!cfg.day?null:ovDayEpoch?{s:(Date.now()-ovDayEpoch)/1000,n:ovDayN}:ovlMoving&&OC.daySample?OC.daySample():null;
-  const r=OC.render(cfg, cfg.nl?(ovlCur()?runCard(ovlCur()):ovlMoving?runCard(exampleRun()):last?runCard(last):null):null, t, ovlMoving, day);
+  const r=OC.render(cfg, cfg.nl?(ovlCur()?runCard(ovlCur()):ovlMoving?runCard(exampleRun()):last?runCard(last):null):null, t, ovlMoving, day, !!ovlCur());
   el.className=r.cls; el.innerHTML=r.html; el.hidden=r.empty; el.style.setProperty('--oc-bga',r.bga);
   // the card at the overlay's size, or as big as fits here when Size makes it bigger than the dialog
   const st=el.parentElement, room=st?st.clientWidth-30:9999, fitZ=Math.min(cfg.zoom,room/284); el.style.zoom=fitZ>0?fitZ:cfg.zoom; const none=$('#ov-prevnone'); if(none) none.hidden=!r.empty;
