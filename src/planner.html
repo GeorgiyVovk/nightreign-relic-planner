@@ -4182,11 +4182,11 @@ function backupsSetPage(){ if(!APP||!APP.backup) return `<h4 class="spt">Backups
   return `<h4 class="spt">Backups</h4>
     <div class="ovsec"><div class="bklims">${[['set-bkmax','max','Automatic backups to keep'],['set-bkmaxman','maxManual','Manual backups to keep']].map(([id,k,l])=>
         `<div class="field"><label for="${id}">${l}</label><input class="search num" id="${id}" type="number" inputmode="numeric" min="0" max="999" step="1" value="${bkAsk&&bkAsk.k===k?bkAsk.v:c[k]}"></div>`).join('')}</div>
-      ${bkAsk?bkAskHtml():`<p class="msg">0 keeps them all. Manual ones are the ones you make with Back up now or from the tray. Pinned backups don't count and are never removed.</p>`}</div>
+      ${bkAsk?bkAskHtml():`<p class="fhelp">0 keeps them all. Pinned ones are never removed.</p>`}</div>
     <div class="ovsec"><div class="flab">Back up the save</div>
       ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!c.win,'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
     <div class="ovsec"><div class="bkbtns"><button class="btn pri" data-act="bknow">Back up now</button><button class="btn" data-act="bkopen">Open backups folder</button></div>
-      <p class="msg">To restore one: close the game and copy the save from its folder into your save folder, over yours.</p></div>
+      <p class="fhelp">To restore: close the game, copy a backup over your save.</p></div>
     <div class="ovsec"><div class="flab">Backups</div><div id="bklist" class="bklist"><p class="msg">Loading…</p></div></div>
     <h5 class="sh3">Your data</h5>${dataSetPage()}`; }
 /* What's inside a backup: open its row to see the characters with their relics and presets, and the runs the save had.
