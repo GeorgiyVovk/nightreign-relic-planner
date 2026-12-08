@@ -3866,8 +3866,7 @@ function overlayPage(){ const o=ovlGet();
       <p class="msg">Read from your save as soon as a run starts, so a hidden Nightlord isn't hidden from you. Under its name: the damage types it takes more of, then the statuses it isn't immune to, with a green bar if they build up easily, yellow if slower and red if very slowly.</p>
       <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p>`;
   const day=`${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}${ovTgl('ov-dticks',o.dayTicks,'Timings under the bar',!o.day)}
-      <p class="msg">${o.daySync?'It starts by itself: the game writes the day and its time into the save as you play, and each save sets the timer right. The hotkey still starts it by hand, at DAY I after you land and at DAY II after the night boss.':'Press the hotkey when DAY I shows after you land, and again at DAY II after the night boss.'} The card tells you when the circle closes and when the boss comes: the first circle closes from 4:30 to 7:30, the second from 11:00, and the boss comes at 14:00 (players' timings). The run's end resets it.</p>
-      ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?'Starts the day; within 2 minutes of the last start it resyncs the same day':'No hotkey: the day timer can\'t start'):''}`;
+      ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?'Press at DAY I and at DAY II; again within 2 minutes resyncs the same day':'No hotkey: the day timer can\'t start'):''}`;
   return `<h4 class="spt">Overlay</h4>
     <div class="ovtop">
       <div class="ovside">
