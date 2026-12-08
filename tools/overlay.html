@@ -78,11 +78,13 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   });
   const runKey = r => r ? (r.stamp || r.name || 1) : null;
   if (T){
-    T.event.listen('overlay:hotkey', go);
-    T.event.listen('overlay:day', dayGo);
+    // a key the timers share (F8 ×2 start, F8 ×3 stop) is registered once: its presses go to every timer key that is it
+    const fireKey = k => { if (!k) return; if (cfg.key === k) go(); if (cfg.skey === k) stopGo(); if (cfg.dkey === k) dayGo(); };
+    T.event.listen('overlay:hotkey', () => fireKey(cfg.key));
+    T.event.listen('overlay:day', () => fireKey(cfg.dkey));
     T.event.listen('overlay:restart', () => restart(performance.now()));   // Test in Settings
     T.event.listen('overlay:stop', stop);   // Stop in Settings
-    T.event.listen('overlay:stopkey', stopGo);   // the stop hotkey
+    T.event.listen('overlay:stopkey', () => fireKey(cfg.skey));   // the stop hotkey
     T.event.listen('overlay:config', e => { Object.assign(cfg, e.payload||{}); draw(); });
     // the run ending, or another run in its place, resets the day timer; a run showing up doesn't (the save may be written
     // after you've already started Day I)
