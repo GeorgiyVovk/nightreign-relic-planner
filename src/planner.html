@@ -167,21 +167,23 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 /* the live preview of the overlay card: sticks to the top of the timer page while you scroll its settings */
 .ocprev{display:flex;flex-direction:column;gap:6px;min-width:0}
 /* the preview on the left, the overlay's own settings beside it; under them one row each for what the card shows */
-.ovtop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.ovtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:stretch}
 .ovside{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ovonrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ovonrow .tgl{font-size:14px;color:var(--fg)}
 .ovbg label{display:flex;justify-content:space-between;gap:10px} .ovbg output{color:var(--muted);font-variant-numeric:tabular-nums}
 .ovbg input[type=range]{width:100%;min-width:0;margin:0}
 .accs{display:flex;flex-direction:column}
-.accs.off .acc{opacity:.55}
 .acc{border-top:1px solid var(--line)} .acc:last-child{border-bottom:1px solid var(--line)}
 .acch{display:flex;align-items:center;gap:12px;min-height:52px}
 .acchb{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;border:0;background:transparent;padding:12px 2px;text-align:left;cursor:pointer;color:var(--fg)}
 .acchb .an{font-family:var(--f-display);font-size:16px;font-weight:600}
 .acchb .as{font-size:13px;color:var(--muted)}
 .acchb:focus-visible,.acch .car:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.acch .tgl .tt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.acch .tgl{align-self:stretch;padding:0 10px}   /* the whole height of the row clicks the switch */
+.accb .ovsec + .ovsec{margin-top:6px}
+.accb .sh3{font-family:inherit;font-size:14px;font-weight:600;color:var(--fg);border:0;padding:0}
+.sr,.acch .tgl .tt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .acch .car{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--muted);border:0;background:transparent;padding:0;cursor:pointer}
 .acch .car:hover,.acc.open .car{color:var(--fg)}
 .acch .car i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid currentColor}
@@ -3866,29 +3868,27 @@ function overlayPage(){ const o=ovlGet();
       ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start'):''}`;
   return `<h4 class="spt">Overlay</h4>
     <div class="ovtop">
-      <div class="ocprev"><div class="ocstage"><div class="oc" id="ov-prev"></div><p class="msg ocnone" id="ov-prevnone" hidden>Nothing to show: the Nightlord and both timers are off.</p></div><span class="occap" id="ov-prevcap">Preview</span></div>
       <div class="ovside">
-        <div class="ovonrow">${ovTgl('ov-on',o.on,'Show the overlay')}<button class="btn" data-act="ovmove" ${o.on?'':'disabled'}>${ovlMoving?'Done moving':'Move'}</button></div>
-        ${o.on?'':'<p class="fhelp">Turn on Show the overlay to move it.</p>'}
+        <div class="ovonrow">${ovTgl('ov-on',o.on,'Show the overlay')}<span ${o.on?'':'title="Turn on Show the overlay to move it"'}><button class="btn" data-act="ovmove" ${o.on?'':'disabled aria-describedby="ov-movewhy"'}>${ovlMoving?'Done moving':'Move'}</button>${o.on?'':'<span class="sr" id="ov-movewhy">Turn on Show the overlay to move it</span>'}</span></div>
         ${APP&&APP.overlay&&APP.overlay.toggleKey?hkField('tkey','Show/hide hotkey',o.tkey,''):''}
         <div class="field ovbg"><label for="ov-tr"><span>Background transparency</span><output id="ov-trv" for="ov-tr">${o.tr}%</output></label><input type="range" id="ov-tr" min="0" max="100" step="5" value="${o.tr}"></div>
         <div class="field ovbg"><label for="ov-sz"><span>Size</span><output id="ov-szv" for="ov-sz">${o.size}%</output></label><input type="range" id="ov-sz" min="25" max="100" step="5" value="${o.size}"></div>
       </div>
+      <div class="ocprev"><div class="ocstage"><div class="oc" id="ov-prev"></div><p class="msg ocnone" id="ov-prevnone" hidden>Nothing to show: the Nightlord and both timers are off.</p></div><span class="occap" id="ov-prevcap">Preview</span></div>
     </div>
-    <div class="accs${o.on?'':' off'}">
+    <div class="accs">
       ${ovAccItem('nl','Nightlord',"This run's Nightlord and its weaknesses",ovTgl('ov-nl',o.nl,"Show this run's Nightlord"),nl)}
       ${ovAccItem('day','Day timer','Circles and the night boss',ovTgl('ov-day',o.day,'Show the day timer'),day)}
       ${ovAccItem('dl','Dreglord timer','When touching grace is safe',ovTgl('ov-tm',o.timer,'Show the Dreglord timer'),timerPage(o))}
-    </div>
-    <p class="msg">A small card on top of the game. Works with the game in borderless or windowed mode. The overlay reads your save file and listens to your hotkeys. It never touches the game.</p>`; }
+    </div>`; }
 // what's wrong with the zones, in words: empty ones, and ones that overlap (where they do, the first one counts)
 function zoneWarn(o){ return o.safe.a===o.safe.b?'<p class="msg bad">The safe zone starts and ends at the same second, so the whole cycle is danger.</p>':''; }
 // the Dreglord timer's part of the Overlay page
 function timerPage(o){ const full=!o.simple;
   const testWhy=!o.on?'<p class="msg">Test shows the timer on the overlay: turn on Show the overlay above first.</p>':!o.timer?'<p class="msg">Turn on the Dreglord timer to test it.</p>':'';
   return `<div class="ovsec"><p class="msg">${hkPress(o.press)} when the Dreglord status shows. The card tells you when touching grace is safe.</p>
-      <div class="ovrow3">${hkField('key','Hotkey',o.key,o.key?`${hkTimes(o.press,true)}: start or resync, counted from the first press · ${hkTimes(o.press+1)}: stop`:'No hotkey: the timer can only start from Test below')}
-        <div class="field"><label for="ov-cycle">Cycle, seconds</label><input id="ov-cycle" type="number" min="1" max="600" step="0.1" value="${o.cycle}"></div>
+      ${hkField('key','Hotkey',o.key,o.key?`${hkTimes(o.press,true)}: start or resync, counted from the first press · ${hkTimes(o.press+1)}: stop`:'No hotkey: the timer can only start from Test below')}
+      <div class="ovrow"><div class="field"><label for="ov-cycle">Cycle, seconds</label><input id="ov-cycle" type="number" min="1" max="600" step="0.1" value="${o.cycle}"></div>
         <div class="field"><label for="ov-start">Start at, seconds</label><input id="ov-start" type="number" min="0" max="${o.cycle}" step="0.1" value="${o.start}" aria-describedby="ov-starthelp"><span class="fhelp" id="ov-starthelp">Where the timer begins when you start it</span></div></div></div>
     <div class="ovsec"><h5 class="sh3">Safe zone</h5>
       <div class="zsafe" role="group" aria-label="Safe zone"><i class="zsw zg" aria-hidden="true"></i><span>From</span><input type="number" id="ov-sa" min="0" max="${o.cycle}" step="0.1" value="${o.safe.a}" aria-label="Safe zone from, seconds"><span>to</span><input type="number" id="ov-sb" min="0" max="${o.cycle}" step="0.1" value="${o.safe.b}" aria-label="Safe zone to, seconds"><span>seconds</span></div>
