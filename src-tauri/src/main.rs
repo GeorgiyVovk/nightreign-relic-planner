@@ -1245,9 +1245,10 @@ async fn discord_presence(details: Option<String>, state: Option<String>, start:
     Ok(())
 }
 
-/// Posts a message to a Discord channel through its webhook (Channel settings > Integrations > Webhooks > Copy URL).
+/// Posts a message to a Discord channel through its webhook (Channel settings > Integrations > Webhooks > Copy URL) and
+/// answers the new message's id; with `edit` (a message id it posted before), changes that message instead.
 #[tauri::command]
-async fn discord_post(url: String, content: String, color: Option<u32>) -> Result<(), String> {
+async fn discord_post(url: String, content: String, color: Option<u32>, edit: Option<String>) -> Result<Option<String>, String> {
     let ok = ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://canary.discord.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/"];
     if !ok.iter().any(|p| url.starts_with(p)) {
         return Err("That isn't a Discord webhook link.".into());
@@ -1257,8 +1258,15 @@ async fn discord_post(url: String, content: String, color: Option<u32>) -> Resul
         Some(c) => serde_json::json!({ "embeds": [{ "description": content, "color": c }], "allowed_mentions": { "parse": [] } }),
         None => serde_json::json!({ "content": content, "allowed_mentions": { "parse": [] } }),
     };
-    match ureq::post(&url).timeout(std::time::Duration::from_secs(15)).set("Content-Type", "application/json").send_string(&body.to_string()) {
-        Ok(_) => Ok(()),
+    // the webhook link may carry a query (a thread, say): the message's own path goes before it
+    let (base, query) = match url.split_once('?') { Some((b, q)) => (b.to_string(), format!("?{q}")), None => (url.clone(), String::new()) };
+    let req = match edit.as_deref().filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_digit())) {
+        Some(id) => ureq::request("PATCH", &format!("{base}/messages/{id}{query}")),
+        // wait=true: Discord answers with the message, so its id can be kept for an edit
+        None => ureq::post(&format!("{base}{}wait=true", if query.is_empty() { "?".to_string() } else { format!("{query}&") })),
+    };
+    match req.timeout(std::time::Duration::from_secs(15)).set("Content-Type", "application/json").send_string(&body.to_string()) {
+        Ok(res) => Ok(res.into_string().ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).and_then(|v| v.get("id").and_then(|i| i.as_str()).map(String::from))),
         Err(ureq::Error::Status(code, _)) => Err(match code {
             401 | 404 => "Discord doesn't know this webhook: it was deleted or the link is wrong.".into(),
             429 => "Discord asks to slow down; try again in a minute.".into(),

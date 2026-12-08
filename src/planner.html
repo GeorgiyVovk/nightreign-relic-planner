@@ -4014,34 +4014,37 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
 // the change kept on one line with the rating (no-break spaces), the day as a number, so the post's result line fits on one row
 function dcDelta(d){return d>0?'▲\u00a0+'+int(d):d<0?'▼\u00a0−'+int(-d):'±0'}
 const dcDay = d => 'Day '+(d>=4?3:d>=2?2:1);
-function dcRunText(r,prof){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
+function dcRunText(r,prof,wait){ const don=r.mode===2, pm=runPreset(r), mates=r.pl.slice(1);
   return [`**${dcEsc(prof||r.pl[0].name)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
-    `${r.win?'🏆 Victory':'💀 Defeat on '+dcDay(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?` · DoN ${int(rAfter(r))}\u00a0${dcDelta(rAfter(r)-r.rb)}`:''}`,
+    `${r.win?'🏆 Victory':'💀 Defeat on '+dcDay(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?(wait?` · DoN ${int(r.rb)} · updating…`:` · DoN ${int(rAfter(r))}\u00a0${dcDelta(rAfter(r)-r.rb)}`):''}`,
     ...(mates.length?['With '+mates.map(p=>`${nfName(p.ch)} (${dcEsc(p.name)})`).join(' and ')]:[])].join('\n'); }   // same as History: Nightfarer (name), nothing when solo
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
 // a Deep of Night run whose new rating the game hasn't written yet: the rating after is still empty (or the same as before)
 const dnPending = r => (!r.ra&&!r.da)||(r.ra===r.rb&&r.da===r.db);
-// the runs held back are kept (run number, profile, until when), so one still gets posted if the app restarts (an update,
-// say) while it waits; dcFlush posts those whose rating is in or whose 3 minutes are up
-const DC_WAIT='nr-dc-wait', dcWait=new Map();
+// a Deep of Night run is posted right away, "updating…" in place of the rating while the game hasn't written it, and the
+// message is changed once it has (or after 30 minutes, with what the save has then). The ones waiting are kept (run
+// number, profile, until when, the message's id), so they still get their rating if the app restarts in between
+const DC_WAIT='nr-dc-wait', dcWait=new Map(), DC_HOLD=30*60000;
 const dcWaitGet=()=>{ try{ return JSON.parse(localStorage.getItem(DC_WAIT)||'{}')||{}; }catch(e){ return {}; } };
 const dcWaitPut=o=>{ try{ localStorage.setItem(DC_WAIT,JSON.stringify(o)); }catch(e){} };
-function dcHold(n,prof,until){ const o=dcWaitGet(); o[n]={prof,until}; dcWaitPut(o); clearTimeout(dcWait.get(n)); dcWait.set(n,setTimeout(dcFlush,Math.max(1000,until-Date.now()+500))); }
+function dcHold(n,prof,until,id){ const o=dcWaitGet(); o[n]={prof,until,id}; dcWaitPut(o); clearTimeout(dcWait.get(n)); dcWait.set(n,setTimeout(dcFlush,Math.max(1000,until-Date.now()+500))); }
 function dcDrop(n){ const o=dcWaitGet(); delete o[n]; dcWaitPut(o); clearTimeout(dcWait.get(n)); dcWait.delete(n); }
 let dcFlushing=false;
 async function dcFlush(){ const c=dcCfg(); if(dcFlushing||!c.post||!c.hook||!APP||!APP.discord) return; dcFlushing=true;
   try{ const o=dcWaitGet();
     for(const k of Object.keys(o)){ const n=+k, h=o[k], r=runs.find(x=>x.n===n);
       if(!r){ if(Date.now()>h.until+3600000) dcDrop(n); continue; }   // the save isn't loaded yet
-      if(!dnPending(r)||Date.now()>=h.until){ dcDrop(n); if(!await dcSend(c,r,h.prof)) break; }
+      if(!dnPending(r)||Date.now()>=h.until){ dcDrop(n); if(await dcSend(c,r,h.prof,false,h.id)===false) break; }
       else if(!dcWait.has(n)) dcWait.set(n,setTimeout(dcFlush,Math.max(1000,h.until-Date.now()+500))); } }
   finally{ dcFlushing=false; } }
 async function dcPostRuns(list,prof,later){ const c=dcCfg(); if(!c.post||!c.hook||!APP||!APP.discord) return;
   if(later){ await dcFlush(); return; }
-  for(const r of list){
-    if(r.mode===2&&dnPending(r)){ dcHold(r.n,prof,Date.now()+180000); continue; }
-    if(!await dcSend(c,r,prof)) return; } }
-async function dcSend(c,r,prof){ try{ await APP.discord.post(c.hook,dcRunText(r,prof),r.win?0x5BAA78:0xE46A58); return true; }catch(e){ toast(`Couldn't post the run to Discord: ${e}`,'bad'); return false; } }
+  for(const r of list){ const wait=r.mode===2&&dnPending(r);
+    const id=await dcSend(c,r,prof,wait); if(id===false) return;
+    if(wait&&id) dcHold(r.n,prof,Date.now()+DC_HOLD,id); } }
+// posts the run (or with `edit`, changes that message); answers the message's id, '' if Discord gave none, false if it failed
+async function dcSend(c,r,prof,wait,edit){ try{ const id=await APP.discord.post(c.hook,dcRunText(r,prof,wait),r.win?0x5BAA78:0xE46A58,edit); return id||''; }
+  catch(e){ toast(`Couldn't ${edit?'update':'post'} the run on Discord: ${e}`,'bad'); return false; } }
 // the build on screen as a Discord message: one line per slot, the relic's colour as a square, curses in italics
 function dcBuildText(){ const ch=build.char, code=curCode(), sl=curSlots(), p=build.temp?null:build.presets.find(x=>x.id===build.activePreset[ch]);
   const E={R:'🟥',B:'🟦',Y:'🟨',G:'🟩',W:'⬜'}, nm=e=>EBY[e]?EBY[e].n:e;
