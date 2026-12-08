@@ -109,7 +109,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .bklims{display:flex;gap:16px;flex-wrap:wrap} .bklims .field{flex:1 1 180px;max-width:220px}
 .bkask{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--bad-soft);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)} .bkask b{color:var(--fg)} .bkask .bkbtns{margin:6px 0 0;justify-content:flex-end}
 .bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
-.bkrow{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:7px 10px;cursor:pointer;list-style:none;border-bottom:1px solid var(--line)}
+.bkrow{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 10px;cursor:pointer;list-style:none;border-bottom:1px solid var(--line)}
 .bkrow::-webkit-details-marker{display:none}
 .bkrow::before{content:"";width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);justify-self:center;transition:transform .15s}
 .bkitem[open] > .bkrow::before{transform:rotate(45deg)}
@@ -124,7 +124,9 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 @media (prefers-reduced-motion: reduce){ .bkrow::before{transition:none} }
 .bkrow:last-child{border-bottom:0}
 .bkrow .bkm{display:flex;flex-direction:column;min-width:0} .bkrow .bkm .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn.bkfold{width:var(--h-sm);padding:0;justify-content:center} .bkfold svg{flex:none} .bkrow.pin .bkpin{color:var(--accent)} .bkpin{display:inline-flex;align-items:center;gap:6px} .bkrow.pin .bkpin .pinic path{fill:currentColor}
+.bkfold{display:inline-flex;align-items:center;gap:6px} .bkfold svg{flex:none}
+/* the date, and beside it why the backup was made */
+.bkt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap} .bkt .bkr{font-size:13px;color:var(--muted)} .bkrow.pin .bkpin{color:var(--accent)} .bkpin{display:inline-flex;align-items:center;gap:6px} .bkrow.pin .bkpin .pinic path{fill:currentColor}
 .verline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
 @media (max-width:600px){ .verline:not(:has(.vup)){display:none} }   /* on a phone only a new version shows there */
 .verline:empty{display:none}
@@ -4233,7 +4235,7 @@ async function bkRenderList(){ const host=$('#bklist'); if(!host||!APP||!APP.bac
   try{ L=await APP.backup.list(); }catch(e){ host.innerHTML=`<p class="msg bad">Couldn't read the backups: ${esc(String(e))}</p>`; return; }
   if(!L.length){ host.innerHTML='<p class="msg">No backups yet.</p>'; return; }
   const RS={run:'after a run',win:'after a victory',start:'app started',close:'app closed',tray:'from the tray',manual:'by hand'};
-  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<details class="bkitem" data-name="${esc(x.name)}"${bkOpen.has(x.name)?' open':''}><summary class="bkrow${x.pinned?' pin':''}"><div class="bkm"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span class="msg">${esc(x.label||x.name)}</span></div><span class="msg bkr">${esc(RS[x.reason]||x.reason)}</span>${APP.backup.reveal?`<button class="btn sm ghost bkfold" data-act="bkreveal" data-name="${esc(x.name)}" aria-label="Show this backup in its folder" title="Show in folder"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4l1.5 1.5h7.5v8h-13z"/></svg></button>`:''}<button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${PIN_ICON}${x.pinned?'Pinned':'Pin'}</button></summary><div class="bkin">${bkInside(x.name)}</div></details>`; }).join(''); bkOpen.forEach(n=>bkPeek(n)); }
+  host.innerHTML=L.map(x=>{ const dt=new Date(x.at); return `<details class="bkitem" data-name="${esc(x.name)}"${bkOpen.has(x.name)?' open':''}><summary class="bkrow${x.pinned?' pin':''}"><div class="bkm"><span class="bkt"><b>${dt.toLocaleDateString([],{day:'numeric',month:'short'})} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><span class="bkr">${esc(RS[x.reason]||x.reason)}</span></span><span class="msg">${esc(x.label||x.name)}</span></div>${APP.backup.reveal?`<button class="btn sm ghost bkfold" data-act="bkreveal" data-name="${esc(x.name)}" aria-label="Show this backup in its folder" title="Show in folder"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5h4l1.5 1.5h7.5v8h-13z"/></svg>Show</button>`:''}<button class="btn sm ghost bkpin" data-act="bkpin" data-name="${esc(x.name)}" data-pin="${x.pinned?1:0}" aria-pressed="${!!x.pinned}" title="${x.pinned?'Pinned: kept for good. Click to unpin':'Pin: keep this one for good'}">${PIN_ICON}${x.pinned?'Pinned':'Pin'}</button></summary><div class="bkin">${bkInside(x.name)}</div></details>`; }).join(''); bkOpen.forEach(n=>bkPeek(n)); }
 function trayApply(){ const s=setGet(); if(APP&&APP.tray) APP.tray(!!s.closeTray,!!s.minTray).catch(()=>{}); }
 /* ============ DATA FILE (Settings > Data) ============ */
 // Everything the page keeps (run history past the save's 100, preset names, settings, the overlay's) in one .json file,
