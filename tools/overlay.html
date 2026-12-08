@@ -31,6 +31,8 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   let example = null, start = 0, moving = false, timer = null, lastH = 0, lastW = 0;
   // the day timer: when the day's title showed (performance clock, 0 = not running), which day (1 or 2)
   let dStart = 0, dN = 0;
+  // the run is at its Nightlord (the save says so): the day timer has nothing more to say, so it shows nothing (its place stays)
+  let dEnd = false;
   // seconds into the cycle: from the start point at the press, wrapping at the cycle length; null before a press
   const now = () => start ? ((+cfg.start || 0) + (performance.now() - start) / 1000) % Math.max(1, +cfg.cycle || 20) : null;
   // the window follows the card's size
@@ -52,7 +54,7 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
     if (cfg.timer === false) start = 0;
     if (cfg.day === false) { dStart = 0; dN = 0; }
     const t = now(), day = dStart ? { s: (performance.now() - dStart) / 1000, n: dN } : moving ? OC.daySample() : null;
-    const r = OC.render(cfg, run || (moving ? example : null), t == null && moving ? OC.sample(cfg) : t, moving, day, !!run);
+    const r = OC.render(cfg, run || (moving ? example : null), t == null && moving ? OC.sample(cfg) : t, moving, day, !!run && !dEnd);
     card.hidden = r.empty; card.className = r.cls; card.innerHTML = r.html; card.style.setProperty('--oc-bga', r.bga);
     if (moving) card.setAttribute('data-tauri-drag-region', ''); else card.removeAttribute('data-tauri-drag-region');
     card.querySelectorAll('*').forEach(el => moving ? el.setAttribute('data-tauri-drag-region','') : el.removeAttribute('data-tauri-drag-region'));
@@ -74,7 +76,7 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   // resyncs the same day); the run's end resets it
   const dayGo = presses(() => cfg.dpress, at => {
     if (cfg.day === false) return;
-    dN = !dStart ? 1 : (at - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = at; ticking(); draw();
+    dEnd = false; dN = !dStart ? 1 : (at - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = at; ticking(); draw();
   });
   const runKey = r => r ? (r.stamp || r.name || 1) : null;
   if (T){
@@ -88,13 +90,14 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
     T.event.listen('overlay:config', e => { Object.assign(cfg, e.payload||{}); draw(); });
     // the run ending, or another run in its place, resets the day timer; a run showing up doesn't (the save may be written
     // after you've already started Day I)
-    T.event.listen('overlay:run', e => { const r = e.payload || null; if (!r || (run && runKey(r) !== runKey(run))) { dStart = 0; dN = 0; } run = r; draw(); });
+    T.event.listen('overlay:run', e => { const r = e.payload || null; if (!r || (run && runKey(r) !== runKey(run))) { dStart = 0; dN = 0; dEnd = false; } run = r; draw(); });
     T.event.listen('overlay:example', e => { example = e.payload || null; draw(); });
     // the day as the save has it (the planner reads it when the game saves): { n: 1 or 2, s: seconds since the day's
     // title, at: when (wall clock) }, { n, boss: true } for the night boss, { end: true } for the final boss. It sets the
     // day timer when it's off by more than a couple of seconds; the hotkey still starts it by hand in between
     T.event.listen('overlay:daysync', e => { const d = e.payload || {}; if (cfg.day === false || cfg.daySync === false) return;
-      if (d.end) { dStart = 0; dN = 0; draw(); return; }
+      if (d.end) { dStart = 0; dN = 0; dEnd = true; draw(); return; }
+      dEnd = false;
       const n = d.n === 2 ? 2 : 1, s = d.boss ? 840 : (+d.s || 0) + (Date.now() - (+d.at || Date.now())) / 1000;
       const cur = dStart ? (performance.now() - dStart) / 1000 : null;
       if (dN === n && cur != null && (d.boss ? cur >= 840 : Math.abs(cur - s) < 2.5)) return;
