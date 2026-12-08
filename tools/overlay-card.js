@@ -56,6 +56,9 @@
 .oc-dticks{position:relative;height:12px;font-size:11px;line-height:12px;color:var(--oc-muted)}
 .oc-dticks span{position:absolute;transform:translateX(-50%)} .oc-dticks span:last-child{transform:translateX(-100%)}
 .oc-wait{visibility:hidden}
+/* a timer keeps one height whether it waits or runs: the line it shows and the one it doesn't share one cell, the
+   other one invisible, so the card (and the overlay window) never changes size when a timer starts or stops */
+.oc-stack{display:grid} .oc-stack > *{grid-area:1 / 1;min-width:0} .oc-stack > .oc-sec{padding:0;border:0}
 .oc-main{display:flex;align-items:baseline;gap:8px}
 .oc-big{font-family:"EB Garamond",Garamond,serif;font-size:38px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .oc-big small{font-size:16px;color:var(--oc-muted);margin-left:2px}
@@ -139,13 +142,13 @@
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff', pc = x => (Math.min(x, DAY_END) / DAY_END * 100).toFixed(2);
     const ticks = cfg.dayTicks !== true ? '' : `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
     const bar = s => `<div class="oc-dtw" style="--mkc:${mkc}"><div class="oc-dtrack">${DAY_CLOSE.map(([a, b]) => `<i style="left:${pc(a)}%;width:${(+pc(b) - +pc(a)).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${pc(s)}%"></s>`}</div>${s == null ? '' : `<b style="left:${pc(s)}%"></b>`}</div>` + ticks;
-    if (!day) {
-      const idle = cfg.daySync !== false ? 'Starts by itself when you land' : cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey, cfg.dpress)} at DAY I`;
-      return `<div class="oc-sec oc-day oc-idle"><div class="oc-dl"><span class="oc-dn">Day</span><span class="oc-dt">${idle}</span></div>${bar(null)}</div>`;
-    }
+    const idle = cfg.daySync !== false ? 'Starts by itself when you land' : cfg.dkey === '' ? 'Set a day timer hotkey in Settings' : `${presses(cfg.dkey, cfg.dpress)} at DAY I`;
+    const idleLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Day</span><span class="oc-dt">${idle}</span></div>`;
+    const runLine = (n, lab, left, w) => `<div class="oc-dl${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">${n}</span>${left == null ? `<span class="oc-dbig oc-dword">${lab}</span>` : `<span class="oc-dlab">${lab}</span><span class="oc-dbig">${mmss(left)}</span>`}</div>`;
+    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-stack">${runLine('Day I', 'Circle closes', 450, 1)}${idleLine(0)}</div>${bar(null)}</div>`;
     const s = day.s, n = day.n === 2 ? 'Day II' : 'Day I';
     const [lab, left, hot] = s < 270 ? ['Circle in', 270 - s, 0] : s < 450 ? ['Circle closes', 450 - s, 1] : s < 660 ? ['Next circle', 660 - s, 0] : s < DAY_END ? ['Boss in', DAY_END - s, s >= DAY_END - 60] : ['Night boss', null, 1];
-    return `<div class="oc-sec oc-day${hot ? ' oc-dhot' : ''}"><div class="oc-dl"><span class="oc-dn">${n}</span>${left == null ? `<span class="oc-dbig oc-dword">${lab}</span>` : `<span class="oc-dlab">${lab}</span><span class="oc-dbig">${mmss(left)}</span>`}</div>${bar(s)}</div>`;
+    return `<div class="oc-sec oc-day${hot ? ' oc-dhot' : ''}"><div class="oc-stack">${runLine(n, lab, left, 0)}${left == null ? runLine(n, 'Boss in', 60, 1) : ''}${idleLine(1)}</div>${bar(s)}</div>`;
   }
   function render(cfg, run, t, moving, day) {
     cfg = cfg || {};
@@ -178,20 +181,26 @@
     }
     // before the timer starts: one quiet line naming the hotkey, like the day timer's (the big numbers and the bar come
     // when it runs); after that there are no labels at all
-    const ready = () => `<div class="oc-sec oc-tm oc-idle"><div class="oc-dl"><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `${presses(cfg.key, cfg.press)} at the status`}</span></div></div>`;
-    function full(x) {
+    const readyLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Dreglord</span><span class="oc-dt">${cfg.key === '' ? 'Set a timer hotkey in Settings' : `${presses(cfg.key, cfg.press)} at the status`}</span></div>`;
+    // what the running timer shows (the big line, the hint, the bar); `w`: invisible, only keeping its place
+    function running(x, w) {
       const bar = cfg.showBar !== false, nums = cfg.showTime !== false, names = cfg.showZone !== false;
-      if (x == null) return { state: 'idle', html: ready() };
-      const z = zoneAt(x), nx = nextChange(x), state = stateOf(z);
+      const z = x == null ? null : zoneAt(x), nx = x == null ? null : nextChange(x);
       // without the seconds, the zone name takes the big line (nothing there outside a zone)
-      const main = nums ? `<div class="oc-main"><span class="oc-big">${x.toFixed(1)}<small>s</small></span>${z && names ? `<span class="oc-zl">${zname(z)}</span>` : ''}</div><span class="oc-hint">${nx || '&nbsp;'}</span>`
-        : z && names ? `<div class="oc-main"><span class="oc-zbig">${zname(z)}</span></div>` : '';
-      return { state, html: `<div class="oc-sec oc-tm oc-${state}">${main}${bar ? track(x) : ''}</div>` };
+      const main = nums ? `<div class="oc-main"><span class="oc-big">${(x || 0).toFixed(1)}<small>s</small></span>${(z || w) && names ? `<span class="oc-zl">${zname(z) || 'Safe'}</span>` : ''}</div><span class="oc-hint">${nx || '&nbsp;'}</span>`
+        : (z || w) && names ? `<div class="oc-main"><span class="oc-zbig">${zname(z) || 'Safe'}</span></div>` : '';
+      return `<div class="oc-sec${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}>${main}${bar ? track(w ? null : x) : ''}</div>`;
     }
-    // simple: once it runs, nothing of its own on the card, only the card's frame in the zone's colour
+    function full(x) {
+      if (x == null) return { state: 'idle', html: `<div class="oc-sec oc-tm oc-idle"><div class="oc-stack">${running(null, 1)}${readyLine(0)}</div></div>` };
+      const state = stateOf(zoneAt(x));
+      return { state, html: `<div class="oc-sec oc-tm oc-${state}"><div class="oc-stack">${running(x, 0)}${readyLine(1)}</div></div>` };
+    }
+    // simple: once it runs, nothing of its own on the card, only the card's frame in the zone's colour (its line stays
+    // as an empty place, so the card keeps its size)
     function simple(x) {
-      if (x == null) return { state: 'idle', html: ready() };
-      return { state: stateOf(zoneAt(x)), html: '' };
+      if (x == null) return { state: 'idle', html: `<div class="oc-sec oc-tm oc-idle">${readyLine(0)}</div>` };
+      return { state: stateOf(zoneAt(x)), html: '', keep: `<div class="oc-sec oc-tm oc-wait" aria-hidden="true">${readyLine(0)}</div>` };
     }
     let html = '', state = null;
     // the Nightlord's name, its expedition's (cfg.nlName 'exp') or both, the expedition small under the name ('both');
@@ -204,7 +213,7 @@
     // a row of icons with a status bar), so the card is its real size before the run too and nothing jumps when it starts
     else if (cfg.nl !== false) html += `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
     if (cfg.day !== false) html += dayHtml(cfg, day);
-    if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html; state = r.state; }
+    if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html || (html && r.keep) || ''; state = r.state; }
     // a simple timer on an otherwise empty card: the card is just a square filled with the zone's colour
     if (!html && state && state !== 'idle') html = `<div class="oc-sec oc-sbox oc-${state}"></div>`;
     if (!html && moving) html = '<div class="oc-sec"><span class="oc-hint">Drag me</span></div>';
