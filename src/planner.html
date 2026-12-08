@@ -3790,9 +3790,11 @@ function nlWeak(nl,ev){ const parts=NL_PARTS[nl]||[], is=z=>parts.some(p=>z.n===
 // (the Discord status also says you're in the Roundtable Hold while the game runs with no run going on, so it looks then too)
 let rawRun=null, gameOn=true, gameTimer=null, profNf=0;
 function setCurRun(r){ rawRun=r||null; gameWatch(); showCurRun(gameOn?rawRun:null); }
+// every 3 seconds while the save has a run (so closing the game clears it quickly), every 10 otherwise
 function gameWatch(){ if(!APP||!APP.gameRunning||gameTimer) return;
-  const look=async()=>{ let on=true; try{ on=!!(await APP.gameRunning()); }catch(e){} if(on!==gameOn){ gameOn=on; showCurRun(gameOn?rawRun:null); } dcPresence(); };
-  gameTimer=setInterval(look,10000); look(); }
+  let last=0;
+  const look=async()=>{ let on=true; try{ on=!!(await APP.gameRunning()); }catch(e){} last=Date.now(); if(on!==gameOn){ gameOn=on; showCurRun(gameOn?rawRun:null); } dcPresence(); };
+  gameTimer=setInterval(()=>{ if(Date.now()-last>=(rawRun?3000:10000)-200) look(); },1000); look(); }
 function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence(); if(curPage()==='history') renderRuns();
   ovlPushRun();
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
