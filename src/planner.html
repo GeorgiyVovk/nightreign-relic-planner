@@ -1012,6 +1012,15 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
 /* the empty hand: the whole card is the button and lights up as one, like an empty relic slot */
 .arm.fold{padding:0} .arm.fold .armadd{border-radius:calc(var(--r-md) - 1px);min-height:102px}
 .arm.fold:hover{border-color:var(--line2)}
+/* an empty hand keeps the size it has open (its fields there but invisible, the big plus over them), so opening one
+   moves nothing around it; on a phone it stays a short row */
+@media (min-width:561px){
+  .arm{position:relative}
+  .arm.fold{padding:10px}
+  .arm.fold .field,.arm.fold .stabs{display:grid;visibility:hidden}
+  .arm.fold .field:not(.armg){display:flex}
+  .arm.fold .armadd{position:absolute;inset:0;min-height:0}
+}
 .arm .armadd:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 7%,var(--surface)),var(--bg))}
 .arm .armadd{justify-content:center;gap:10px;padding:0}
 .arm .armadd .plus{display:block;width:22px;height:22px;opacity:.6;transition:opacity .15s}
