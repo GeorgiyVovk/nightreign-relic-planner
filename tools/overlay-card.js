@@ -8,7 +8,7 @@
 //   day: the day timer, {s: seconds since the day's title showed, n: 1 or 2}, or null before the first press
 (function (g) {
   const CSS = `
-.oc{--oc-fg:#DDE3EC;--oc-muted:#8E9AB0;--oc-accent:#AFC3E3;--oc-good:#6CC48C;--oc-mid:#E8C04A;--oc-bad:#E2685A;--oc-ev:#B48AE8;--oc-night:#8F80F5;--oc-line:rgba(175,195,227,.22);
+.oc{--oc-fg:#DDE3EC;--oc-muted:#8E9AB0;--oc-accent:#AFC3E3;--oc-good:#6CC48C;--oc-mid:#E8C04A;--oc-bad:#E2685A;--oc-ev:#B48AE8;--oc-night:var(--oc-ev);--oc-line:rgba(175,195,227,.22);
   font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-size-adjust:.47;font-variant-numeric:lining-nums tabular-nums;font-size:14px;line-height:normal;text-align:left;color:var(--oc-fg);
   border-radius:8px;background:rgba(9,14,24,var(--oc-bga,.7));text-shadow:0 1px 3px rgba(0,0,0,calc((1 - var(--oc-bga,.7)) * .9));border:1px solid var(--oc-line);padding:10px 14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 .oc[hidden]{display:none}
@@ -45,8 +45,8 @@
 .oc-dn{font-size:13px;color:var(--oc-muted)}
 .oc-idle .oc-dt{margin-left:auto;color:var(--oc-muted);white-space:normal;min-width:0;text-align:right}   /* a long hotkey name wraps instead of running out of the card */
 .oc-dlab{margin-left:auto;font-size:14px;color:var(--oc-muted)}
-.oc-dbig{font-family:"EB Garamond",Garamond,serif;font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--oc-fg)}
-.oc-dword{margin-left:auto;font-size:22px}
+.oc-dbig{font-family:"EB Garamond",Garamond,serif;font-size:20px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--oc-fg)}
+.oc-dword{margin-left:auto;font-size:17px}
 .oc-dhot .oc-dbig{color:var(--oc-night)}
 .oc-dtw{position:relative;padding:3px 0}
 .oc-dtrack{position:relative;height:9px;border-radius:2px;background:rgba(175,195,227,.14);overflow:hidden}
@@ -134,7 +134,7 @@
   const presses = (k, n) => esc(keyName(k) || 'Hotkey') + ({ 1: '', 3: ' three times' }[n] ?? ' twice');
   // the day: Day I / Day II at the left, what comes next and its time big at the right, under it the day's bar (the
   // stretches where a circle closes lit, the part gone dimmed, a mark where you are) with the timings under it.
-  // No red here: the closing stretches and the last minute are in the colour of the night's tide (violet blue).
+  // No red here: the closing stretches and the last minute are in the Everdark violet.
   function dayHtml(cfg, day) {
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff', pc = x => (Math.min(x, DAY_END) / DAY_END * 100).toFixed(2);
     const ticks = `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
