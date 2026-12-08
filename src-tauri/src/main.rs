@@ -1225,10 +1225,19 @@ fn game_running() -> bool {
 /// The app's application id on Discord (Developer Portal), for Rich Presence.
 const DISCORD_APP_ID: &str = "1579379290691338250";
 
-/// Sets the Discord status line: details over state, and a "for 12:34" clock from start (Unix seconds).
+/// The status's pictures, as the page names them (each an Art Assets key or an https link).
+#[derive(serde::Deserialize, Default)]
+struct DiscordArt {
+    large: Option<String>,
+    large_text: Option<String>,
+    small: Option<String>,
+    small_text: Option<String>,
+}
+
+/// Sets the Discord status line: details over state, and a "for 12:34" clock from start (Unix seconds), with its pictures.
 /// No details clears it. Quietly does nothing when Discord isn't running; tries again next time.
 #[tauri::command]
-async fn discord_presence(details: Option<String>, state: Option<String>, start: Option<i64>, party: Option<[i32; 2]>, app: AppHandle) -> Result<(), String> {
+async fn discord_presence(details: Option<String>, state: Option<String>, start: Option<i64>, party: Option<[i32; 2]>, art: Option<DiscordArt>, app: AppHandle) -> Result<(), String> {
     use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
     let st = app.state::<AppState>();
     let mut slot = st.discord.lock().map_err(|e| e.to_string())?;
@@ -1246,8 +1255,19 @@ async fn discord_presence(details: Option<String>, state: Option<String>, start:
         }
         *slot = Some(c);
     }
-    // the app's picture: Art Assets key "app" in the Developer Portal
-    let mut a = activity::Activity::new().details(&details).assets(activity::Assets::new().large_image("app").large_text("Nightreign Companion"));
+    // the pictures: an Art Assets key from the Developer Portal ("app") or a picture's https link; the big one is the app's
+    // unless the page names another (the run's Nightlord), the small one in its corner only when named (your depth)
+    let art = art.unwrap_or_default();
+    let large = art.large.as_deref().filter(|s| !s.is_empty()).unwrap_or("app");
+    let large_text = art.large_text.as_deref().filter(|s| !s.is_empty()).unwrap_or("Nightreign Companion");
+    let mut assets = activity::Assets::new().large_image(large).large_text(large_text);
+    if let Some(sm) = art.small.as_deref().filter(|s| !s.is_empty()) {
+        assets = assets.small_image(sm);
+        if let Some(st) = art.small_text.as_deref().filter(|s| !s.is_empty()) {
+            assets = assets.small_text(st);
+        }
+    }
+    let mut a = activity::Activity::new().details(&details).assets(assets);
     if let Some(s) = state.as_deref().filter(|s| !s.is_empty()) {
         a = a.state(s);
     }

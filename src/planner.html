@@ -184,6 +184,11 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 /* the app's icon, drawn: four relic slots on a dark tile */
 .dcic{flex:none;width:48px;height:48px;border-radius:9px;background:#15161a;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:9px;box-sizing:border-box}
 .dcic i{border-radius:2px} .dcic i:nth-child(1){background:#c8332c} .dcic i:nth-child(2){border:2px solid #3f6fd0} .dcic i:nth-child(3){border:2px solid #c99a3a} .dcic i:nth-child(4){background:#2aa36a}
+.dcbig{position:relative;flex:none;width:48px;height:48px}
+.dcbig>.gic{width:48px;height:48px;border-radius:8px;background:#15161a;object-fit:contain}
+.dcsm{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:#232428;display:grid;place-items:center}
+.dcsm .gic{width:18px;height:18px;border-radius:50%;background:#15161a;object-fit:contain}
+.dcsm .dcic{width:18px;height:18px;border-radius:50%;padding:4px;gap:1px}
 .dctx{display:flex;flex-direction:column;min-width:0;font-size:12px;line-height:16px;color:#b5bac1}
 .dctx b{font-size:13px;color:#f2f3f5} .dctx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dctx .dctm{color:#23a55a;font-weight:600;font-family:ui-monospace,monospace}
@@ -4066,7 +4071,8 @@ let dcHookShow=false;
 function dcPreviewHtml(c){ const live=curRun&&NLORD[curRun.nl]&&curRun.team, last=runs.find(r=>NLORD[r.nl%10]);
   const r=live?curRun:{lv:15,ch:profNf||(last&&last.pl[0]&&last.pl[0].ch)||0,nl:last?last.nl%10:1,ev:false,mode:runs.some(x=>x.mode===2)?2:0,team:3,phase:3};
   const [l1,l2]=dcRunLines(r,c), mins=live&&curRun.start?Math.max(0,Math.floor((Date.now()-curRun.start-new Date(curRun.start).getTimezoneOffset()*60000)/60000)):33;
-  return `<div class="dcc${c.rp?'':' off'}"><span class="dcic" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="dctx"><b>Nightreign Companion</b><span>${esc(l1)}</span><span>${esc(l2)}</span><span class="dctm">${mins>=60?Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0'):String(mins).padStart(2,'0')}:01</span></div></div>`; }
+  const art=dcArt(r,c), dep=/dep(\d)\.png$/.exec(art.small||'');
+  return `<div class="dcc${c.rp?'':' off'}"><span class="dcbig" title="${esc(art.large_text)}">${gameIcon('NL'+(r.nl%10))}${dep?`<span class="dcsm" title="${esc(art.small_text||'')}">${gameIcon('dep'+dep[1])}</span>`:art.small?'<span class="dcsm"><span class="dcic" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>':''}</span><div class="dctx"><b>Nightreign Companion</b><span>${esc(l1)}</span><span>${esc(l2)}</span><span class="dctm">${mins>=60?Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0'):String(mins).padStart(2,'0')}:01</span></div></div>`; }
 function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRun.team;
   return `<h4 class="spt">Discord</h4>
     <section class="dcsec"><h5>Status</h5>
@@ -4080,8 +4086,15 @@ function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRu
 // the status line: who you play, against whom, and a clock from the moment the run showed up in the save
 // the same status again only once a minute (so it shows up after Discord is opened later)
 let dcLast='', dcLastAt=0;
-// party: [how many of you, 3], which Discord shows as (2 of 3) after the second line
-function dcPres(d,st,t,party){ const sig=JSON.stringify([d,st,t,party]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t,party||null).catch(()=>{ dcLast=''; }); }
+// party: [how many of you, 3], which Discord shows as (2 of 3) after the second line; art: the pictures (dcArt)
+function dcPres(d,st,t,party,art){ const sig=JSON.stringify([d,st,t,party,art]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t,party||null,art||null).catch(()=>{ dcLast=''; }); }
+// the status's pictures: the run's Nightlord big, your depth small in its corner (Deep of Night) or the app's icon (Normal).
+// Discord takes them as links to the copies in the repo (assets/discord); "app" is the Art Assets key in the Developer Portal
+const DC_ART='https://raw.githubusercontent.com/GeorgiyVovk/nightreign-relic-planner/main/assets/discord/';
+function dcArt(r,c){ const nl=r.nl%10, dn=r.mode===2&&runs.find(x=>x.mode===2), d=dn?dAfter(dn):0;
+  return {large:DC_ART+'nl'+nl+'.png', large_text:`${r.ev?'Everdark ':''}${NLORD[nl][0]}, ${NLORD[nl][1]}`,
+    small:r.mode===2?(d>=1&&d<=5?DC_ART+'dep'+d+'.png':null):'app',
+    small_text:r.mode===2?(d?`Depth ${d}`+(c.rate?` · ${int(rAfter(dn))}`:''):null):'Nightreign Companion'}; }
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!c.rp){ dcPres(null,null,null); return; }
   // no run in a match (none, or still matchmaking): with the game running, your Nightfarer in the Roundtable Hold and your
@@ -4094,7 +4107,7 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
-  const [d1,d2]=dcRunLines(curRun,c); dcPres(d1,d2,t); }
+  const [d1,d2]=dcRunLines(curRun,c); dcPres(d1,d2,t,null,dcArt(curRun,c)); }
 // a run's two lines in the status. One line who against what (ED: Everdark), your level in front (Lvl 1 Revenant vs Libra);
 // under it how many you are, the mode (Deep of Night with your rating as the last Deep of Night run left it) and which day
 // it is, as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)

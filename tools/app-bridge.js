@@ -43,7 +43,7 @@
     },
     // Discord: the status line through the Discord app on this computer, and posting to a channel's webhook
     discord: {
-      presence: (details, state, start, party) => invoke('discord_presence', { details: details ?? null, state: state ?? null, start: start ?? null, party: party ?? null }),
+      presence: (details, state, start, party, art) => invoke('discord_presence', { details: details ?? null, state: state ?? null, start: start ?? null, party: party ?? null, art: art ?? null }),
       post: (url, content, color, edit) => invoke('discord_post', { url, content, color: color ?? null, edit: edit || null }),
     },
     // backups of the save in the app's folder (the save itself is only read); restoring one is left to the player
