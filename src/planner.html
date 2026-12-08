@@ -4055,7 +4055,8 @@ function discordSetPage(){ const c=dcCfg();
 // the status line: who you play, against whom, and a clock from the moment the run showed up in the save
 // the same status again only once a minute (so it shows up after Discord is opened later)
 let dcLast='', dcLastAt=0;
-function dcPres(d,st,t){ const sig=JSON.stringify([d,st,t]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t).catch(()=>{ dcLast=''; }); }
+// party: [how many of you, 3], which Discord shows as (2 of 3) after the second line
+function dcPres(d,st,t,party){ const sig=JSON.stringify([d,st,t,party]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t,party||null).catch(()=>{ dcLast=''; }); }
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!c.rp){ dcPres(null,null,null); return; }
   // no run in a match (none, or still matchmaking): with the game running, your Nightfarer in the Roundtable Hold and your
@@ -4069,13 +4070,12 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
   // one line who against what (ED: Everdark), under it the mode, with your rating as the last Deep of Night run left it
-  const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night':'Normal', rate=dn?' · '+int(rAfter(dn)):'';
-  // your level in front (Lvl 1 Revenant vs Libra), under it how many you are
-  // and which day it is, as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
+  const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'Deep of Night':'Normal', rate=dn?` · D${dAfter(dn)} ${int(rAfter(dn))}`:'';   // D3 4,200: your depth and rating
+  // your level in front (Lvl 1 Revenant vs Libra), under it the mode and which day it is, as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
   const day=curRun.phase==null?'':' · '+dcDay(curRun.phase)+(curRun.phase%2&&curRun.phase<4?' boss':'');
-  const mode2=['','Solo','Duo','Trio'][curRun.team]+' · '+mode+day+rate,   // the rating last
+  const mode2=mode+day+rate,   // the rating last; how many of you is Discord's (1 of 3) after it
     who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
-  dcPres(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t); }
+  dcPres(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t,curRun.team?[curRun.team,3]:null); }
 // the change kept on one line with the rating (no-break spaces), the day as a number, so the post's result line fits on one row
 function dcDelta(d){return d>0?'▲\u00a0+'+int(d):d<0?'▼\u00a0−'+int(-d):'±0'}
 const dcDay = d => 'Day '+(d>=4?3:d>=2?2:1);

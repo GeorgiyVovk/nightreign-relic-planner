@@ -1228,7 +1228,7 @@ const DISCORD_APP_ID: &str = "1579379290691338250";
 /// Sets the Discord status line: details over state, and a "for 12:34" clock from start (Unix seconds).
 /// No details clears it. Quietly does nothing when Discord isn't running; tries again next time.
 #[tauri::command]
-async fn discord_presence(details: Option<String>, state: Option<String>, start: Option<i64>, app: AppHandle) -> Result<(), String> {
+async fn discord_presence(details: Option<String>, state: Option<String>, start: Option<i64>, party: Option<[i32; 2]>, app: AppHandle) -> Result<(), String> {
     use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
     let st = app.state::<AppState>();
     let mut slot = st.discord.lock().map_err(|e| e.to_string())?;
@@ -1253,6 +1253,10 @@ async fn discord_presence(details: Option<String>, state: Option<String>, start:
     }
     if let Some(t) = start {
         a = a.timestamps(activity::Timestamps::new().start(t));
+    }
+    // how many of you of how many: Discord shows it as (2 of 3) after the second line
+    if let Some(p) = party.filter(|p| p[0] >= 1 && p[1] >= p[0]) {
+        a = a.party(activity::Party::new().id("nightreign").size(p));
     }
     let c = slot.as_mut().unwrap();
     if c.set_activity(a.clone()).is_err() {
