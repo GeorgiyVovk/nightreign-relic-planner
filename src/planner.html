@@ -165,11 +165,33 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .fhelp{font-size:11px;color:var(--muted)}
 .btn.lnk{height:auto;padding:0 4px;vertical-align:baseline}
 /* the live preview of the overlay card: sticks to the top of the timer page while you scroll its settings */
-.ocprev{position:sticky;top:0;z-index:2;background:var(--surface);display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ocprev{display:flex;flex-direction:column;gap:6px;min-width:0}
+/* the preview on the left, the overlay's own settings beside it; under them one row each for what the card shows */
+.ovtop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.ovside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ovonrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ovonrow .tgl{font-size:14px;color:var(--fg)}
+.ovbg label{display:flex;justify-content:space-between;gap:10px} .ovbg output{color:var(--muted);font-variant-numeric:tabular-nums}
+.ovbg input[type=range]{width:100%;min-width:0;margin:0}
+.accs{display:flex;flex-direction:column}
+.accs.off .acc{opacity:.55}
+.acc{border-top:1px solid var(--line)} .acc:last-child{border-bottom:1px solid var(--line)}
+.acch{display:flex;align-items:center;gap:12px;min-height:52px}
+.acchb{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;border:0;background:transparent;padding:12px 2px;text-align:left;cursor:pointer;color:var(--fg)}
+.acchb .an{font-family:var(--f-display);font-size:16px;font-weight:600}
+.acchb .as{font-size:13px;color:var(--muted)}
+.acchb:focus-visible,.acch .car:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.acch .tgl .tt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.acch .car{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line);background:transparent;padding:0;cursor:pointer}
+.acch .car:hover,.acc.open .car{color:var(--fg)}
+.acch .car i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid currentColor}
+.acc.open .car i{transform:rotate(180deg)}
+@media (prefers-reduced-motion: no-preference){ .acch .car i{transition:transform .15s} }
+.accb{display:flex;flex-direction:column;gap:12px;padding:2px 2px 18px} .accb .msg{margin:0}
 .ovsec > .seg{align-self:flex-start}
 .ovsec .sh3{text-transform:none}
-.ocstage{display:flex;align-items:flex-start;min-height:70px;overflow:auto;padding:14px;border-radius:var(--r-md);background:linear-gradient(135deg,#2a3029,#1b2120 55%,#2d2b24);border:1px solid var(--line)}
-.ocstage .oc{width:284px;flex:none}
+.ocstage{flex:1;display:flex;align-items:flex-start;min-height:70px;overflow:auto;padding:14px;border-radius:var(--r-md);background:linear-gradient(135deg,#2a3029,#1b2120 55%,#2d2b24);border:1px solid var(--line)}
+.ocstage .oc{width:284px;flex:none;margin:auto}
 .ocstage .ocnone{margin:auto;color:#C9D1DC}
 .occap{font-size:11px;color:var(--muted)}
 .zrow select{width:100%;min-width:0}
@@ -206,7 +228,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
   .stabs{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
   .stabs button{padding:10px 16px 9px;border-right:0;border-bottom:2px solid transparent;margin:0 0 -1px;border-radius:var(--r-sm) var(--r-sm) 0 0}
   .stabs button[aria-current="page"]{border-bottom-color:var(--accent)}
-  .setwrap{grid-template-rows:auto minmax(0,1fr)} .setpanel{padding:16px 0 0} .ocprev{position:static} }
+  .setwrap{grid-template-rows:auto minmax(0,1fr)} .setpanel{padding:16px 0 0} .ovtop{grid-template-columns:minmax(0,1fr)} }
 .ovsec .sh3{margin:0} .setpanel > .sh3{text-transform:none;margin-top:14px}
 .ovsec .msg{margin:0}
 .ovnow b{color:var(--fg)} .ovnow .ev{color:var(--rar2);font-weight:600}
@@ -3828,33 +3850,42 @@ async function ovlLock(lock){ const O=APP&&APP.overlay; if(!O) return; ovlMoving
   if(!lock){ try{ O.example(runCard(curRun||exampleRun())); }catch(e){} }
   try{ const p=await O.lock(lock); if(lock&&p){ const o=ovlGet(); o.x=p.x; o.y=p.y; o.px=p.px; o.py=p.py; ovlSet(o); } }catch(e){} }
 const ovTgl=(id,on,label,dis)=>`<label class="tgl"><input type="checkbox" id="${id}" role="switch" ${on?'checked':''} ${dis?'disabled':''}><span class="knob" aria-hidden="true"></span><span class="tt">${label}</span></label>`;
+// the Overlay page: the preview with the overlay's own settings beside it, then what the card shows (Nightlord, day timer,
+// Dreglord timer), each with its switch and its settings folded away; one open at a time
+let ovAcc=null;
+const ovAccItem=(k,name,sub,tg,body)=>{ const open=ovAcc===k, id='ovacc-'+k;
+  return `<section class="acc${open?' open':''}"><div class="acch"><button class="acchb" data-act="ovacc" data-k="${k}" aria-expanded="${open}" aria-controls="${id}"><span class="an">${name}</span><span class="as">${sub}</span></button>${tg}<button class="car" data-act="ovacc" data-k="${k}" aria-expanded="${open}" aria-controls="${id}" aria-label="${name} settings"><i aria-hidden="true"></i></button></div><div class="accb" id="${id}"${open?'':' hidden'}>${body}</div></section>`; };
 function overlayPage(){ const o=ovlGet();
-  return `<h4 class="spt">Overlay</h4>
-    <div class="ocprev"><div class="ocstage"><div class="oc" id="ov-prev"></div><p class="msg ocnone" id="ov-prevnone" hidden>Nothing to show: the Nightlord and both timers are off.</p></div><span class="occap" id="ov-prevcap">Preview of the card, the timer running on a loop</span></div>
-    <div class="ovsec">${ovTgl('ov-on',o.on,'Show the overlay')}
-      <p class="msg">A small card on top of the game. Works with the game in borderless or windowed mode.</p>
-      <div class="btns"><button class="btn" data-act="ovmove" ${o.on?'':'disabled'}>${ovlMoving?'Done moving':'Move'}</button></div>
-      ${o.on?'':'<p class="msg">Turn on Show the overlay to move it.</p>'}
-      ${APP&&APP.overlay&&APP.overlay.toggleKey?hkField('tkey','Show/hide hotkey',o.tkey,'Shows or hides the overlay from inside the game, while the app is open'):''}
-      <div class="field ovbg"><label for="ov-tr">Background transparency <output id="ov-trv" for="ov-tr">${o.tr}%</output></label><input type="range" id="ov-tr" min="0" max="100" step="5" value="${o.tr}" aria-describedby="ov-trh"><span class="fhelp" id="ov-trh">How much of the game shows through the card's dark background.</span></div>
-      <div class="field ovbg"><label for="ov-sz">Size <output id="ov-szv" for="ov-sz">${o.size}%</output></label><input type="range" id="ov-sz" min="25" max="100" step="5" value="${o.size}"></div></div>
-    <div class="ovsec"><h5 class="sh3">Nightlord</h5><div class="ovnlrow">${ovTgl('ov-nl',o.nl,"Show this run's Nightlord")}
-      <div class="seg" role="group" aria-label="Name on the card"><button data-act="ovname" data-v="boss" aria-pressed="${o.nlName==='boss'}">Nightlord</button><button data-act="ovname" data-v="exp" aria-pressed="${o.nlName==='exp'}">Expedition</button><button data-act="ovname" data-v="both" aria-pressed="${o.nlName==='both'}">Both</button></div></div>
+  const nl=`<div class="ovnlrow"><span class="flab">Name on the card</span><div class="seg" role="group" aria-label="Name on the card"><button data-act="ovname" data-v="boss" aria-pressed="${o.nlName==='boss'}">Nightlord</button><button data-act="ovname" data-v="exp" aria-pressed="${o.nlName==='exp'}">Expedition</button><button data-act="ovname" data-v="both" aria-pressed="${o.nlName==='both'}">Both</button></div></div>
       ${o.secret?ovTgl('ov-early',!!o.early,'Deep of Night: show it before the match starts',!o.nl):''}
       <p class="msg">Read from your save as soon as a run starts, so a hidden Nightlord isn't hidden from you. Under its name: the damage types it takes more of, then the statuses it isn't immune to, with a green bar if they build up easily, yellow if slower and red if very slowly.</p>
-      <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p></div>
-    <div class="ovsec"><h5 class="sh3">Day timer</h5>${ovTgl('ov-day',o.day,'Show the day timer')}${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}${ovTgl('ov-dticks',o.dayTicks,'Timings under the bar',!o.day)}
+      <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p>`;
+  const day=`${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}${ovTgl('ov-dticks',o.dayTicks,'Timings under the bar',!o.day)}
       <p class="msg">${o.daySync?'It starts by itself: the game writes the day and its time into the save as you play, and each save sets the timer right. The hotkey still starts it by hand, at DAY I after you land and at DAY II after the night boss.':`${hkPress(o.dpress)} when DAY I shows after you land, and again at DAY II after the night boss.`} The card tells you when the circle closes and when the boss comes: the first circle closes from 4:30 to 7:30, the second from 11:00, and the boss comes at 14:00 (players' timings). The run's end resets it.</p>
-      ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start'):''}</div>
-    ${timerPage(o)}
-    <p class="msg">The overlay reads your save file and listens to your hotkey. It never touches the game.</p>`; }
+      ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?`${hkTimes(o.dpress,true)}: start the day from the first press (within 2 minutes of the last start: resync the same day) · ${hkTimes(o.dpress+1)}: stop`:'No hotkey: the day timer can\'t start'):''}`;
+  return `<h4 class="spt">Overlay</h4>
+    <div class="ovtop">
+      <div class="ocprev"><div class="ocstage"><div class="oc" id="ov-prev"></div><p class="msg ocnone" id="ov-prevnone" hidden>Nothing to show: the Nightlord and both timers are off.</p></div><span class="occap" id="ov-prevcap">Preview of the card, the timer running on a loop</span></div>
+      <div class="ovside">
+        <div class="ovonrow">${ovTgl('ov-on',o.on,'Show the overlay')}<button class="btn" data-act="ovmove" ${o.on?'':'disabled'}>${ovlMoving?'Done moving':'Move'}</button></div>
+        ${o.on?'':'<p class="fhelp">Turn on Show the overlay to move it.</p>'}
+        ${APP&&APP.overlay&&APP.overlay.toggleKey?hkField('tkey','Show/hide hotkey',o.tkey,'Shows or hides the overlay from inside the game, while the app is open'):''}
+        <div class="field ovbg"><label for="ov-tr"><span>Background transparency</span><output id="ov-trv" for="ov-tr">${o.tr}%</output></label><input type="range" id="ov-tr" min="0" max="100" step="5" value="${o.tr}" aria-describedby="ov-trh"><span class="fhelp" id="ov-trh">How much of the game shows through the card's dark background.</span></div>
+        <div class="field ovbg"><label for="ov-sz"><span>Size</span><output id="ov-szv" for="ov-sz">${o.size}%</output></label><input type="range" id="ov-sz" min="25" max="100" step="5" value="${o.size}"></div>
+      </div>
+    </div>
+    <div class="accs${o.on?'':' off'}">
+      ${ovAccItem('nl','Nightlord',"This run's Nightlord and its weaknesses",ovTgl('ov-nl',o.nl,"Show this run's Nightlord"),nl)}
+      ${ovAccItem('day','Day timer','Circles and the night boss',ovTgl('ov-day',o.day,'Show the day timer'),day)}
+      ${ovAccItem('dl','Dreglord timer','When touching grace is safe',ovTgl('ov-tm',o.timer,'Show the Dreglord timer'),timerPage(o))}
+    </div>
+    <p class="msg">A small card on top of the game. Works with the game in borderless or windowed mode. The overlay reads your save file and listens to your hotkeys. It never touches the game.</p>`; }
 // what's wrong with the zones, in words: empty ones, and ones that overlap (where they do, the first one counts)
 function zoneWarn(o){ return o.safe.a===o.safe.b?'<p class="msg bad">The safe zone starts and ends at the same second, so the whole cycle is danger.</p>':''; }
 // the Dreglord timer's part of the Overlay page
 function timerPage(o){ const full=!o.simple;
-  const testWhy=!o.on?'<p class="msg">Test shows the timer on the overlay: turn on Show the overlay above first.</p>':!o.timer?'<p class="msg">Turn on Show the timer to test it.</p>':'';
-  return `<div class="ovsec"><h5 class="sh3">Dreglord timer</h5>${ovTgl('ov-tm',o.timer,'Show the timer')}
-      <p class="msg">${hkPress(o.press)} when the Dreglord status shows. The card tells you when touching grace is safe.</p>
+  const testWhy=!o.on?'<p class="msg">Test shows the timer on the overlay: turn on Show the overlay above first.</p>':!o.timer?'<p class="msg">Turn on the Dreglord timer to test it.</p>':'';
+  return `<div class="ovsec"><p class="msg">${hkPress(o.press)} when the Dreglord status shows. The card tells you when touching grace is safe.</p>
       <div class="ovrow3">${hkField('key','Hotkey',o.key,o.key?`${hkTimes(o.press,true)}: start or resync, counted from the first press · ${hkTimes(o.press+1)}: stop`:'No hotkey: the timer can only start from Test below')}
         <div class="field"><label for="ov-cycle">Cycle, seconds</label><input id="ov-cycle" type="number" min="1" max="600" step="0.1" value="${o.cycle}"></div>
         <div class="field"><label for="ov-start">Start at, seconds</label><input id="ov-start" type="number" min="0" max="${o.cycle}" step="0.1" value="${o.start}" aria-describedby="ov-starthelp"><span class="fhelp" id="ov-starthelp">Where the timer begins when you start it</span></div></div></div>
@@ -4206,7 +4237,7 @@ const hkTimes=(n,cap)=>{ const w=['','once','twice','three times','four times'][
 const hkPress=n=>['','Press the hotkey','Double-press the hotkey','Triple-press the hotkey'][n]||'Double-press the hotkey';
 const HK_PRESS={key:'press',dkey:'dpress'};   // which timer setting holds how many presses its hotkey takes
 function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k, n=HK_PRESS[k]?ovlGet()[HK_PRESS[k]]:1;
-  return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l" aria-describedby="${id}-h">${rec?(HK_PRESS[k]?'Press the key once, twice or three times… Esc cancels':'Press a key… Esc cancels'):`<kbd>${esc(keyName(val))}</kbd>${n>1&&val?`<span class="hkn">×${n}</span>`:''}`}</button>${val&&!rec?`<button class="btn sm ghost" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey">Remove</button>`:''}</div>
+  return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l" aria-describedby="${id}-h">${rec?(HK_PRESS[k]?'Press the key once, twice or three times… Esc cancels':'Press a key… Esc cancels'):`<kbd>${esc(keyName(val))}</kbd>${n>1&&val?`<span class="hkn">×${n}</span>`:''}`}</button>${val&&!rec?`<button class="btn sm ghost danger" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey">Remove</button>`:''}</div>
     <span class="fhelp" id="${id}-h">${help}</span>${!rec&&hkPlain(val)?`<span class="fhelp hkwarn">The game won't get ${esc(keyName(val))} while the app is open. Add Ctrl, Alt or Shift, or pick a key you don't play with.</span>`:''}</div>`; }
 async function setHotkey(which,combo,n){ keyRec=null; hkPend=null; const o=ovlGet(), prev=o[which], taken=Object.keys(HK_NAME).find(k=>k!==which&&combo&&o[k]===combo);
   if(taken){ toast(`${keyName(combo)} is already the ${HK_NAME[taken]} hotkey`,'bad'); openSettings('overlay'); return; }
@@ -4435,6 +4466,7 @@ document.addEventListener('click', async ev=>{
     else{ try{ await APP.openReleases(); }catch(e){ toast(`Couldn't open the browser: ${e}`,'bad'); } } return; }
   if(a==='hkrec'){ if(keyRec===t.dataset.k){ hkCancel(); } else { keyRec=t.dataset.k; hkPend=null; hkPause(); } openSettings('overlay'); const b=$(`[data-act=hkrec][data-k="${t.dataset.k}"]`); if(b) b.focus(); return; }
   if(a==='hkoff'){ await setHotkey(t.dataset.k,''); return; }
+  if(a==='ovacc'){ ovAcc=ovAcc===t.dataset.k?null:t.dataset.k; openSettings('overlay'); return; }
   if(a==='ovmove'){ await ovlLock(ovlMoving); openOverlayDlg(); return; }
   if(a==='ovtest'){ try{ APP.overlay.test(); }catch(e){} return; }
   if(a==='ovstop'){ try{ APP.overlay.stop(); }catch(e){} return; }

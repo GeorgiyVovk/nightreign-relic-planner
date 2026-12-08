@@ -10,7 +10,7 @@
   const CSS = `
 .oc{--oc-fg:#DDE3EC;--oc-muted:#8E9AB0;--oc-accent:#AFC3E3;--oc-good:#6CC48C;--oc-mid:#E8C04A;--oc-bad:#E2685A;--oc-ev:#B48AE8;--oc-night:var(--oc-ev);--oc-line:rgba(175,195,227,.22);
   font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-size-adjust:.47;font-variant-numeric:lining-nums tabular-nums;font-size:14px;line-height:normal;text-align:left;color:var(--oc-fg);
-  border-radius:8px;background:rgba(9,14,24,var(--oc-bga,.7));text-shadow:0 1px 3px rgba(0,0,0,calc((1 - var(--oc-bga,.7)) * .9));border:1px solid var(--oc-line);padding:10px 14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+  border-radius:0;background:rgba(9,14,24,var(--oc-bga,.7));text-shadow:0 1px 3px rgba(0,0,0,calc((1 - var(--oc-bga,.7)) * .9));border:1px solid var(--oc-line);padding:10px 14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 .oc[hidden]{display:none}
 .oc *{box-sizing:border-box}
 .oc-sec{display:flex;flex-direction:column;gap:8px}
@@ -22,7 +22,7 @@
 /* the Nightlord's medallion behind its part of the card, at the right: bigger than it, top and bottom cut off, fading
    out to the left so the name stays clear */
 .oc-nl{position:relative;isolation:isolate}
-.oc-nlbg{position:absolute;z-index:-1;right:-14px;top:-10px;bottom:-8px;width:170px;overflow:hidden;border-top-right-radius:7px;pointer-events:none;-webkit-mask-image:linear-gradient(270deg,#000 35%,transparent 95%);mask-image:linear-gradient(270deg,#000 35%,transparent 95%);opacity:.5}
+.oc-nlbg{position:absolute;z-index:-1;right:-14px;top:-10px;bottom:-8px;width:170px;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(270deg,#000 35%,transparent 95%);mask-image:linear-gradient(270deg,#000 35%,transparent 95%);opacity:.5}
 .oc-nlbg img{position:absolute;right:-6px;top:50%;width:160px;height:160px;transform:translateY(-50%)}
 .oc-sub{font-size:12px;color:var(--oc-muted)}
 /* what the Nightlord is weak to, one row under the name: damage types | statuses, as the game's icons */
@@ -76,7 +76,7 @@
 .oc.oc-calm{border-color:var(--oc-good);box-shadow:inset 0 0 0 2px var(--oc-good)}
 .oc.oc-move{border:1px dashed var(--oc-accent);cursor:move}
 /* simple mode with nothing else on the card: a square filled with the zone's colour, out to the card's edges */
-.oc-sbox{width:48px;height:48px;margin:-10px -14px;border-radius:7px;background:var(--oc-muted)}
+.oc-sbox{width:48px;height:48px;margin:-10px -14px;background:var(--oc-muted)}
 .oc-sbox.oc-safe{background:var(--oc-good)} .oc-sbox.oc-danger{background:var(--oc-bad)}
 `;
   // "Ctrl+Shift+KeyO" as people say it: Ctrl + Shift + O
