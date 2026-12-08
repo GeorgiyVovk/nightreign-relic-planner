@@ -4074,7 +4074,7 @@ let dcHookShow=false;
 function dcPreviewHtml(c){ const live=curRun&&NLORD[curRun.nl]&&curRun.team, last=runs.find(r=>NLORD[r.nl%10]);
   const r=live?curRun:{lv:15,ch:profNf||(last&&last.pl[0]&&last.pl[0].ch)||0,nl:last?last.nl%10:1,ev:false,mode:runs.some(x=>x.mode===2)?2:0,team:3,phase:3};
   const [l1,l2]=dcRunLines(r,c), mins=live&&curRun.start?Math.max(0,Math.floor((Date.now()-curRun.start-new Date(curRun.start).getTimezoneOffset()*60000)/60000)):33;
-  const art=dcArt(r,c), dep=/dep(\d)\.png$/.exec(art.small||'');
+  const art=dcArt(r,c), dep=/^dep(\d)$/.exec(art.small||'');
   return `<div class="dcc${c.rp?'':' off'}"><span class="dcbig" title="${esc(art.large_text)}">${gameIcon('NL'+(r.nl%10))}${dep?`<span class="dcsm" title="${esc(art.small_text||'')}">${gameIcon('dep'+dep[1])}</span>`:art.small?'<span class="dcsm"><span class="dcic" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>':''}</span><div class="dctx"><b>Nightreign Companion</b><span>${esc(l1)}</span><span>${esc(l2)}</span><span class="dctm">${mins>=60?Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0'):String(mins).padStart(2,'0')}:01</span></div></div>`; }
 function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRun.team;
   return `<h4 class="spt">Discord</h4>
@@ -4093,11 +4093,10 @@ let dcLast='', dcLastAt=0;
 function dcPres(d,st,t,party,art){ const sig=JSON.stringify([d,st,t,party,art]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t,party||null,art||null).catch(()=>{ dcLast=''; }); }
 // the status's pictures: the run's Nightlord big, its depth small in its corner (Deep of Night; before the save has it,
 // yours after your last Deep of Night run) or the app's icon (Normal).
-// Discord takes them as links to the copies in the repo (assets/discord); "app" is the Art Assets key in the Developer Portal
-const DC_ART='https://raw.githubusercontent.com/GeorgiyVovk/nightreign-relic-planner/main/assets/discord/';
+// Discord takes them by their Art Assets keys in the Developer Portal: app, nl0–nl9, dep1–dep5 (the pictures in assets/discord)
 function dcArt(r,c){ const nl=r.nl%10, dn=r.mode===2&&runs.find(x=>x.mode===2), d=r.db||(dn?dAfter(dn):0), rate=r.db?r.rb:dn?rAfter(dn):0;
-  return {large:DC_ART+'nl'+nl+'.png', large_text:`${r.ev?'Everdark ':''}${NLORD[nl][0]}, ${NLORD[nl][1]}`,
-    small:r.mode===2?(d>=1&&d<=5?DC_ART+'dep'+d+'.png':null):'app',
+  return {large:'nl'+nl, large_text:`${r.ev?'Everdark ':''}${NLORD[nl][0]}, ${NLORD[nl][1]}`,
+    small:r.mode===2?(d>=1&&d<=5?'dep'+d:null):'app',
     small_text:r.mode===2?(d?`Depth ${d}`+(c.rate&&rate?` · ${int(rate)}`:''):null):'Nightreign Companion'}; }
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!c.rp){ dcPres(null,null,null); return; }
