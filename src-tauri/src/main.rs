@@ -706,6 +706,27 @@ fn open_backups(app: AppHandle) -> Result<(), String> {
     r.map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Opens the backups folder with this backup picked out in Explorer.
+#[tauri::command]
+fn backup_reveal(app: AppHandle, name: String) -> Result<(), String> {
+    let dir = backup_dir(&app)?;
+    if name.contains('\\') || name.contains("..") || !load_index(&dir).contains_key(&name) {
+        return Err("No such backup".into());
+    }
+    let path = bk_path(&dir, &name);
+    #[cfg(windows)]
+    let r = {
+        use std::os::windows::process::CommandExt;
+        // the name has spaces: quoted by hand, since explorer reads /select, itself
+        std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).spawn()
+    };
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&dir).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// A backup the app makes by itself (closing, the tray): with what the page last told it.
 fn backup_from_config(app: &AppHandle, reason: &str, only_if_on_close: bool) {
     let cfg = app.state::<AppState>().backup.lock().map(|c| c.clone()).unwrap_or_default();
@@ -1175,7 +1196,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
