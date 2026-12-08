@@ -3646,9 +3646,12 @@ function svCurrentRun(entries){
   // +41 the part of the run (0 Day I, 1 its night boss, 2 Day II, 3 its night boss, 4 the final boss), +42..44 the day's
   // clock (h, m, s): 6:30 when you land, about 76 game seconds a second, 23:59:59 at the night boss
   const phase=on?d[s+41]:null, clock=on?d[s+42]*3600+d[s+43]*60+d[s+44]:0, dur=on?sv32(d,s+17)>>>0:0;
+  // Deep of Night: the rating and the depth the run is played at (rating << 8 | depth, as in the history's record), there
+  // from the match's start; the depth is the Nightlord's, which can differ from yours
+  const rbv=on?sv32(d,s+1+1864)>>>0:0, rb=rbv>>>8, db=rbv&255;
   const nm=q=>{ let t=''; for(let r=q;r<q+32;r+=2){ const c=d[r]|(d[r+1]<<8); if(!c) break; t+=String.fromCharCode(c); } return t; };
   const mates=pq.slice(1).map(q=>({name:nm(q),ch:d[q+34]<=SV_CHARS.length?d[q+34]:0}));
-  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{})};
+  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{}),...(db>=1&&db<=5&&rb<100000?{rb,db}:{})};
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
@@ -4088,13 +4091,14 @@ function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRu
 let dcLast='', dcLastAt=0;
 // party: [how many of you, 3], which Discord shows as (2 of 3) after the second line; art: the pictures (dcArt)
 function dcPres(d,st,t,party,art){ const sig=JSON.stringify([d,st,t,party,art]); if(sig===dcLast&&Date.now()-dcLastAt<60000) return; dcLast=sig; dcLastAt=Date.now(); APP.discord.presence(d,st,t,party||null,art||null).catch(()=>{ dcLast=''; }); }
-// the status's pictures: the run's Nightlord big, your depth small in its corner (Deep of Night) or the app's icon (Normal).
+// the status's pictures: the run's Nightlord big, its depth small in its corner (Deep of Night; before the save has it,
+// yours after your last Deep of Night run) or the app's icon (Normal).
 // Discord takes them as links to the copies in the repo (assets/discord); "app" is the Art Assets key in the Developer Portal
 const DC_ART='https://raw.githubusercontent.com/GeorgiyVovk/nightreign-relic-planner/main/assets/discord/';
-function dcArt(r,c){ const nl=r.nl%10, dn=r.mode===2&&runs.find(x=>x.mode===2), d=dn?dAfter(dn):0;
+function dcArt(r,c){ const nl=r.nl%10, dn=r.mode===2&&runs.find(x=>x.mode===2), d=r.db||(dn?dAfter(dn):0), rate=r.db?r.rb:dn?rAfter(dn):0;
   return {large:DC_ART+'nl'+nl+'.png', large_text:`${r.ev?'Everdark ':''}${NLORD[nl][0]}, ${NLORD[nl][1]}`,
     small:r.mode===2?(d>=1&&d<=5?DC_ART+'dep'+d+'.png':null):'app',
-    small_text:r.mode===2?(d?`Depth ${d}`+(c.rate?` · ${int(rAfter(dn))}`:''):null):'Nightreign Companion'}; }
+    small_text:r.mode===2?(d?`Depth ${d}`+(c.rate&&rate?` · ${int(rate)}`:''):null):'Nightreign Companion'}; }
 function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!c.rp){ dcPres(null,null,null); return; }
   // no run in a match (none, or still matchmaking): with the game running, your Nightfarer in the Roundtable Hold and your
@@ -4112,7 +4116,7 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
 // under it how many you are, the mode (Deep of Night with your rating as the last Deep of Night run left it) and which day
 // it is, as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
 function dcRunLines(r,c){
-  const dn=c.rate&&r.mode===2&&runs.find(x=>x.mode===2), mode=r.mode===2?'DoN'+(dn?' '+int(rAfter(dn)):''):'Normal';
+  const dn=c.rate&&r.mode===2&&runs.find(x=>x.mode===2), rate=r.db?r.rb:dn?rAfter(dn):null, mode=r.mode===2?'DoN'+(c.rate&&rate!=null?' '+int(rate):''):'Normal';
   const day=r.phase==null?'':' · '+dcDay(r.phase)+(r.phase%2&&r.phase<4?' boss':'');
   const who=r.ch||r.nf, nf=who?nfName(who):build.char;
   return [`${r.lv?'Lvl '+r.lv:'As'} ${nf} vs ${r.ev?'ED ':''}${NLORD[r.nl][0]}`, ['','Solo','Duo','Trio'][r.team]+' · '+mode+day]; }
