@@ -28,10 +28,9 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   if (String(cfg.mk).toLowerCase() === '#ffd43b') cfg.mk = '#2ce0ff';   // the old yellow playhead is cyan now
   if (cfg.tr != null) cfg.bg = 100 - cfg.tr;   // saved settings keep the background as transparency
   try { run = JSON.parse(localStorage.getItem('nr-overlay-run')||'null'); } catch(e) {}
-  let example = null, start = 0, moving = false, timer = null, lastH = 0, lastW = 0, lastPress = 0, presses = 0, first = 0;
-  // the day timer: when the day's title showed (performance clock, 0 = not running), which day (1 or 2), its presses
-  let dStart = 0, dN = 0, dLast = 0, dPresses = 0, dFirst = 0;
-  const MULTI_MS = 400;   // presses this close together count as one double or triple press
+  let example = null, start = 0, moving = false, timer = null, lastH = 0, lastW = 0;
+  // the day timer: when the day's title showed (performance clock, 0 = not running), which day (1 or 2)
+  let dStart = 0, dN = 0;
   // seconds into the cycle: from the start point at the press, wrapping at the cycle length; null before a press
   const now = () => start ? ((+cfg.start || 0) + (performance.now() - start) / 1000) % Math.max(1, +cfg.cycle || 20) : null;
   // the window follows the card's size
@@ -61,29 +60,17 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   }
   function tick(){ draw(); if (!start && !dStart && timer){ clearInterval(timer); timer = null; } }
   const ticking = () => { if (!timer) timer = setInterval(tick, 100); };
-  function stop(){ start = 0; lastPress = 0; presses = 0; tick(); }
+  function stop(){ start = 0; tick(); }
   // (re)start the cycle from the start point, counted from the moment at
   function restart(at){ if (cfg.timer === false) return; start = at; ticking(); draw(); }
-  // as many quick presses as Settings > Overlay says (1, 2 or 3; 2 unless set) (re)start the cycle, counted from the
-  // first of them, when you reacted; one press more stops it
-  const need = n => [1, 2, 3].includes(+n) ? +n : 2;
-  function go(){
-    if (cfg.timer === false) return;
-    const t = performance.now(), n = need(cfg.press);
-    if (presses && t - lastPress < MULTI_MS) presses++; else { presses = 1; first = t; }
-    lastPress = t;
-    if (presses === n) restart(first);
-    else if (presses === n + 1) stop();
-  }
-  // the day timer's key, the same way: its presses start the day from the first of them (Day I, or Day II when a day has
-  // been running for 2 minutes or more; sooner, it resyncs the same day); one more stops it; the run's end resets it
+  // the start key (re)starts the cycle from the moment you press it; the stop key (overlay:stop) stops it
+  function go(){ if (cfg.timer === false) return; restart(performance.now()); }
+  // the day timer's key starts the day from the moment you press it: Day I, or Day II when a day has been running for
+  // 2 minutes or more (sooner, it resyncs the same day); the run's end resets it
   function dayGo(){
     if (cfg.day === false) return;
-    const t = performance.now(), n = need(cfg.dpress);
-    if (dPresses && t - dLast < MULTI_MS) dPresses++; else { dPresses = 1; dFirst = t; }
-    dLast = t;
-    if (dPresses === n){ dN = !dStart ? 1 : (dFirst - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = dFirst; ticking(); draw(); }
-    else if (dPresses === n + 1){ dStart = 0; dN = 0; draw(); }
+    const t = performance.now();
+    dN = !dStart ? 1 : (t - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = t; ticking(); draw();
   }
   const runKey = r => r ? (r.stamp || r.name || 1) : null;
   if (T){

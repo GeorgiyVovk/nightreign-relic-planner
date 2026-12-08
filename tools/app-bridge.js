@@ -66,6 +66,7 @@
       hotkey: (key) => invoke('overlay_hotkey', { key }),
       toggleKey: (key) => invoke('overlay_toggle_key', { key }),   // the key that shows or hides the overlay
       dayKey: (key) => invoke('overlay_day_key', { key }),   // the day timer's key ('' = off)
+      stopKey: (key) => invoke('overlay_stop_key', { key }),   // the key that stops the Dreglord timer ('' = off)
       onToggle: (cb) => { listen('overlay:toggle', () => cb()); },
       // the overlay window finished loading: events sent before that (the card's size, look, the run) never reached it
       onReady: (cb) => { listen('overlay:ready', () => cb()); },

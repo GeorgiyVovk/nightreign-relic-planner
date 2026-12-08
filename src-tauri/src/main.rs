@@ -60,6 +60,8 @@ struct AppState {
     hk_day: Mutex<String>,
     toggle_sc: Mutex<Option<Shortcut>>,
     day_sc: Mutex<Option<Shortcut>>,
+    hk_stop: Mutex<String>,
+    stop_sc: Mutex<Option<Shortcut>>,
     /// Settings > App: the close button, or minimizing, hides the planner in the tray instead
     close_to_tray: AtomicBool,
     /// the overlay is unlocked, being dragged to a new place
@@ -816,8 +818,17 @@ fn overlay_day_key(app: AppHandle, key: String) -> Result<(), String> {
     register_hotkeys(&app)
 }
 
-/// Registers the overlay hotkeys afresh: the show/hide key, the timer's key and the day timer's key, each unless it
-/// is the same key as one before it.
+/// The key that stops the Dreglord timer (e.g. "Shift+F8"); an empty string turns it off.
+#[tauri::command]
+fn overlay_stop_key(app: AppHandle, key: String) -> Result<(), String> {
+    if let Ok(mut g) = app.state::<AppState>().hk_stop.lock() {
+        *g = key;
+    }
+    register_hotkeys(&app)
+}
+
+/// Registers the overlay hotkeys afresh: the show/hide key, the timer's start key, the day timer's key and the timer's
+/// stop key, each unless it is the same key as one before it.
 fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
     let st = app.state::<AppState>();
     let timer = st.hk_timer.lock().map(|g| g.clone()).unwrap_or_default();
@@ -846,6 +857,16 @@ fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
     }
     if let Ok(mut g) = st.day_sc.lock() {
         *g = day_sc;
+    }
+    let stop = st.hk_stop.lock().map(|g| g.clone()).unwrap_or_default();
+    let mut stop_sc = None;
+    if !stop.is_empty() && stop != toggle && stop != timer && stop != day {
+        let sc: Shortcut = stop.parse().map_err(|_| format!("Unknown key: {stop}"))?;
+        gs.register(sc).map_err(|e| e.to_string())?;
+        stop_sc = Some(sc);
+    }
+    if let Ok(mut g) = st.stop_sc.lock() {
+        *g = stop_sc;
     }
     Ok(())
 }
@@ -1097,7 +1118,8 @@ fn main() {
                         let st = app.state::<AppState>();
                         let toggle = st.toggle_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
                         let day = st.day_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
-                        let _ = app.emit(if toggle { "overlay:toggle" } else if day { "overlay:day" } else { "overlay:hotkey" }, ());
+                        let stop = st.stop_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
+                        let _ = app.emit(if toggle { "overlay:toggle" } else if day { "overlay:day" } else if stop { "overlay:stop" } else { "overlay:hotkey" }, ());
                     }
                 })
                 .build(),
@@ -1153,7 +1175,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
