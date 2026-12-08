@@ -171,6 +171,24 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .ovside{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ovonrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ovonrow .tgl{font-size:14px;color:var(--fg)}
+/* Settings > Discord: Status (switches beside a preview of the status, as Overlay has the card) and Run posts */
+.dcsec{display:flex;flex-direction:column;gap:12px}
+.dcsec + .dcsec{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.dcsec h5{margin:0;font-family:var(--f-display);font-size:16px;font-weight:600;color:var(--fg)}
+.dctop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 20px;align-items:start}
+.dcside{display:flex;flex-direction:column;gap:12px;min-width:0} .dcside .fhelp{margin:0}
+.dcstg{display:flex;align-items:center;padding:12px}
+/* the status card in Discord's own colours, whatever the app's theme */
+.dcc{margin:auto;width:100%;max-width:290px;box-sizing:border-box;display:flex;gap:10px;align-items:center;padding:9px 10px;background:#232428;border:1px solid #3a3c42;font-family:"gg sans","Noto Sans","Segoe UI",system-ui,sans-serif}
+.dcc.off{opacity:.4}
+/* the app's icon, drawn: four relic slots on a dark tile */
+.dcic{flex:none;width:48px;height:48px;border-radius:9px;background:#15161a;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:9px;box-sizing:border-box}
+.dcic i{border-radius:2px} .dcic i:nth-child(1){background:#c8332c} .dcic i:nth-child(2){border:2px solid #3f6fd0} .dcic i:nth-child(3){border:2px solid #c99a3a} .dcic i:nth-child(4){background:#2aa36a}
+.dctx{display:flex;flex-direction:column;min-width:0;font-size:12px;line-height:16px;color:#b5bac1}
+.dctx b{font-size:13px;color:#f2f3f5} .dctx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dctx .dctm{color:#23a55a;font-weight:600;font-family:ui-monospace,monospace}
+.dctest{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dchrow{display:flex;gap:8px} .dchrow input{flex:1;min-width:0} .btn.dceye{flex:none;width:var(--h);padding:0} .dceye svg{flex:none}
 .ovmv{flex:none;width:76px;padding:0 8px;justify-content:center;gap:6px}   /* Move and Pin the same width, so nothing beside it moves */
 .ovbg label{display:flex;justify-content:space-between;gap:10px} .ovbg output{color:var(--muted);font-variant-numeric:tabular-nums}
 .ovbg input[type=range]{width:100%;min-width:0;margin:0}
@@ -4044,14 +4062,23 @@ async function autoSet(on,tray){ try{ const a=await APP.autostart.set(on,tray); 
 const dcCfg=()=>Object.assign({rp:true,rate:true,hook:'',post:false},setGet().dc||{});
 function dcSet(p){ const o=setGet(); o.dc=Object.assign(dcCfg(),p); setSave(o); }
 const dcEsc=x=>String(x).replace(/([*_~`|>\\])/g,'\\$1');
-function discordSetPage(){ const c=dcCfg();
+// the webhook is a secret (anyone with it can post in the channel): hidden like a password until you show it
+let dcHookShow=false;
+// the status as Discord shows it: your run now, or an example one (your Nightfarer, your last run's Nightlord, Trio, Day 2 boss)
+function dcPreviewHtml(c){ const live=curRun&&NLORD[curRun.nl]&&curRun.team, last=runs.find(r=>NLORD[r.nl%10]);
+  const r=live?curRun:{lv:15,ch:profNf||(last&&last.pl[0]&&last.pl[0].ch)||0,nl:last?last.nl%10:1,ev:false,mode:runs.some(x=>x.mode===2)?2:0,team:3,phase:3};
+  const [l1,l2]=dcRunLines(r,c), mins=live&&curRun.start?Math.max(0,Math.floor((Date.now()-curRun.start-new Date(curRun.start).getTimezoneOffset()*60000)/60000)):33;
+  return `<div class="dcc${c.rp?'':' off'}"><span class="dcic" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="dctx"><b>Nightreign Companion</b><span>${esc(l1)}</span><span>${esc(l2)}</span><span class="dctm">${mins>=60?Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0'):String(mins).padStart(2,'0')}:01</span></div></div>`; }
+function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRun.team;
   return `<h4 class="spt">Discord</h4>
-    <div class="ovsec">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}
-      <p class="msg">In a run: your Nightfarer and level, the Nightlord, solo, duo or trio, Normal or Deep of Night and how long the run has lasted. Between runs: your Nightfarer in the Roundtable Hold. Discord has to be open on this computer.</p></div>
-    <div class="ovsec"><div class="field"><label for="set-dchook">Channel webhook</label><input class="search" id="set-dchook" type="url" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}"></div>
+    <section class="dcsec"><h5>Status</h5>
+      <div class="dctop"><div class="dcside">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}
+        <p class="fhelp">Discord has to be open on this computer.</p></div>
+        <div class="ocstage dcstg" id="dcprev">${dcPreviewHtml(c)}</div><span></span><span class="occap">${c.rp?(live?'Preview, your run now':'Preview, in a run'):'Preview · status off, nothing shown'}</span></div></section>
+    <section class="dcsec"><h5>Run posts</h5>
+      <div class="field"><label for="set-dchook">Channel webhook</label><div class="dchrow"><input class="search" id="set-dchook" type="${dcHookShow?'url':'password'}" spellcheck="false" autocomplete="off" data-lpignore="true" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}" aria-describedby="dchookh"><button class="btn dceye" data-act="dceye" aria-pressed="${dcHookShow}" aria-label="${dcHookShow?'Hide':'Show'} the webhook" title="${dcHookShow?'Hide':'Show'} the webhook"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>${dcHookShow?'':'<path d="M3 3l18 18" stroke="currentColor" stroke-width="2"/>'}</svg></button></div><span class="fhelp" id="dchookh">In Discord: channel settings › Integrations › Webhooks › New Webhook › Copy Webhook URL</span></div>
       ${ovTgl('set-dcpost',!!(c.post&&c.hook),'Post each finished run there',!c.hook)}
-      <div class="bkbtns"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button></div>
-      <p class="msg" id="dcmsg">In Discord: the channel's settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</p></div>`; }
+      <div class="dctest"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button><span class="fhelp" id="dcmsg">${c.hook?'':'Paste a webhook first'}</span></div></section>`; }
 // the status line: who you play, against whom, and a clock from the moment the run showed up in the save
 // the same status again only once a minute (so it shows up after Discord is opened later)
 let dcLast='', dcLastAt=0;
@@ -4069,13 +4096,15 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   if(!st||st.stamp!==curRun.stamp){ st={stamp:curRun.stamp,t:Math.floor(Date.now()/1000)}; try{ localStorage.setItem('nr-dc-start',JSON.stringify(st)); }catch(e){} }
   // the clock counts from when the run started, as the save has it (local time, so back to real time); else from when the app saw it
   const t=curRun.start?Math.floor((curRun.start+new Date(curRun.start).getTimezoneOffset()*60000)/1000):st.t;
-  // one line who against what (ED: Everdark), under it the mode: Deep of Night with your rating as the last Deep of Night run left it
-  const dn=c.rate&&curRun.mode===2&&runs.find(r=>r.mode===2), mode=curRun.mode===2?'DoN'+(dn?' '+int(rAfter(dn)):''):'Normal';   // DoN 4,200: Deep of Night with your rating
-  // your level in front (Lvl 1 Revenant vs Libra), under it how many you are, the mode and which day it is (Trio · DoN 4,200 · Day 2 boss), as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
-  const day=curRun.phase==null?'':' · '+dcDay(curRun.phase)+(curRun.phase%2&&curRun.phase<4?' boss':'');
-  const mode2=['','Solo','Duo','Trio'][curRun.team]+' · '+mode+day,
-    who=curRun.ch||curRun.nf, nf=who?nfName(who):build.char;
-  dcPres(`${curRun.lv?'Lvl '+curRun.lv:'As'} ${nf} vs ${curRun.ev?'ED ':''}${NLORD[curRun.nl][0]}`,mode2,t); }
+  const [d1,d2]=dcRunLines(curRun,c); dcPres(d1,d2,t); }
+// a run's two lines in the status. One line who against what (ED: Everdark), your level in front (Lvl 1 Revenant vs Libra);
+// under it how many you are, the mode (Deep of Night with your rating as the last Deep of Night run left it) and which day
+// it is, as the game last saved it: Day 1, Day 1 boss (its night boss), Day 2, Day 2 boss, Day 3 (the Nightlord)
+function dcRunLines(r,c){
+  const dn=c.rate&&r.mode===2&&runs.find(x=>x.mode===2), mode=r.mode===2?'DoN'+(dn?' '+int(rAfter(dn)):''):'Normal';
+  const day=r.phase==null?'':' · '+dcDay(r.phase)+(r.phase%2&&r.phase<4?' boss':'');
+  const who=r.ch||r.nf, nf=who?nfName(who):build.char;
+  return [`${r.lv?'Lvl '+r.lv:'As'} ${nf} vs ${r.ev?'ED ':''}${NLORD[r.nl][0]}`, ['','Solo','Duo','Trio'][r.team]+' · '+mode+day]; }
 // the change kept on one line with the rating (no-break spaces), the day as a number, so the post's result line fits on one row
 function dcDelta(d){return d>0?'▲\u00a0+'+int(d):d<0?'▼\u00a0−'+int(-d):'±0'}
 const dcDay = d => 'Day '+(d>=4?3:d>=2?2:1);
@@ -4470,6 +4499,7 @@ document.addEventListener('click', async ev=>{
   if(a==='bkaskno'){ bkAsk=null; openSettings('backups'); return; }
   if(a==='bknow'){ backupNow('manual'); return; }
   if(a==='dccopy'){ const txt=dcBuildText(); try{ await navigator.clipboard.writeText(txt); toast('Build copied: paste it in Discord.'); }catch(e){ toast("Couldn't copy to the clipboard.",'bad'); } return; }
+  if(a==='dceye'){ dcHookShow=!dcHookShow; const i=$('#set-dchook'); if(i) i.type=dcHookShow?'url':'password'; t.setAttribute('aria-pressed',dcHookShow); const l=(dcHookShow?'Hide':'Show')+' the webhook'; t.setAttribute('aria-label',l); t.title=l; t.querySelector('svg').innerHTML='<path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'+(dcHookShow?'':'<path d="M3 3l18 18" stroke="currentColor" stroke-width="2"/>'); return; }
   if(a==='dctest'){ const m=$('#dcmsg'), c=dcCfg(); if(!APP||!APP.discord||!c.hook) return; if(m) m.textContent='Sending…';
     APP.discord.post(c.hook,'Nightreign Companion can post here.').then(()=>{ if(m){ m.textContent='Sent. Check the channel.'; } }).catch(e=>{ if(m){ m.innerHTML=`<span class="bad">${esc(String(e))}</span>`; } }); return; }
   if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
@@ -4609,7 +4639,7 @@ document.addEventListener('change', ev=>{
   if(t.id==='set-preclose'){ const o=setGet(); o.preClose=t.checked; setSave(o); renderHistory(); return; }
   if(t.id==='set-autostart'){ autoSet(t.checked,autoSt.tray); return; }
   if(t.id==='set-dcrp'||t.id==='set-dcpost'){ dcSet(t.id==='set-dcrp'?{rp:t.checked}:{post:t.checked}); if(t.id==='set-dcrp'){ dcPresence(); openSettings('discord'); } return; }
-  if(t.id==='set-dcrate'){ dcSet({rate:t.checked}); dcPresence(); return; }
+  if(t.id==='set-dcrate'){ dcSet({rate:t.checked}); dcPresence(); const pv=$('#dcprev'); if(pv) pv.innerHTML=dcPreviewHtml(dcCfg()); return; }
   if(t.id==='set-dchook'){ const v=t.value.trim(); dcSet({hook:v,post:v?(dcCfg().hook?dcCfg().post:true):false}); openSettings('discord'); return; }
   if(t.id==='set-autotray'){ autoSet(autoSt.on,t.checked); return; }
   if(t.id==='set-closetray'||t.id==='set-mintray'){ const o=setGet(); o[t.id==='set-closetray'?'closeTray':'minTray']=t.checked; setSave(o); trayApply(); return; }
