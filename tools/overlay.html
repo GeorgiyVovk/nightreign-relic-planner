@@ -63,21 +63,26 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
   function stop(){ start = 0; tick(); }
   // (re)start the cycle from the start point, counted from the moment at
   function restart(at){ if (cfg.timer === false) return; start = at; ticking(); draw(); }
-  // the start key (re)starts the cycle from the moment you press it; the stop key (overlay:stop) stops it
-  function go(){ if (cfg.timer === false) return; restart(performance.now()); }
-  // the day timer's key starts the day from the moment you press it: Day I, or Day II when a day has been running for
-  // 2 minutes or more (sooner, it resyncs the same day); the run's end resets it
-  function dayGo(){
+  // a key that fires after 1, 2 or 3 quick presses, as Settings recorded it, timed from the first of them
+  const MULTI_MS = 400, need = n => [1, 2, 3].includes(+n) ? +n : 1;
+  const presses = (count, fire) => { let c = 0, last = 0, first = 0;
+    return () => { const t = performance.now(); if (c && t - last < MULTI_MS) c++; else { c = 1; first = t; } last = t; if (c === need(count())) fire(first); }; };
+  // the start key (re)starts the cycle; the stop key stops it
+  const go = presses(() => cfg.press, at => { if (cfg.timer !== false) restart(at); });
+  const stopGo = presses(() => cfg.spress, () => stop());
+  // the day timer's key starts the day: Day I, or Day II when a day has been running for 2 minutes or more (sooner, it
+  // resyncs the same day); the run's end resets it
+  const dayGo = presses(() => cfg.dpress, at => {
     if (cfg.day === false) return;
-    const t = performance.now();
-    dN = !dStart ? 1 : (t - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = t; ticking(); draw();
-  }
+    dN = !dStart ? 1 : (at - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = at; ticking(); draw();
+  });
   const runKey = r => r ? (r.stamp || r.name || 1) : null;
   if (T){
     T.event.listen('overlay:hotkey', go);
     T.event.listen('overlay:day', dayGo);
     T.event.listen('overlay:restart', () => restart(performance.now()));   // Test in Settings
-    T.event.listen('overlay:stop', stop);
+    T.event.listen('overlay:stop', stop);   // Stop in Settings
+    T.event.listen('overlay:stopkey', stopGo);   // the stop hotkey
     T.event.listen('overlay:config', e => { Object.assign(cfg, e.payload||{}); draw(); });
     // the run ending, or another run in its place, resets the day timer; a run showing up doesn't (the save may be written
     // after you've already started Day I)

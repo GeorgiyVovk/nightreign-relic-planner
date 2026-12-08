@@ -3773,6 +3773,9 @@ const keyName=k=>!k?'Off':k.split('+').map(t=>t==='Super'?'Win':t.replace(/^Key(
 const hkPlain=k=>!!k&&!k.includes('+')&&!/^(F\d+|Numpad.*|Insert|Home|End|PageUp|PageDown|Pause|ScrollLock|PrintScreen)$/.test(k);
 let keyRec=null;   // 'key', 'skey', 'tkey' or 'dkey' while Settings waits for you to press a key
 const HK_NAME={key:'Dreglord timer start',skey:'Dreglord timer stop',tkey:'show/hide',dkey:'day timer'};
+// the timers' keys can be a press, a double press or a triple press: the setting that keeps how many (the show/hide key is one press)
+const HK_PRESS={key:'press',skey:'spress',dkey:'dpress'};
+const hkN=n=>[1,2,3].includes(+n)?+n:1;
 // the Dreglord timer's two keys on the overlay: one (re)starts it, the other stops it ('' when the timer is off)
 const ovlTimerKeys=async o=>{ const O=APP.overlay; await O.hotkey(o.timer?o.key:''); if(O.stopKey) await O.stopKey(o.timer?o.skey||'':''); };
 let ovlMoving=false, curRun=null, vtap=0, vtapAt=0;
@@ -3783,7 +3786,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,daySync:true,dayTicks:false},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -3799,7 +3802,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.zones=o.safe.a===o.safe.b?[{c:'r',a:0,b:o.cycle}]:[{c:'g',a:o.safe.a,b:o.safe.b},{c:'r',a:o.safe.b,b:o.safe.a}];
   return o; }
 function ovlSet(o){ try{ localStorage.setItem(OVL_KEY,JSON.stringify(o)); }catch(e){} }
-const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,dkey:o.dkey,day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
+const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,dkey:o.dkey,press:hkN(o.press),spress:hkN(o.spress),dpress:hkN(o.dpress),day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50});
 // the cycle drawn as a bar: each zone's share of it, split in two when it wraps past the end
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
 const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle).map(([x,w])=>`<i class="z${z.c}" style="left:${(x/o.cycle*100).toFixed(2)}%;width:${(w/o.cycle*100).toFixed(2)}%"></i>`)).join('')}<b style="left:${(o.start/o.cycle*100).toFixed(2)}%;background:${mkAt(o,o.start)}" title="Start point"></b></div><div class="zticks"><span>0 s</span><span class="zleg"><i aria-hidden="true" style="background:${mkAt(o,o.start)}"></i>start ${o.start} s</span><span>${o.cycle} s</span></div>`;
@@ -4247,13 +4250,13 @@ function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel')
   if(setPage==='backups') bkRenderList(); }
 function openOverlayDlg(){ openSettings('overlay'); }
 // a hotkey: press the button, then the key (with Ctrl, Alt, Shift or Win if you like); Esc cancels, Remove clears it
-function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k;
-  return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l"${help?` aria-describedby="${id}-h"`:''}>${rec?'Press a key… Esc cancels':val?`<kbd>${esc(keyName(val))}</kbd>`:'None'}</button>${rec?'':`<button class="btn sm ghost danger" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey" ${val?'':'disabled'}>Remove</button>`}</div>
+function hkField(k,label,val,help){ const rec=keyRec===k, id='hk-'+k, n=HK_PRESS[k]?hkN(ovlGet()[HK_PRESS[k]]):1;
+  return `<div class="field hk"><span class="flab" id="${id}-l">${label}</span><div class="hkrow"><button class="btn hkbtn${rec?' rec':''}" data-act="hkrec" data-k="${k}" aria-labelledby="${id}-l"${help?` aria-describedby="${id}-h"`:''}>${rec?(HK_PRESS[k]?'Press the key once, twice or three times… Esc cancels':'Press a key… Esc cancels'):val?`<kbd>${esc(keyName(val))}</kbd>${n>1?`<span class="hkn">×${n}</span>`:''}`:'None'}</button>${rec?'':`<button class="btn sm ghost danger" data-act="hkoff" data-k="${k}" aria-label="Remove the ${HK_NAME[k]} hotkey" ${val?'':'disabled'}>Remove</button>`}</div>
     ${help?`<span class="fhelp" id="${id}-h">${help}</span>`:''}${!rec&&hkPlain(val)?`<span class="fhelp hkwarn">The game won't get ${esc(keyName(val))} while the app is open. Add Ctrl, Alt or Shift, or pick a key you don't play with.</span>`:''}</div>`; }
-async function setHotkey(which,combo){ keyRec=null; const o=ovlGet(), prev=o[which], taken=Object.keys(HK_NAME).find(k=>k!==which&&combo&&o[k]===combo);
+async function setHotkey(which,combo,n){ keyRec=null; hkPend=null; const o=ovlGet(), prev=o[which], taken=Object.keys(HK_NAME).find(k=>k!==which&&combo&&o[k]===combo);
   if(taken){ toast(`${keyName(combo)} is already the ${HK_NAME[taken]} hotkey`,'bad'); openSettings('overlay'); return; }
   const apply=async n=>{ if(which==='tkey') await APP.overlay.toggleKey(n.tkey); else if(which==='dkey'){ if(n.on) await APP.overlay.dayKey(n.day?n.dkey:''); } else if(n.on) await ovlTimerKeys(n); if(n.on) APP.overlay.config(ovlCfg(n)); };
-  o[which]=combo; ovlSet(o);
+  o[which]=combo; if(HK_PRESS[which]) o[HK_PRESS[which]]=combo?hkN(n):1; ovlSet(o);
   try{ await apply(ovlGet()); await hkResume(); }
   catch(e){ const r=ovlGet(); r[which]=prev; ovlSet(r); try{ await apply(r); }catch(_){} toast(`Couldn't use ${keyName(combo)}: ${e}`,'bad'); }
   openSettings('overlay'); }
@@ -4261,12 +4264,19 @@ async function setHotkey(which,combo){ keyRec=null; const o=ovlGet(), prev=o[whi
 // meanwhile, so the key you press reaches the recorder even if it's already bound.
 async function hkPause(){ if(APP&&APP.overlay){ try{ await APP.overlay.hotkey(''); if(APP.overlay.stopKey) await APP.overlay.stopKey(''); await APP.overlay.dayKey&&APP.overlay.dayKey(''); await APP.overlay.toggleKey(''); }catch(e){} } }
 async function hkResume(){ const n=ovlGet(); if(!APP||!APP.overlay) return; try{ await APP.overlay.toggleKey(n.tkey||''); if(n.on){ await ovlTimerKeys(n); if(APP.overlay.dayKey) await APP.overlay.dayKey(n.day?n.dkey:''); } }catch(e){} }
-function hkCancel(){ keyRec=null; hkResume(); }
+// a timer's key is recorded with its presses: press it twice or three times quickly and that's how it fires; a short pause ends it
+let hkPend=null;
+function hkCancel(){ keyRec=null; if(hkPend) clearTimeout(hkPend.t); hkPend=null; hkResume(); }
 addEventListener('keydown',ev=>{ if(!keyRec) return; ev.preventDefault(); ev.stopImmediatePropagation();
   if(ev.key==='Escape'&&!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey){ hkCancel(); openSettings('overlay'); return; }
   if(!ev.code||/^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/.test(ev.code)||ev.repeat) return;   // a modifier alone: wait for the key
   const combo=[ev.ctrlKey&&'Ctrl',ev.altKey&&'Alt',ev.shiftKey&&'Shift',ev.metaKey&&'Super'].filter(Boolean).concat(ev.code).join('+'), which=keyRec;
-  setHotkey(which,combo); },true);
+  if(!HK_PRESS[which]){ setHotkey(which,combo,1); return; }
+  const now=performance.now();
+  if(hkPend&&hkPend.combo===combo&&now-hkPend.at<400){ hkPend.n=Math.min(3,hkPend.n+1); clearTimeout(hkPend.t); } else { if(hkPend) clearTimeout(hkPend.t); hkPend={combo,n:1}; }
+  hkPend.at=now;
+  const b=$(`[data-act=hkrec][data-k="${which}"]`); if(b) b.innerHTML=`<kbd>${esc(keyName(combo))}</kbd>${hkPend.n>1?`<span class="hkn">×${hkPend.n}</span>`:''}`;
+  const p=hkPend; p.t=setTimeout(()=>{ if(hkPend===p&&keyRec===which) setHotkey(which,p.combo,p.n); },450); },true);
 // the show/hide hotkey: the same as the Show the overlay switch; Settings, if open on that page, follows
 async function ovlToggle(){ const o=ovlGet(); o.on=!o.on; ovlSet(o); await ovlApply(o);
   if($('#setdlg')&&setPage==='overlay') openSettings('overlay'); }
@@ -4468,7 +4478,7 @@ document.addEventListener('click', async ev=>{
   if(a==='updinstall'){ installUpdate(); return; }
   if(a==='updnow'){ if(upd.st!=='new') return; if(appInstalled&&!upd.noSelf&&APP.updateInstall) installUpdate();
     else{ try{ await APP.openReleases(); }catch(e){ toast(`Couldn't open the browser: ${e}`,'bad'); } } return; }
-  if(a==='hkrec'){ if(keyRec===t.dataset.k){ hkCancel(); } else { keyRec=t.dataset.k; hkPause(); } openSettings('overlay'); const b=$(`[data-act=hkrec][data-k="${t.dataset.k}"]`); if(b) b.focus(); return; }
+  if(a==='hkrec'){ if(keyRec===t.dataset.k){ hkCancel(); } else { keyRec=t.dataset.k; hkPend=null; hkPause(); } openSettings('overlay'); const b=$(`[data-act=hkrec][data-k="${t.dataset.k}"]`); if(b) b.focus(); return; }
   if(a==='hkoff'){ await setHotkey(t.dataset.k,''); return; }
   if(a==='ovacc'){ ovAcc=ovAcc===t.dataset.k?null:t.dataset.k; openSettings('overlay'); return; }
   if(a==='ovmove'){ await ovlLock(ovlMoving); openOverlayDlg(); return; }

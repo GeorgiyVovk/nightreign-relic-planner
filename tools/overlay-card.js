@@ -134,7 +134,7 @@
   const DAY_CLOSE = [[270, 450], [660, 840]], DAY_END = 840;
   const mmss = x => { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   // the key that starts a timer, as people say it
-  const presses = k => esc(keyName(k) || 'Hotkey');
+  const presses = (k, n) => esc(keyName(k) || 'Hotkey') + ([2, 3].includes(+n) ? ' ×' + n : '');
   // the day: Day I / Day II at the left, what comes next and its time big at the right, under it the day's bar (the
   // stretches where a circle closes lit, the part gone dimmed, a mark where you are) with the timings under it.
   // No red here: the closing stretches and the last minute are in the Everdark violet.
@@ -182,7 +182,7 @@
     }
     // before the timer starts: one quiet line, its name and the start key you bound (the big numbers and the bar come
     // when it runs); after that there are no labels at all
-    const readyLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Dreg timer</span>${cfg.key ? `<span class="oc-dt">${presses(cfg.key)}</span>` : ''}</div>`;
+    const readyLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Dreg timer</span>${cfg.key ? `<span class="oc-dt">${presses(cfg.key, cfg.press)}</span>` : ''}</div>`;
     // what the running timer shows (the big line, the hint, the bar); `w`: invisible, only keeping its place
     function running(x, w) {
       const bar = cfg.showBar !== false, nums = cfg.showTime !== false, names = cfg.showZone !== false;

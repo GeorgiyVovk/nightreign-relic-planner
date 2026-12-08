@@ -1119,7 +1119,7 @@ fn main() {
                         let toggle = st.toggle_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
                         let day = st.day_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
                         let stop = st.stop_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
-                        let _ = app.emit(if toggle { "overlay:toggle" } else if day { "overlay:day" } else if stop { "overlay:stop" } else { "overlay:hotkey" }, ());
+                        let _ = app.emit(if toggle { "overlay:toggle" } else if day { "overlay:day" } else if stop { "overlay:stopkey" } else { "overlay:hotkey" }, ());
                     }
                 })
                 .build(),
