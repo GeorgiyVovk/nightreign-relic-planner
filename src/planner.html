@@ -251,7 +251,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
   .stabs button[aria-current="page"]{border-bottom-color:var(--accent)}
   .setwrap{grid-template-rows:auto minmax(0,1fr)} .setpanel{padding:16px 0 0} .ovtop{grid-template-columns:minmax(0,1fr)} }
 .ovsec .sh3{margin:0} .setpanel > .sh3{text-transform:none;margin-top:14px}
-.ovsec .msg{margin:0}
+.ovsec .msg,.ovsec .fhelp{margin:0}
 .ovnow b{color:var(--fg)} .ovnow .ev{color:var(--rar2);font-weight:600}
 .savepill{display:inline-flex;align-items:center;gap:7px;height:30px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 12px;font-size:12px;color:var(--muted)}
 .savepill .fn{color:var(--muted)}
@@ -4044,14 +4044,12 @@ if(!APP){ const b=document.getElementById('ovbtn'); if(b) b.hidden=false; }
 // the app's tray icon is always there; these make the close and minimize buttons hide the planner in it
 function windowSetPage(){ const s=setGet();
   return `<h4 class="spt">Window</h4>
-    <div class="ovsec"><p class="msg">While the app runs, its icon sits in the tray next to the clock (Windows may tuck it behind the ^ arrow). Click it to open the app; right-click it to show or hide the overlay, or to quit.</p></div>
     <div class="ovsec">${ovTgl('set-closetray',!!s.closeTray,'Close button hides the app in the tray')}
-      <p class="msg">The ✕ keeps the app running, so the overlay and the save watcher carry on while you play. To close the app for real, right-click the tray icon and pick Quit.</p></div>
-    <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}
-      <p class="msg">Minimizing hides the window in the tray instead of the taskbar.</p></div>
+      <p class="fhelp">To quit, right-click the tray icon.</p></div>
+    <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}</div>
     ${APP.autostart?`<div class="ovsec">${ovTgl('set-autostart',autoSt.on,'Start with Windows')}
       ${ovTgl('set-autotray',autoSt.tray,'Start in the tray',!autoSt.on)}
-      <p class="msg">${autoSt.err?`<span class="bad">Couldn't change it: ${esc(autoSt.err)}</span>`:'In the tray, the overlay and backups still run; the window opens from the tray icon. The tray menu has Start with Windows too.'}</p></div>`:''}`; }
+      <p class="fhelp">${autoSt.err?`<span class="bad">Couldn't change it: ${esc(autoSt.err)}</span>`:'The overlay and backups run from the tray too.'}</p></div>`:''}`; }
 // Start with Windows: the app keeps it (the registry's Run entry and a marker file), the page only shows and changes it
 let autoSt={on:false,tray:false,err:''};
 async function autoRefresh(){ if(!APP||!APP.autostart) return; try{ const a=await APP.autostart.get(); autoSt={on:!!a.on,tray:!!a.tray,err:''}; }catch(e){} if($('#setdlg')&&setPage==='window') openSettings('window'); }
@@ -4237,7 +4235,7 @@ function bkLimSet(k,v,redraw){ const o=setGet(), c=bkCfg(); c[k]=v; o.bk=c; setS
 function dataCollect(){ const keys={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(dataMine(k)) keys[k]=localStorage.getItem(k); } }catch(e){} return keys; }
 const dataRuns=keys=>{ let n=0; for(const k of ['nrp.runs.v1','nrp.runs.other.v1']){ try{ const v=JSON.parse(keys[k]||'null'); n+=Array.isArray(v)?v.length:v&&typeof v==='object'?Object.values(v).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0):0; }catch(e){} } return n; };
 function dataSetPage(){ const here=dataCollect(), p=dataPending;
-  return `    <div class="ovsec"><p class="msg">One file with everything the ${APP?'app':'page'} keeps: run history, preset names, settings. Use it to move to another computer or keep a copy. The game's save isn't in it.</p>
+  return `    <div class="ovsec"><p class="fhelp">Everything the ${APP?'app':'page'} keeps: runs, preset names, settings. Not the game's save.</p>
       <div class="bkbtns"><button class="btn pri" data-act="dataexp">Save to a file</button><button class="btn" data-act="dataimp">Load from a file</button></div>
       ${APP?'':'<input type="file" id="dataimpf" accept=".json,application/json" hidden>'}</div>
     ${p?`<div class="ovsec dataconf" role="alert"><p class="msg"><b>Replace what's here with this file?</b> It has ${p.runs.toLocaleString()} runs${p.at?`, saved ${new Date(p.at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})}`:''}. Now here: ${dataRuns(here).toLocaleString()} runs. ${APP?'The app reloads with it.':'The page reloads with it.'}</p>
@@ -4261,13 +4259,13 @@ function dataReplace(){ const p=dataPending; if(!p) return; dataPending=null;
 function historySetPage(){ const s=setGet(), kr=keepRunsN(), kp=s.keepOldPre!==false;
   return `<h4 class="spt">History</h4>
     <div class="ovsec"><div class="field"><label for="set-keepruns">Runs to keep</label><input class="search num" id="set-keepruns" type="number" inputmode="numeric" min="100" max="99999" step="1" value="${kr}" style="max-width:140px"></div>
-      <p class="msg">The game's save holds your last 100 runs. The app keeps older ones too, up to this many (100 to 99,999).</p></div>
+      <p class="fhelp">The save holds your last 100; the app keeps older ones too (100 to 99,999).</p></div>
     <div class="ovsec">${ovTgl('set-keepoldpre',kp,'Keep old presets in Stats')}
-      <p class="msg">Off: runs played with a preset you've since deleted count as no preset.</p></div>
+      <p class="fhelp">Off: runs with a deleted preset count as no preset.</p></div>
     <div class="ovsec">${ovTgl('set-preclose',!!s.preClose,'Count a run for a preset when one relic differs')}
-      <p class="msg">Presets change. With this on, a run where one of your six relics wasn't the preset's (as it's saved now) still counts for it in Stats, and History marks it ≈.</p></div>
+      <p class="fhelp">History marks those runs ≈.</p></div>
     <div class="ovsec">${ovTgl('set-hideearly',!!s.hideEarly,'Leave out defeats before 14:00')}
-      <p class="msg">Day 1's boss comes about 14 minutes in. With this on, a run lost before that (a disconnect, a teammate quitting, an early wipe) leaves History and Stats, so it doesn't count against your win rate or streaks. The rating chart keeps every run.</p></div>`; }
+      <p class="fhelp">Disconnects and early wipes don't count in History and Stats. The rating chart keeps them.</p></div>`; }
 function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel'), same=!pg||pg===setPage, keep=old&&same?old.scrollTop:0; if(pg) setPage=pg;
   // what you just clicked stays where it was on screen, whatever the preview above it does when it redraws
   const ae=document.activeElement, aSel=same&&old&&old.contains(ae)?focusSel(ae):null, aTop=aSel?ae.getBoundingClientRect().top:0;
