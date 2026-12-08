@@ -150,7 +150,7 @@
     const [lab, left, hot] = s < 270 ? ['Circle in', 270 - s, 0] : s < 450 ? ['Circle closes', 450 - s, 1] : s < 660 ? ['Next circle', 660 - s, 0] : s < DAY_END ? ['Boss in', DAY_END - s, s >= DAY_END - 60] : ['Night boss', null, 1];
     return `<div class="oc-sec oc-day${hot ? ' oc-dhot' : ''}"><div class="oc-stack">${runLine(n, lab, left, 0)}${left == null ? runLine(n, 'Boss in', 60, 1) : ''}${idleLine(1)}</div>${bar(s)}</div>`;
   }
-  // live: a match is going on (the game open, the run started); before that the day timer isn't shown
+  // live: a match is going on (the game open, the run started); before that the day timer only keeps its place
   function render(cfg, run, t, moving, day, live) {
     cfg = cfg || {};
     // The cycle counts from the start point up to the cycle length, then from 0 again. Zones colour parts of it:
@@ -213,7 +213,9 @@
     // no run yet: the Nightlord's place stays, an empty frame at the size it will take (a name, the second name line if shown,
     // a row of icons with a status bar), so the card is its real size before the run too and nothing jumps when it starts
     else if (cfg.nl !== false) html += `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
-    if (cfg.day !== false && (live || day || moving)) html += dayHtml(cfg, day);
+    // before a match the day timer isn't shown, but its place stays (an empty frame like the Nightlord's), so you see
+    // the card at its real size and where everything will be
+    if (cfg.day !== false) html += live || day || moving ? dayHtml(cfg, day) : dayHtml(cfg, null).replace('<div class="oc-sec oc-day oc-idle">', '<div class="oc-sec oc-day oc-idle oc-wait" aria-hidden="true">');
     if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html || (html && r.keep) || ''; state = r.state; }
     // a simple timer on an otherwise empty card: the card is just a square filled with the zone's colour
     if (!html && state && state !== 'idle') html = `<div class="oc-sec oc-sbox oc-${state}"></div>`;
