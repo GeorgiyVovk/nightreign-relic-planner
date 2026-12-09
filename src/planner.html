@@ -2485,13 +2485,20 @@ function ratingChart(){
 function renderHistory(){ _pm=null; renderRuns(); renderStats(); }
 // the run going on now (once the match has started and while the game runs), above the finished ones: the Nightlord,
 // your Nightfarer, who you play with, when it started
+// the run going on now, as a row like a finished one: its depth badge, the day it's at, when it started and how long it's
+// been going, and (Deep of Night) the depth and rating it's played at
+const nowSecs=r=>r.start?Math.max(0,(Date.now()-r.start-new Date(r.start).getTimezoneOffset()*60000)/1000):0;
 function nowRunHtml(){ const r=curRun; if(!r||!r.team||!NLORD[r.nl]) return '';
   const mates=(r.mates||[]).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(' and ');
-  const who=r.ch||r.nf, mode=['','Solo','Duo','Trio'][r.team]+' · '+(r.mode===2?'Deep of Night':'Normal');
-  return `<div class="runs nowrun"><div class="run now"><div class="nowsum${nlBg(r.nl)}"><span class="depc"></span>
+  const who=r.ch||r.nf, don=r.mode===2&&r.db, team=['','Solo','Duo','Trio'][r.team];
+  const day=r.phase==null?'':dcDay(r.phase)+(r.phase%2&&r.phase<4?' boss':'');
+  const right2=don?`<span>${team} · <span class="dep">Depth ${r.db}</span> · <b class="rating">${int(r.rb)}</b></span>`:`<span class="dep">${team} · ${r.mode===2?'Deep of Night':'Normal'}</span>`;
+  return `<div class="runs nowrun"><div class="run now"><div class="nowsum${nlBg(r.nl)}"><span class="depc">${don?depIcon(r.db):''}</span>
     <span class="nl">${esc(NLORD[r.nl][0])}<small>${esc(NLORD[r.nl][1])}${r.ev?' · <span class="nlunk">Everdark</span>':''}</small></span>
-    <span class="meta"><span class="res">Going on now</span> · <span class="you">${who?esc(nfName(who)):''}${r.lv?' · Lvl '+r.lv:''}</span>${mates?' · with '+mates:''}</span>
-    <span class="rt"><span>${r.start?`Started ${runDate(r.start)}`:''}</span><span class="dep">${mode}</span></span></div></div></div>`; }
+    <span class="meta"><span class="res">Going on now${day?' · '+day:''}</span> · <span class="you">${who?esc(nfName(who)):''}${r.lv?' · Lvl '+r.lv:''}</span>${mates?' · with '+mates:''}</span>
+    <span class="rt"><span>${r.start?`<span class="rdate">${runDate(r.start)}</span> · <span class="dur" id="nowdur" title="Run time so far">${runTime(nowSecs(r))}</span>`:''}</span>${right2}</span></div></div></div>`; }
+// its run time keeps counting between the game's saves
+setInterval(()=>{ const e=document.getElementById('nowdur'); if(e&&curRun) e.textContent=runTime(nowSecs(curRun)); },1000);
 function renderRuns(){
   const el=$('#pg-history'); if(!el) return; _pm=null;
   if(!runs.length){ el.innerHTML=histEmpty('History'); return; }
