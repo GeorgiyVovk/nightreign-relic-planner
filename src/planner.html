@@ -3655,9 +3655,10 @@ function svCurrentRun(entries){
   // +41 the part of the run (0 Day I, 1 its night boss, 2 Day II, 3 its night boss, 4 the final boss), +42..44 the day's
   // clock (h, m, s): 6:30 when you land, about 76 game seconds a second, 23:59:59 at the night boss
   const phase=on?d[s+41]:null, clock=on?d[s+42]*3600+d[s+43]*60+d[s+44]:0, dur=on?sv32(d,s+17)>>>0:0;
-  // Deep of Night: the rating and the depth the run is played at (rating << 8 | depth, as in the history's record), there
-  // from the match's start; the depth is the Nightlord's, which can differ from yours
-  const rbv=on?sv32(d,s+1+1864)>>>0:0, rb=rbv>>>8, db=rbv&255;
+  // Deep of Night, there from the match's start (rating << 8 | depth, as in the history's record): +1864 your own rating and
+  // depth before the run, +68 the party's (its average rating and the depth the run is played at, the Nightlord's). The
+  // depth comes from the party's, so everyone in it shows the same; the rating stays yours
+  const rbv=on?sv32(d,s+1+1864)>>>0:0, tv=on?sv32(d,s+1+68)>>>0:0, rb=rbv>>>8, db=(tv&255)>=1&&(tv&255)<=5?tv&255:rbv&255;
   const nm=q=>{ let t=''; for(let r=q;r<q+32;r+=2){ const c=d[r]|(d[r+1]<<8); if(!c) break; t+=String.fromCharCode(c); } return t; };
   const mates=pq.slice(1).map(q=>({name:nm(q),ch:d[q+34]<=SV_CHARS.length?d[q+34]:0}));
   const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{}),...(db>=1&&db<=5&&rb<100000?{rb,db}:{})};
