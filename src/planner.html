@@ -2274,6 +2274,9 @@ const runDate = (t,short) => { const d=new Date(t), p=x=>String(x).padStart(2,'0
 const dayName = d => d>=4?'Final Day':d>=2?'Second Day':'First Day';
 // a Deep of Night run left on the first day keeps no rating after it (0, depth 0); the next run starts where it began
 const rAfter = r => r.ra||r.da ? r.ra : r.rb, dAfter = r => r.ra||r.da ? r.da : r.db;
+// the depth a Deep of Night run was played at (the Nightlord's, the same for the whole party); runs kept from before the
+// app read it fall back to your own depth before the run
+const runDep = r => r.bd||r.db;
 const winPct = (w,n) => n?Math.round(100*w/n)+'%':'–';
 // Weapon name from the history's weapon id and the item it came from (src). Most are this regulation's weapons. A Nightfarer's
 // weapon an invader dropped is 72N000x (N: Nightfarer 1-10), its src 1XXXX500x (XXXX its base). Shadow of the Erdtree weapons
@@ -2310,7 +2313,7 @@ const EARLY_S=14*60, earlyLoss=r=>!r.win&&r.dur>0&&r.dur<EARLY_S;
 // Run times are the game's local clock written as UTC, so "now" is taken the same way.
 const HF={
   res:{name:'Result',keys:r=>[r.win?'win':'loss'],label:k=>k==='win'?'Victories':'Defeats',order:(a,b)=>(a.k==='win'?0:1)-(b.k==='win'?0:1)},
-  dep:{name:'Depth',keys:r=>r.mode===2&&r.db?[r.db]:[],label:k=>'Depth '+k,order:(a,b)=>a.k-b.k},
+  dep:{name:'Depth',keys:r=>r.mode===2&&runDep(r)?[runDep(r)]:[],label:k=>'Depth '+k,order:(a,b)=>a.k-b.k},
   nl:{name:'Nightlord',keys:r=>[r.nl+(r.u?10:0)],label:k=>nlName(+k),order:(a,b)=>(a.k%10)-(b.k%10)||a.k-b.k},
   nf:{name:'Your Nightfarer',keys:r=>[r.pl[0].ch],label:k=>nfName(+k)},
   pre:{name:'Preset',keys:r=>{ const m=runPreset(r); return [m?m.p.id:'none']; },label:(k,r)=>{ if(k==='none') return 'No preset'; const m=r&&runPreset(r); return m?m.p.name+(m.p.gone?' (old)':''):(k.split(':').pop()||k); }},
@@ -2427,7 +2430,7 @@ function histRunHtml(r){
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
       <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary class="${nlBg(r.nl).trim()}">
-    <span class="depc">${don?depIcon(r.db):''}</span><span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</small></span>
+    <span class="depc">${don?depIcon(runDep(r)):''}</span><span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</small></span>
     <span class="meta"><span class="res">${res}</span> · ${team}${flag}</span><span class="rt">${rt}</span></summary>
     <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div></div></details>`;
 }
@@ -2597,7 +2600,7 @@ function drawRatingChart(){
     hd.setAttribute('cx',px); hd.setAttribute('cy',py); hd.setAttribute('class','hd '+(r.win?'dw':'dl')); hd.setAttribute('visibility','visible');
     const line=(tag,txt)=>{ const e=document.createElement(tag); e.textContent=txt; return e; };
     tip.replaceChildren(line('b',int(v[i])), line('span',`${d>0?'+':''}${d?int(d):'±0'} · ${r.win?'Victory':'Defeat · '+dayName(r.day)}`),
-      line('span',`${runNl(r)} · Depth ${r.db}`), line('span',`${runDate(r.t)} · #${r.n}`));
+      line('span',`${runNl(r)} · Depth ${runDep(r)}`), line('span',`${runDate(r.t)} · #${r.n}`));
     tip.hidden=false;
     const tw=tip.offsetWidth, th=tip.offsetHeight; let lx=px+14; if(lx+tw>W) lx=px-14-tw; if(lx<0) lx=Math.max(0,Math.min(W-tw,px-tw/2));
     tip.style.left=lx+'px'; tip.style.top=Math.max(0,Math.min(H-th,py-th/2))+'px'; };
@@ -3631,7 +3634,7 @@ function svHistory(entries){
       return {name,ch:d[q+34],lv:u(q+36),fl:u(q+40),runes:u(q+44),kills:u(q+48),w,t}; }).filter(Boolean);
     if(!pl.length) continue;
     const b=u(R+44), rb=u(R+1864), ra=u(R+1868), tr=u(R+68);
-    out.push({v:HIST_V,n,t,dur:Math.round(u(R+16)/1000),day:d[R+40],win:b&255,mode:(b>>8)&255,nl:(b>>16)&255,u:b>>>24?1:0,c:[0,1,2,3,4].map(i=>u(R+48+4*i)),rb:rb>>>8,ra:ra>>>8,db:rb&255,da:ra&255,ta:tr>>>8,pl});
+    out.push({v:HIST_V,n,t,dur:Math.round(u(R+16)/1000),day:d[R+40],win:b&255,mode:(b>>8)&255,nl:(b>>16)&255,u:b>>>24?1:0,c:[0,1,2,3,4].map(i=>u(R+48+4*i)),rb:rb>>>8,ra:ra>>>8,db:rb&255,da:ra&255,ta:tr>>>8,bd:(tr&255)<=5?tr&255:0,pl});
   }
   return out.sort((a,b)=>b.n-a.n);
 }
@@ -3741,7 +3744,7 @@ async function importSaveSlot(slot, opt={}){
   const info={name:slot.name,file:lastFile,count:rows.length,at:Date.now()};
   if(opt.quiet){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
-    const old=!fresh&&hs.length&&runs.length&&runs[0].v!==HIST_V;   // kept by an older version, with less in it
+    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0]));   // kept by an older version, with less in it
     // the game writes a run's record as it ends and fills in the Deep of Night rating after it on a later save:
     // a record already in History that changed since is taken again
     const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify(byN.get(r.n))!==JSON.stringify(r));
