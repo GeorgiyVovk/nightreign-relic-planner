@@ -810,7 +810,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .dorm select{flex:1;min-width:0;font-size:13px}
 .dormhint{margin:8px 0 0;font-size:12px}
 #d-dorm{margin-top:4px}
-.ctrs{display:flex;flex-wrap:wrap;gap:8px 10px} .ctrs .ctr{flex:1 1 90px;min-width:0}
+.ctrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px} .ctrs .ctr{min-width:0} @media(max-width:560px){.ctrs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ctr input{width:100%;height:var(--h);border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:0 10px;color:var(--fg);font:inherit;font-variant-numeric:tabular-nums}
 .ctr input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .dgear .lnk{border:0;background:none;padding:0;margin-left:6px;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -1621,7 +1621,7 @@ CH('Revenant','v_ally','Strengthens family and allies when Ultimate Art is activ
 CH('Revenant','v_family','Power up while fighting alongside family',{note:'Frederick gives ×1.1 damage'});
 CH('Recluse','c_terra','Collecting affinity residue activates Terra Magica',{note:'magic ×1.15 inside the circle'});
 CH('Recluse','c_blood','Suffer blood loss and increase attack power upon Art activation',{dmg:[D('all',1.16)],cond:'ult',note:'−20% HP, ×1.16 for 30 s'});
-CH('Recluse','c_hp','Activating Ultimate Art raises Max HP',{note:'HP ×1.5 during ult'});
+CH('Recluse','c_hp','Activating Ultimate Art raises Max HP',{hpM:1.5,cond:'ult',note:'Max HP ×1.5 for 30 s after activating'});
 CH('Executor','e_skill','Character Skill Boosts Attack but Lowers Damage Negation While Attacking',{dmg:[D('all',1.35)],cond:'skill',note:'×1.35 for 6 s, −40% negation'});
 CH('Executor','e_cursed','While Character Skill is active, unlocking use of cursed sword restores HP',{note:'heal when the sword unlocks'});
 CH('Executor','e_roar','Roaring restores HP while Art is active',{note:'heal per roar during ult'});
@@ -2176,7 +2176,7 @@ function calcStats(list){
   list.forEach(x=>{
     if(!x.ok) return; const e=x.eff, n=x.apply;
     if(e.stat && (!e.cond || condOn(e.cond,ctx))) Object.entries(statAt(e)).forEach(([k,v])=>a[k]+=v*n);
-    if(e.hpM) hpM*=Math.pow(e.hpM,n); if(e.fpM) fpM*=Math.pow(e.fpM,n); if(e.stM) stM*=Math.pow(e.stM,n);
+    if(e.hpM&&(!e.cond||condOn(e.cond,ctx))) hpM*=Math.pow(e.hpM,n); if(e.fpM) fpM*=Math.pow(e.fpM,n); if(e.stM) stM*=Math.pow(e.stM,n);
     if(e.poiseM) poiseM*=Math.pow(e.poiseM,n); if(e.cdM) cdM*=Math.pow(e.cdM,n); if(e.ultM) ultM*=Math.pow(e.ultM,n);
     if(e.restage) restage=Math.max(restage,e.restage);
     if(e.neg) Object.entries(e.neg).forEach(([k,v])=>(negIdx[k]||[]).forEach(i=>negMul[i]*=Math.pow(1-v,n)));
@@ -3103,8 +3103,9 @@ function renderDorm(){ const host=$('#d-dorm'); if(!host) return; const g=gearSr
     <button class="btn sm" data-act="dormadd">+ Add dormant power</button>`; }
 // what you've done in the run so far: the relic and dormant-power stacks read these (they change nothing without one,
 // except Marais and Vengeance, which are the stacks of those two weapons' own passives)
-// the most a run can have: 8 evergaols, 4 Night Invaders, 100 stacks
-const CTRS=[['evergaol','Evergaol bosses',8],['invader','Night Invaders',4],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
+// the most a run can have: 8 evergaols, 4 Night Invaders, 100 stacks; the places' great enemies (Great Church: max HP,
+// Great Encampment: max stamina, Ruin: Arcane) and the Sorcerer's Rises opened (max FP) count only with their relics
+const CTRS=[['evergaol','Evergaol bosses',8],['invader','Night Invaders',4],['church','Great Church bosses',10],['camp','Encampment bosses',10],['ruin','Ruin bosses',10],['rise',"Sorcerer's Rises",10],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
 function renderCtrs(){ const host=$('#d-ctrs'); if(!host) return; const S=build.combat.stacks||(build.combat.stacks={}), g=gearSrc();
   const list=CTRS.concat((g.dorm||[]).includes('dm_grace')?[['grace','Graces found',10]]:[]);
   if(host.dataset.k!==list.map(x=>x[0]).join()){ host.dataset.k=list.map(x=>x[0]).join();
