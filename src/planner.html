@@ -2455,7 +2455,7 @@ function openPlayerDlg(n,i){
   const r=runs.find(x=>x.n===n), p=r&&r.pl[i]; if(!p) return;
   const tabs=r.pl.length>1?`<div class="tabs ptabs" role="tablist" aria-label="Player">${r.pl.map((q,j)=>`<button role="tab" data-act="hplayer" data-run="${r.n}" data-p="${j}" aria-pressed="${j===i}" aria-selected="${j===i}"${j===i?' data-focusnow':''}><span class="pnf">${nfName(q.ch)}</span><span class="pnick">${esc(q.name)}</span>${j&&playerEdited(q)?'<span class="pnick redit">Edited relics</span>':''}</button>`).join('')}</div>`:'';
   const res=r.win?'Victory':'Defeat on '+dayName(r.day);
-  openOv(`<div class="dlg pdlg" role="dialog" aria-modal="true" aria-label="${esc(p.name)}: gear"><div class="dh"><div class="pdh"><h3>${esc(runNl(r))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small></h3><span class="msg"><span class="${r.win?'pwin':'ploss'}">${res}</span> · ${runDate(r.t)}</span></div><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"${tabs?'':' data-autofocus'}></button></div>${tabs}
+  openOv(`<div class="dlg pdlg" role="dialog" aria-modal="true" aria-label="${esc(p.name)}: gear"><div class="dh"><div class="pdh"><h3>${esc(runNl(r))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small></h3><span class="msg"><span class="${r.win?'pwin':'ploss'}">${res}</span> · ${runDate(r.t)}${r.seed!=null?` · Seed ${r.seed}`:''}</span></div><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"${tabs?'':' data-autofocus'}></button></div>${tabs}
     <div class="pstat">${tabs?'':`<span><b>${esc(p.name)}</b> ${nfName(p.ch)}</span>`}<span>Lv <b>${p.lv}</b></span><span><b>${p.kills}</b> kills</span><span><b>${int(p.runes)}</b> runes</span><button class="btn sm pcalc" data-act="runcalc" data-run="${r.n}" data-p="${i}" title="Put ${esc(p.name)}'s relics, talismans and weapons from this run on the Build page and in the Damage calculator">Try this build</button></div><div class="rpl pgear">${histGear(p)}</div></div>`);
 }
 // History (the runs) and Stats (totals, the rating chart and the tables) share the two filters
@@ -3602,11 +3602,14 @@ async function svRunRelics(entries){
     const s=bFind(e,[0x44,0x43,0x53,0],i), a=bFind(e,[0x44,0x43,0x41,0],i); if(s<0||a<0||s-i>128||a-i>128) continue;
     const csz=be(s+8), at=a+be(a+4); if(at+csz>e.length) continue;
     let d; try{ d=new Uint8Array(await new Response(new Blob([e.subarray(at,at+csz)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }catch(err){ continue; }
-    if(d.length>8) out.set(sv32(d,4)>>>0, svRelicSets(d));
+    if(d.length>8) out.set(sv32(d,4)>>>0, {sets:svRelicSets(d), seed:svSeed(d)});
     i=at+csz-1;
   }
   return out;
 }
+// The map's seed, the number seed finders give it (1095): after the run's circles (8: how many, the first 20 bytes from 11,
+// each next one 22), so 31 + 22 per circle past the first
+function svSeed(d){ const c=d[8], o=31+22*(c-1); if(c<1||c>12||o+4>d.length) return null; const v=sv32(d,o)>>>0; return v<100000?v:null; }
 function svRelicSets(d){
   const eff=v=>v>=6000000&&v<8000000, sets=[]; let prev=-1;
   for(let i=0;i+28<=d.length;i++){
@@ -3686,7 +3689,7 @@ async function parseSave(buffer){
     const data=entries.get(i); if(data){ const c=svCharacter(profile.slice(st,term+1),data), nf=profile[st+650]; c.nf=nf>=1&&nf<=SV_CHARS.length?nf:0; slots.push(c); }
   }
   let hl=[]; try{ hl=svHistory(entries); }catch(e){}
-  if(hl.length){ try{ const rel=await svRunRelics(entries); hl.forEach(r=>{ const st=rel.get(r.n); if(st&&st.length===r.pl.length) r.pl.forEach((p,i)=>{ p.rel=st[i]; }); }); }catch(e){} }
+  if(hl.length){ hl.forEach(r=>{ r.seed=null; }); try{ const rel=await svRunRelics(entries); hl.forEach(r=>{ const x=rel.get(r.n), st=x&&x.sets; if(x) r.seed=x.seed; if(st&&st.length===r.pl.length) r.pl.forEach((p,i)=>{ p.rel=st[i]; }); }); }catch(e){} }
   let cur=null; try{ cur=svCurrentRun(entries); }catch(e){}
   slots.forEach(x=>{ x.hist=hl; x.run=cur; });
   return slots;
@@ -3744,7 +3747,7 @@ async function importSaveSlot(slot, opt={}){
   const info={name:slot.name,file:lastFile,count:rows.length,at:Date.now()};
   if(opt.quiet){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
-    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0]));   // kept by an older version, with less in it
+    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0])||!('seed' in runs[0]));   // kept by an older version, with less in it
     // the game writes a run's record as it ends and fills in the Deep of Night rating after it on a later save:
     // a record already in History that changed since is taken again
     const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify(byN.get(r.n))!==JSON.stringify(r));
