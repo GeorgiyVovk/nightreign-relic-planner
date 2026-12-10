@@ -3749,7 +3749,7 @@ async function importSaveSlot(slot, opt={}){
     // a record already in History that changed since is taken again
     const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify(byN.get(r.n))!==JSON.stringify(r));
     if(fresh||old||upd){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); if(old||upd) renderHistory(); }
-    if(fresh&&APP){ const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); dcPostRuns(hs.slice(0,fresh).reverse(),slot.name); }
+    if(fresh&&APP){ dcRunEnded(hs[0]); const c=bkCfg(); bkSync(); if(c.run||(c.win&&hs[0].win)) backupNow(hs[0].win?'win':'run',true,slot.name); dcPostRuns(hs.slice(0,fresh).reverse(),slot.name); }
     if(upd&&APP) dcPostRuns(hs.slice(0,5),slot.name,true); else if(APP) dcFlush();   // also right after the app starts
     const sig=JSON.stringify([rows,slot.presets||[]]);
     // a run that just ended with a teammate whose relics the game can't make: say so right away (the save has teammates'
@@ -3870,13 +3870,16 @@ function nlWeak(nl,ev){ const parts=NL_PARTS[nl]||[], is=z=>parts.some(p=>z.n===
 // has one the app looks every 10 seconds whether the game is running, and with it closed shows no run
 // (the Discord status also says you're in the Roundtable Hold while the game runs with no run going on, so it looks then too)
 let rawRun=null, gameOn=true, gameTimer=null, profNf=0;
+// as a run you were seen in ends, the Discord status says for 15 seconds how it went (Victory vs Adel), then the Roundtable Hold
+let dcLive=false, dcEnd=null;
+function dcRunEnded(r){ if(!dcLive||!r||!NLORD[r.nl%10]) return; dcLive=false; dcEnd={r,until:Date.now()+15000}; dcPresence(); setTimeout(dcPresence,15100); }
 function setCurRun(r){ rawRun=r||null; gameWatch(); showCurRun(gameOn?rawRun:null); }
 // every 3 seconds while the save has a run (so closing the game clears it quickly), every 10 otherwise
 function gameWatch(){ if(!APP||!APP.gameRunning||gameTimer) return;
   let last=0;
   const look=async()=>{ let on=true; try{ on=!!(await APP.gameRunning()); }catch(e){} last=Date.now(); if(on!==gameOn){ gameOn=on; showCurRun(gameOn?rawRun:null); } dcPresence(); };
   gameTimer=setInterval(()=>{ if(Date.now()-last>=(rawRun?3000:10000)-200) look(); },1000); look(); }
-function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(same) return; dcPresence(); if(curPage()==='history') renderRuns();
+function showCurRun(r){ const same=JSON.stringify(curRun)===JSON.stringify(r||null); curRun=r||null; if(r&&r.team) dcLive=true; if(same) return; dcPresence(); if(curPage()==='history') renderRuns();
   ovlPushRun();
   const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); }
 // the day timer from the save: the day (Day I or II) and the seconds since its title, from the day's clock (it starts at
@@ -4116,6 +4119,7 @@ function dcPresence(){ const D=APP&&APP.discord; if(!D) return; const c=dcCfg();
   // no run in a match (none, or still matchmaking): with the game running, your Nightfarer in the Roundtable Hold and your
   // Deep of Night rating (in a party the game saves a Nightfarer switch only later); with it closed, nothing
   if(!curRun||!NLORD[curRun.nl]||!curRun.team){
+    if(dcEnd&&Date.now()<dcEnd.until&&gameOn){ const r=dcEnd.r, nl=r.nl%10; dcPres(`${r.win?'Victory':'Defeat'} vs ${r.u?'ED ':''}${NLORD[nl][0]}`,null,null,null,{large:'nl'+nl,large_text:`${r.u?'Everdark ':''}${NLORD[nl][0]}, ${NLORD[nl][1]}`}); return; }
     const dn0=c.rate&&runs.find(r=>r.mode===2);
     if(gameOn&&profNf&&appSavePath) dcPres(`${nfName(profNf)} · Roundtable Hold`,dn0?'Deep of Night · '+int(rAfter(dn0)):null,null); else dcPres(null,null,null);
     return; }
