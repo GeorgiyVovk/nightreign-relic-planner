@@ -2430,7 +2430,7 @@ function histRunHtml(r){
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
       <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary class="${nlBg(r.nl).trim()}">
-    <span class="depc">${don?depIcon(runDep(r)):''}</span><span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}</small></span>
+    <span class="depc">${don?depIcon(runDep(r)):''}</span><span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}${r.seed!=null?` · <span title="The map's seed, the number seed finders give it">Seed ${r.seed}</span>`:''}</small></span>
     <span class="meta"><span class="res">${res}</span> · ${team}${flag}</span><span class="rt">${rt}</span></summary>
     <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div></div></details>`;
 }
