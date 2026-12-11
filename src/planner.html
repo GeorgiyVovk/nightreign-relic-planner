@@ -3836,7 +3836,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false,map:false,mkey:'F6',mapCastle:true,mapFor:true,mapMin:true,mapGaol:false,mapNight:true,mapNames:true,mtr:0,mpos:null},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false,map:false,mkey:'F6',mapCastle:true,mapFor:true,mapMin:true,mapGaol:false,mapNight:true,mapIcons:true,mtr:0,mpos:null},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -3844,7 +3844,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.showTime=o.showTime!==false; o.showBar=o.showBar!==false; if(!OVL_BARS.some(b=>b[0]===+o.barH)) o.barH=12; o.barH=+o.barH;
   if(o.key!==''&&!HK_OK.test(o.key||'')) o.key='F8'; if(o.tkey!==''&&!HK_OK.test(o.tkey||'')) o.tkey='F9'; if(o.tkey&&o.tkey===o.key) o.tkey='';
   if(o.dkey!==''&&!HK_OK.test(o.dkey||'')) o.dkey='F7'; if(o.dkey&&(o.dkey===o.key||o.dkey===o.tkey)) o.dkey=''; o.nl=o.nl!==false; o.timer=o.timer!==false; o.day=o.day!==false;
-  o.map=o.map===true; if(o.mkey!==''&&!HK_OK.test(o.mkey||'')) o.mkey='F6'; o.mapCastle=o.mapCastle!==false; o.mapFor=o.mapFor!==false; o.mapMin=o.mapMin!==false; o.mapGaol=o.mapGaol===true; o.mapNight=o.mapNight!==false; o.mapNames=o.mapNames!==false; o.mtr=Math.min(70,Math.max(0,Math.round((+o.mtr||0)/5)*5));
+  o.map=o.map===true; if(o.mkey!==''&&!HK_OK.test(o.mkey||'')) o.mkey='F6'; o.mapCastle=o.mapCastle!==false; o.mapFor=o.mapFor!==false; o.mapMin=o.mapMin!==false; o.mapGaol=o.mapGaol===true; o.mapNight=o.mapNight!==false; o.mapIcons=o.mapIcons!==false; o.mtr=Math.min(70,Math.max(0,Math.round((+o.mtr||0)/5)*5));
   o.cycle=Math.min(600,Math.max(1,r1(+o.cycle)||20)); o.start=Math.min(o.cycle,Math.max(0,r1(+o.start)||0));
   // one safe zone (it may wrap past the end, 15 to 2); the rest of the cycle is danger. Older settings with a list
   // of zones keep their first safe one.
@@ -3925,7 +3925,7 @@ async function ovlLock(lock){ const O=APP&&APP.overlay; if(!O) return; ovlMoving
 // seed the save keeps, there from the run's first save). With a hotkey it shows when you press it (open the game's map,
 // press it); without one it stays up. Move lets you drag it onto the game's map and stretch it from the corner
 let mapVis=false, mapMoving=false;
-const mapShow=o=>({castle:o.mapCastle,formidable:o.mapFor,minor:o.mapMin,evergaol:o.mapGaol,night:o.mapNight,names:o.mapNames});
+const mapShow=o=>({castle:o.mapCastle,formidable:o.mapFor,minor:o.mapMin,evergaol:o.mapGaol,night:o.mapNight,icons:o.mapIcons});
 const mapOp=o=>(100-o.mtr)/100;   // how solid the marks are: 100% minus the transparency
 const mapSeed=()=>curRun&&curRun.seed!=null?curRun.seed:null;
 // while you move it, or in the preview with no run going on: this run's seed, else your last run's, else one to show
@@ -3945,7 +3945,7 @@ async function mapLock(lock){ const M=APP&&APP.map; if(!M) return; mapMoving=!lo
 // the Map part of the Overlay page: what it shows, its hotkey, Move, and a preview of this run's map (or your last run's)
 function mapPage(o){ const s=mapSeed(), M=window.NRMapOverlay, p=s!=null&&M?M.pattern(s):null;
   const st=s==null?'No run going on: the map shows once a run starts.':p?`This run: seed ${s}`:`This run: seed ${s}, not in the map data`;
-  return `<div class="ovsec"><div class="mapts">${ovTgl('ov-mc',o.mapCastle,'Castle',!o.map)}${ovTgl('ov-mf',o.mapFor,'Formidable field bosses',!o.map)}${ovTgl('ov-mm',o.mapMin,'Minor field bosses',!o.map)}${ovTgl('ov-mg',o.mapGaol,'Evergaols',!o.map)}${ovTgl('ov-mn',o.mapNight,'Night bosses',!o.map)}${ovTgl('ov-ml',o.mapNames,'Names',!o.map)}</div>
+  return `<div class="ovsec"><div class="mapts">${ovTgl('ov-mc',o.mapCastle,'Castle',!o.map)}${ovTgl('ov-mf',o.mapFor,'Formidable field bosses',!o.map)}${ovTgl('ov-mm',o.mapMin,'Minor field bosses',!o.map)}${ovTgl('ov-mg',o.mapGaol,'Evergaols',!o.map)}${ovTgl('ov-mn',o.mapNight,'Night bosses',!o.map)}${ovTgl('ov-mi',o.mapIcons,'Icons',!o.map)}</div>
       <div class="field ovbg"><label for="ov-mtr"><span>Transparency</span><output id="ov-mtrv" for="ov-mtr">${o.mtr}%</output></label><input type="range" id="ov-mtr" min="0" max="70" step="5" value="${o.mtr}" ${o.map?'':'disabled'}></div>
       <div class="ovrow">${APP&&APP.map?hkField('mkey','Show/hide hotkey',o.mkey,o.mkey?'Open the map in the game, then press it':'No hotkey: the map overlay stays on screen'):''}
         <div class="field"><span class="flab">Place</span><button class="btn ovmv" data-act="mapmove" ${o.map&&APP&&APP.map?'':'disabled'}${mapMoving?' aria-label="Pin the map overlay here"':''}>${mapMoving?'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15 2.5 21.5 9l-1.4 1.4-1.3-.6-3.9 3.9.4 3.9-1.4 1.4-3.6-3.6L4 20.7 3.3 20l5.3-6.3L5 10.1l1.4-1.4 3.9.4 3.9-3.9-.6-1.3Z"/></svg>Pin':'Move'}</button><span class="fhelp">Drag it onto the game's map, stretch from the corner</span></div></div>
@@ -4737,8 +4737,8 @@ document.addEventListener('change', ev=>{
     if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(ovlGet())); return; }
   if(t.id==='ov-early'){ const o=ovlGet(); o.early=t.checked; ovlSet(o); ovlPushRun(); const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); return; }
   if(t.id==='ov-dticks'){ const o=ovlGet(); o.dayTicks=t.checked; ovlSet(o); if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(o)); return; }
-  if(t.id==='ov-map'||t.id==='ov-mc'||t.id==='ov-mf'||t.id==='ov-mm'||t.id==='ov-mg'||t.id==='ov-mn'||t.id==='ov-ml'){ const o=ovlGet();
-    if(t.id==='ov-map'){ o.map=t.checked; if(o.map) ovAcc='map'; } else if(t.id==='ov-mc') o.mapCastle=t.checked; else if(t.id==='ov-mf') o.mapFor=t.checked; else if(t.id==='ov-mm') o.mapMin=t.checked; else if(t.id==='ov-mn') o.mapNight=t.checked; else if(t.id==='ov-ml') o.mapNames=t.checked; else o.mapGaol=t.checked;
+  if(t.id==='ov-map'||t.id==='ov-mc'||t.id==='ov-mf'||t.id==='ov-mm'||t.id==='ov-mg'||t.id==='ov-mn'||t.id==='ov-mi'){ const o=ovlGet();
+    if(t.id==='ov-map'){ o.map=t.checked; if(o.map) ovAcc='map'; } else if(t.id==='ov-mc') o.mapCastle=t.checked; else if(t.id==='ov-mf') o.mapFor=t.checked; else if(t.id==='ov-mm') o.mapMin=t.checked; else if(t.id==='ov-mn') o.mapNight=t.checked; else if(t.id==='ov-mi') o.mapIcons=t.checked; else o.mapGaol=t.checked;
     ovlSet(o); if(t.id==='ov-map'){ mapApply(o).then(()=>openSettings('overlay')); return; } mapPush(); openSettings('overlay'); return; }
   if(t.id==='ov-dsync'){ const o=ovlGet(); o.daySync=t.checked; ovlSet(o); openSettings(); if(o.on&&APP&&APP.overlay){ APP.overlay.config(ovlCfg(o)); ovlDaySync(); } return; }
   if(t.id==='ov-day'){ const o=ovlGet(); o.day=t.checked; ovlSet(o); openSettings();

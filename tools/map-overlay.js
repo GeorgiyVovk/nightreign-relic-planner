@@ -19,11 +19,11 @@
       sites: p.s.map(([k, x, y, n]) => ({k: K[k], x, y, name: N[n] || ''})),
     };
   }
-  // the SVG: show = {castle, formidable, minor, evergaol, night, names (false: marks only)}; opt.grid draws the 8 x 8 lines,
+  // the SVG: show = {castle, formidable, minor, evergaol, night, icons (false: names only, over the game's own icons)}; opt.grid draws the 8 x 8 lines,
   // opt.frame a dashed edge (while you move it), opt.opacity (0..1) how solid the marks and names are
   function svg(seed, show, opt){
     opt = opt || {}; const p = pattern(seed); show = show || {};
-    const T = (x, y, t, c, a) => show.names === false ? '' : `<text x="${x}" y="${y}" fill="${c}" ${a || ''}>${esc(t)}</text>`;
+    const I = show.icons !== false, T = (x, y, t, c, a) => `<text x="${x}" y="${y}" fill="${c}" ${a || ''}>${esc(t)}</text>`;
     let out = '';
     if (opt.grid) for (let i = 1; i < 8; i++) out += `<line x1="${i*192}" y1="0" x2="${i*192}" y2="1536"/><line x1="0" y1="${i*192}" x2="1536" y2="${i*192}"/>`;
     if (opt.grid) out = `<g stroke="rgba(255,255,255,.22)" stroke-width="2">${out}</g>`;
@@ -32,13 +32,13 @@
       for (const s of p.sites){
         if (!show[s.k]) continue;
         const {x, y} = s;
-        if (s.k === 'formidable') out += `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>` + T(x + 22, y + 9, s.name, RED);
-        else if (s.k === 'minor') out += `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>` + T(x + 20, y + 9, s.name, ORANGE);
-        else out += `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${PURPLE}" stroke-width="5"/>` + T(x + 20, y + 9, s.name || 'Evergaol', PURPLE);
+        if (s.k === 'formidable') out += (I ? `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>` : '') + T(x + 22, y + 9, s.name, RED);
+        else if (s.k === 'minor') out += (I ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>` : '') + T(x + 20, y + 9, s.name, ORANGE);
+        else out += (I ? `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${PURPLE}" stroke-width="5"/>` : '') + T(x + 20, y + 9, s.name || 'Evergaol', PURPLE);
       }
       const c = p.castle;
       if (c && show.castle){
-        out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="#000" stroke-width="11"/><rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
+        if (I) out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="#000" stroke-width="11"/><rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
         [`Castle: ${c.court}`, `Basement: ${c.basement}`, `Roof: ${c.roof}`].forEach((t, i) => { out += T(c.x + 24, c.y - 24 + i * 32, t, GOLD); });
       }
       // each night's boss, where it waits: the circle the night's zone closes to (radius 40)
