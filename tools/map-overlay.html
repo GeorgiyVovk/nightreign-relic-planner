@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-selec
   try { Object.assign(st, JSON.parse(localStorage.getItem('nr-map') || '{}')); } catch(e) {}
   function draw(){
     // while you move it: the grid and a dashed edge to line up with the game's map, and the last seed so you see the labels
-    map.innerHTML = M.svg(st.seed, st.show, {grid: moving || st.grid, frame: moving});
+    map.innerHTML = M.svg(st.seed, st.show, {grid: moving || st.grid, frame: moving, opacity: st.op});
     grip.hidden = !moving; hint.hidden = !moving;
     if (moving) map.setAttribute('data-tauri-drag-region', ''); else map.removeAttribute('data-tauri-drag-region');
     map.querySelectorAll('*').forEach(el => moving ? el.setAttribute('data-tauri-drag-region', '') : el.removeAttribute('data-tauri-drag-region'));
