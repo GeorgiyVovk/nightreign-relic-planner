@@ -57,7 +57,8 @@ NIGHT = {4770: 'Tibia Mariner', 4780: 'Gaping Dragon', 4790: 'Centipede Demon', 
          4918: 'Great Wyrm', 4919: 'Ancient Dragon', 4920: 'Fallingstar Beast', 4921: 'Death Rite Bird', 4923: 'Dragonkin Soldier',
          4924: 'Bell Bearing Hunter', 4925: 'Crucible Knight', 4926: 'Battlefield Commander', 4927: 'Battlefield Commander',
          4928: "Night's Cavalry", 4929: 'Demi-Human Queen', 4930: 'Royal Revenant', 4990: 'Ulcerated Tree Spirit',
-         5203: 'Demon from Below', 5213: 'Demon Prince'}
+         5201: 'Great Red Bear', 5202: 'Death Knight', 5203: 'Demon from Below', 5210: 'Mohg', 5211: 'Divine Beast Dancing Lion',
+         5212: 'Artorias', 5213: 'Demon Prince'}
 # where some spots' bosses stand, off the spot's own point (the median of where they were felled)
 SHIFT = {754: (51, -28), 755: (-30, 30), 761: (-2, -19), 762: (6, -21)}
 
