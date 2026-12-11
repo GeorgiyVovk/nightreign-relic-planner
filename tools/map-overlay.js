@@ -38,8 +38,8 @@
     if (opt.grid) out = `<g stroke="rgba(255,255,255,.22)" stroke-width="2">${out}</g>`;
     if (opt.frame) out += `<rect x="3" y="3" width="1530" height="1530" fill="rgba(20,24,40,.25)" stroke="${GOLD}" stroke-width="6" stroke-dasharray="24 16"/>`;
     if (p){
-      // the marks first, then the names; a name goes right of its mark, and if that spot is taken (another mark, a name,
-      // the castle's lines) or off the map, left of it, then above, then below
+      // the marks first, then the names: each name right of its mark, nudged up or down when another mark, a name or the
+      // castle's lines are in the way
       const W = textWidth, H = 30, taken = [];
       const free = b => b[0] >= 0 && b[2] <= 1536 && b[1] >= 0 && b[3] <= 1536 && !taken.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
       const names = [];   // [x, y, the mark's half size, text, colour], placed after every mark is known
@@ -70,7 +70,8 @@
       }
       for (const [x, y, r, t, col] of names){
         if (!t) continue; const w = W(t);
-        const spots = [[x + r + 5, y - 13], [x - r - 5 - w, y - 13], [x - w / 2, y - r - 2 - H], [x - w / 2, y + r + 2]];
+        // always right of the mark; if that spot is taken, a little higher or lower, still on the right
+        const spots = [0, -16, 16, -30, 30].map(dy => [x + r + 5, y - 13 + dy]);
         const at = spots.find(q => free([q[0], q[1], q[0] + w, q[1] + H])) || spots[0];
         taken.push([at[0], at[1], at[0] + w, at[1] + H]);
         out += T(Math.round(at[0]), Math.round(at[1] + 22), t, col);
