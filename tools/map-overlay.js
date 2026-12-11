@@ -10,6 +10,9 @@
   let ctx = null;
   try { ctx = document.createElement('canvas').getContext('2d'); ctx.font = '700 27px system-ui,Segoe UI,sans-serif'; } catch(e) { ctx = null; }
   const textWidth = t => ctx ? ctx.measureText(t).width + 8 : t.length * 15 + 8;
+  // the short names the overlay shows (the names stay whole everywhere else)
+  const SHORT = {"Draconic Tree Sentinel": "DTS", "Tree Sentinel": "TS", "Royal Carian Knight": "Loretta", "Bell Bearing Hunter": "BBH", "Flying Dragon": "Dragon", "Ulcerated Tree Spirit": "Worm", "Ancestor Spirit": "Deer", "Black Blade Kindred": "BBK", "Erdtree Avatar": "Tree", "Magma Wyrm": "Makar", "Death Rite Bird": "Chiken", "Red Wolf of Radagon": "Red Wolf", "Leonine Misbegotten": "Leonine", "Elder Lion": "Lion", "Royal Revenant": "Revenant", "Night's Cavalry": "Nightrider", "Grafted Scion": "Grafted", "Ancient Hero of Zamor": "Zamor", "Miranda Blossom": "Miranda", "Golden Hippopotamus": "Hippo", "Demi-Human Queen": "Maggie", "Banished Knights": "Banisheds", "Crucible Knights": "Crucibles", "Black Knife Assassin": "Black Knife", "Duke's Dear Freja": "Freja", "Large Wormface": "Wormface", "Battlefield Commander": "Commander", "Valiant Gargoyle": "Gargoyle", "Tibia Mariner": "Tibia", "Great Wyrm": "Makar", "Centipede Demon": "Centipede", "Fallingstar Beast": "Fallingstar", "Godrick the Grafted": "Godrick", "Nameless King": "Nameless", "Dancer of the Boreal Valley": "Dancer", "Divine Beast and Curseblade": "Belurat duo", "Demon from Below": "Demons", "Great Red Bear": "Red Bear", "Divine Beast Dancing Lion": "Belurat duo", "Artorias": "GOAT"};
+  const SN = n => SHORT[n] || n;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // what a seed holds: {castle: {court, basement, roof, x, y} | null, night: [Night I's boss, Night II's] ('' unknown), zones,
   // sites: [{k: 'formidable'|'minor'|'evergaol', x, y, name}]}
@@ -45,7 +48,7 @@
           : s.k === 'minor' ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>`
           : `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${PURPLE}" stroke-width="5"/>`;
         taken.push([x - 17, y - 17, x + 17, y + 17]);
-        names.push([x, y, s.k === 'formidable' ? 17 : 15, s.k === 'evergaol' ? s.name || 'Evergaol' : s.name, s.k === 'formidable' ? RED : s.k === 'minor' ? ORANGE : PURPLE]);
+        names.push([x, y, s.k === 'formidable' ? 17 : 15, s.k === 'evergaol' ? SN(s.name) || 'Evergaol' : SN(s.name), s.k === 'formidable' ? RED : s.k === 'minor' ? ORANGE : PURPLE]);
       }
       // each night's boss, where it waits: the circle the night's zone closes to (radius 40)
       if (p.zones && show.night) p.zones.forEach(([x, y], i) => {
@@ -53,13 +56,13 @@
         if (I) out += `<circle cx="${x}" cy="${y}" r="40" fill="rgba(90,169,230,.3)" stroke="#000" stroke-width="9"/>`
           + `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#2f6fb3" stroke-width="5" stroke-dasharray="14 9"/>`;
         taken.push([x - 44, y - 44, x + 44, y + 44]);
-        names.push([x, y, 45, `Night ${i ? 'II' : 'I'}: ${p.night[i] || '?'}`, BLUE]);
+        names.push([x, y, 45, `N${i + 1}: ${SN(p.night[i]) || '?'}`, BLUE]);
       });
       // the castle's three lines stay where they are, right of its square
       const c = p.castle;
       if (c && show.castle){
         if (I) out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="#000" stroke-width="11"/><rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
-        const L = [`Castle: ${c.court}`, `Basement: ${c.basement}`, `Roof: ${c.roof}`];
+        const L = [`Castle: ${SN(c.court)}`, `Basement: ${SN(c.basement)}`, `Roof: ${SN(c.roof)}`];
         taken.push([c.x - 20, c.y - 20, c.x + 20, c.y + 20], [c.x + 20, c.y - 48, c.x + 24 + Math.max(...L.map(W)), c.y + 48]);
         L.forEach((t, i) => { out += T(c.x + 24, c.y - 24 + i * 32, t, GOLD); });
       }
