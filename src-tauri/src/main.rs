@@ -352,8 +352,14 @@ struct MapPos {
 /// 16:9: a square 68% of the screen's height, right of the middle (x 1092-1827, y 175-910 at 1920 x 1080).
 #[tauri::command]
 async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u32>, h: Option<u32>) -> Result<(), String> {
+    // once made, the window stays up and the hotkey only shows or hides what it draws: on Windows every later show() of a
+    // window makes it the active one, which takes the keyboard and mouse from the game for a moment
     if let Some(win) = app.get_webview_window("mapov") {
-        return win.show().map_err(|e| e.to_string());
+        let _ = app.emit("map:vis", true);
+        if !win.is_visible().unwrap_or(true) {
+            win.show().map_err(|e| e.to_string())?;
+        }
+        return Ok(());
     }
     let win = WebviewWindowBuilder::new(&app, "mapov", WebviewUrl::App("map-overlay.html".into()))
         .title("Nightreign map overlay")
@@ -364,8 +370,10 @@ async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u3
         .skip_taskbar(true)
         .resizable(true)
         .shadow(false)
+        // shown as it's made and not focused: the only show that doesn't take the focus (it is still empty and see-through
+        // until it is placed below and the planner sends what to draw)
         .focused(false)
-        .visible(false)
+        .visible(true)
         .build()
         .map_err(|e| e.to_string())?;
     watch_crashes(&win);
@@ -381,7 +389,7 @@ async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u3
     };
     let _ = win.set_size(tauri::PhysicalSize::new(ww.max(64), hh.max(64)));
     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
-    win.show().map_err(|e| e.to_string())
+    Ok(())
 }
 
 #[tauri::command]
@@ -390,7 +398,8 @@ async fn map_hide(app: AppHandle) -> Result<(), String> {
         Some(w) => {
             let _ = w.set_ignore_cursor_events(true);
             let _ = app.emit("map:locked", true);
-            w.hide().map_err(|e| e.to_string())
+            // hidden by drawing nothing, not by hiding the window (see map_show)
+            app.emit("map:vis", false).map_err(|e| e.to_string())
         }
         None => Ok(()),
     }

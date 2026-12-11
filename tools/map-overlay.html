@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-selec
   try { Object.assign(st, JSON.parse(localStorage.getItem('nr-map') || '{}')); } catch(e) {}
   function draw(){
     // while you move it: the grid and a dashed edge to line up with the game's map, and the last seed so you see the labels
-    map.innerHTML = M.svg(st.seed, st.show, {grid: moving || st.grid, frame: moving, opacity: st.op});
+    map.innerHTML = M.svg(st.seed, st.show, {grid: moving || st.grid, frame: moving, opacity: st.op, names: st.names});
     grip.hidden = !moving; hint.hidden = !moving;
     if (moving) map.setAttribute('data-tauri-drag-region', ''); else map.removeAttribute('data-tauri-drag-region');
     map.querySelectorAll('*').forEach(el => moving ? el.setAttribute('data-tauri-drag-region', '') : el.removeAttribute('data-tauri-drag-region'));
@@ -36,6 +36,8 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-selec
   if (T){
     T.event.listen('map:data', e => { Object.assign(st, e.payload || {}); draw(); });
     T.event.listen('map:locked', e => { moving = !e.payload; draw(); });
+    // shown or hidden by the hotkey: the window itself stays up (click-through), so showing it never takes the game's focus
+    T.event.listen('map:vis', e => { document.body.style.visibility = e.payload ? '' : 'hidden'; });
     grip.addEventListener('mousedown', ev => { ev.preventDefault(); T.window.getCurrentWindow().startResizeDragging('SouthEast').catch(() => {}); });
     T.event.emit('map:ready', null).catch(() => {});
   }
