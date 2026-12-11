@@ -86,10 +86,17 @@ def main(path):
         elif sb in FORMIDABLE: p['s'].append([1, x, y, name(FORMIDABLE[sb])])
         elif sb in MINOR: p['s'].append([2, x, y, name(MINOR[sb])])
         elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([3, x, y, name(EVERGAOL.get((sb, var), ''))])
+    # where each night's circle closes (PlayAreaCreateParam: the radius-40 circle it shrinks to, where the night boss is)
+    zone = {}
+    for rid, o in rows(P['PlayAreaCreateParam.param']):
+        d = P['PlayAreaCreateParam.param']; gx, gz = d[o + 5], d[o + 6]; px, pz = struct.unpack_from('<ff', d, o + 8)
+        zone[rid] = [round(gx * 256 + px - 10368), round(10368 - (gz * 256 + pz))]
     d = P['LotResultPlayAreaParam.param']
     for rid, o in rows(d):
-        pid = struct.unpack_from('<i', d, o + 4)[0]; b1, b2 = struct.unpack_from('<hh', d, o + 16)
-        if pid in pats: pats[pid]['n'] = [name(NIGHT.get(b1, '')), name(NIGHT.get(b2, ''))]
+        pid, a1, a2 = struct.unpack_from('<iii', d, o + 4); b1, b2 = struct.unpack_from('<hh', d, o + 16)
+        if pid in pats:
+            pats[pid]['n'] = [name(NIGHT.get(b1, '')), name(NIGHT.get(b2, ''))]
+            if a1 in zone and a2 in zone: pats[pid]['z'] = [zone[a1], zone[a2]]
     for p in pats.values():
         if 'c' in p and p['c'][0] < 0: del p['c']   # Shifting Earth maps without the castle
     out = {'v': 1, 'names': names, 'p': {str(k): v for k, v in sorted(pats.items()) if v['s'] or 'c' in v}}
