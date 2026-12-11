@@ -42,7 +42,7 @@ FORMIDABLE = {4652: 'Draconic Tree Sentinel', 4653: 'Tree Sentinel', 4654: 'Roya
               4667: 'Erdtree Avatar', 4668: 'Magma Wyrm', 4674: 'Death Rite Bird'}
 MINOR = {4651: 'Red Wolf of Radagon', 4655: 'Leonine Misbegotten', 4657: 'Elder Lion', 4659: 'Royal Revenant', 4662: "Night's Cavalry",
          4665: 'Grafted Scion', 4669: 'Ancient Hero of Zamor', 4671: 'Miranda Blossom', 4672: 'Golden Hippopotamus',
-         4677: 'Demi-Human Queen', 4551: ''}
+         4677: 'Demi-Human Queen', 4551: 'Black Knife Assassin'}
 BASEMENT = {4681: 'Black Knife Assassin', 4682: 'Red Wolf of Radagon', 4686: 'Leonine Misbegotten', 4687: 'Bell Bearing Hunter',
             4688: 'Royal Revenant', 4691: 'Grafted Scion', 4695: 'Ancient Hero of Zamor'}
 COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
