@@ -5,18 +5,20 @@
 (function(g){
   const DATA = /*@map-data*/null;
   const COURT = ['Banished Knights', 'Trolls', 'Crucible Knights'];
-  const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff';
+  const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff', BLUE = '#8fd3ff';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  // what a seed holds: {castle: {court, basement, roof, x, y} | null, sites: [{k: 'formidable'|'minor'|'evergaol', x, y, name}]}
+  // what a seed holds: {castle: {court, basement, roof, x, y} | null, night: [Night I's boss, Night II's] ('' unknown),
+  // sites: [{k: 'formidable'|'minor'|'evergaol', x, y, name}]}
   function pattern(seed){
     const p = DATA && DATA.p[String(seed)]; if (!p) return null; const N = DATA.names;
     const K = ['', 'formidable', 'minor', 'evergaol'];
     return {
       castle: p.c ? {court: COURT[p.c[0]] || '', basement: N[p.c[1]] || '', roof: N[p.c[2]] || '', x: p.c[3], y: p.c[4]} : null,
+      night: p.n ? p.n.map(i => N[i] || '') : ['', ''],
       sites: p.s.map(([k, x, y, n]) => ({k: K[k], x, y, name: N[n] || ''})),
     };
   }
-  // the SVG: show = {castle, formidable, minor, evergaol}; grid draws the 8 x 8 lines, frame a dashed edge (while you move it)
+  // the SVG: show = {castle, formidable, minor, evergaol, night}; grid draws the 8 x 8 lines, frame a dashed edge (while you move it)
   function svg(seed, show, opt){
     opt = opt || {}; const p = pattern(seed); show = show || {};
     const T = (x, y, t, c, a) => `<text x="${x}" y="${y}" fill="${c}" ${a || ''}>${esc(t)}</text>`;
@@ -37,6 +39,8 @@
         out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
         [`Castle: ${c.court}`, `Basement: ${c.basement}`, `Roof: ${c.roof}`].forEach((t, i) => { out += T(c.x + 24, c.y - 24 + i * 32, t, GOLD); });
       }
+      // the night bosses, in the map's top left corner (the sea)
+      if (show.night) [`Night I: ${p.night[0] || '?'}`, `Night II: ${p.night[1] || '?'}`].forEach((t, i) => { out += T(40, 64 + i * 38, t, BLUE, 'font-size="32"'); });
     }
     // labels: bold, black outline so they read on the map
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1536" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" style="display:block"><g font-family="system-ui,Segoe UI,sans-serif" font-weight="700" font-size="27" paint-order="stroke" stroke="#000" stroke-width="7" stroke-linejoin="round">${out}</g></svg>`;

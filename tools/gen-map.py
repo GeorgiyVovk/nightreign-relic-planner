@@ -49,6 +49,15 @@ COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
 # an evergaol's prisoner, by its piece and variation: only the ones seen felled so far
 EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Swordstress',
             (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Knight'}
+# the night bosses, by the ids the patterns give them (LotResultPlayAreaParam): named by the boss felled at that night in
+# real runs, and against seed-finder (seed 040: Night's Cavalry, then Ancient Dragon); the DLC's left blank are not seen yet
+NIGHT = {4770: 'Tibia Mariner', 4780: 'Gaping Dragon', 4790: 'Centipede Demon', 4800: "Duke's Dear Freja", 4810: 'Smelter Demon',
+         4820: 'Nameless King', 4830: 'Dancer of the Boreal Valley', 4840: 'Morgott', 4850: 'Draconic Tree Sentinel',
+         4860: 'Tree Sentinel', 4880: 'Godskin Noble', 4890: 'Large Wormface', 4910: 'Godrick the Grafted', 4917: 'Valiant Gargoyle',
+         4918: 'Great Wyrm', 4919: 'Ancient Dragon', 4920: 'Fallingstar Beast', 4921: 'Death Rite Bird', 4923: 'Dragonkin Soldier',
+         4924: 'Bell Bearing Hunter', 4925: 'Crucible Knight', 4926: 'Battlefield Commander', 4927: 'Battlefield Commander',
+         4928: "Night's Cavalry", 4929: 'Demi-Human Queen', 4930: 'Royal Revenant', 4990: 'Ulcerated Tree Spirit',
+         5203: 'Demon from Below', 5213: 'Demon Prince'}
 # where some spots' bosses stand, off the spot's own point (the median of where they were felled)
 SHIFT = {754: (51, -28), 755: (-30, 30), 761: (-2, -19), 762: (6, -21)}
 
@@ -76,6 +85,10 @@ def main(path):
         elif sb in FORMIDABLE: p['s'].append([1, x, y, name(FORMIDABLE[sb])])
         elif sb in MINOR: p['s'].append([2, x, y, name(MINOR[sb])])
         elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([3, x, y, name(EVERGAOL.get((sb, var), ''))])
+    d = P['LotResultPlayAreaParam.param']
+    for rid, o in rows(d):
+        pid = struct.unpack_from('<i', d, o + 4)[0]; b1, b2 = struct.unpack_from('<hh', d, o + 16)
+        if pid in pats: pats[pid]['n'] = [name(NIGHT.get(b1, '')), name(NIGHT.get(b2, ''))]
     for p in pats.values():
         if 'c' in p and p['c'][0] < 0: del p['c']   # Shifting Earth maps without the castle
     out = {'v': 1, 'names': names, 'p': {str(k): v for k, v in sorted(pats.items()) if v['s'] or 'c' in v}}
