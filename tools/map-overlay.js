@@ -6,6 +6,10 @@
   const DATA = /*@map-data*/null;
   const COURT = ['Banished Knights', 'Trolls', 'Crucible Knights'];
   const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff', BLUE = '#5aa9e6';
+  // how wide a name is drawn (27px bold, its outline included): measured where there's a page, else guessed
+  let ctx = null;
+  try { ctx = document.createElement('canvas').getContext('2d'); ctx.font = '700 27px system-ui,Segoe UI,sans-serif'; } catch(e) { ctx = null; }
+  const textWidth = t => ctx ? ctx.measureText(t).width + 8 : t.length * 15 + 8;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // what a seed holds: {castle: {court, basement, roof, x, y} | null, night: [Night I's boss, Night II's] ('' unknown), zones,
   // sites: [{k: 'formidable'|'minor'|'evergaol', x, y, name}]}
@@ -29,25 +33,43 @@
     if (opt.grid) out = `<g stroke="rgba(255,255,255,.22)" stroke-width="2">${out}</g>`;
     if (opt.frame) out += `<rect x="3" y="3" width="1530" height="1530" fill="rgba(20,24,40,.25)" stroke="${GOLD}" stroke-width="6" stroke-dasharray="24 16"/>`;
     if (p){
+      // the marks first, then the names; a name goes right of its mark, and if that spot is taken (another mark, a name,
+      // the castle's lines) or off the map, left of it, then above, then below
+      const W = textWidth, H = 30, taken = [];
+      const free = b => b[0] >= 0 && b[2] <= 1536 && b[1] >= 0 && b[3] <= 1536 && !taken.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+      const names = [];   // [x, y, the mark's half size, text, colour], placed after every mark is known
       for (const s of p.sites){
         if (!show[s.k]) continue;
         const {x, y} = s;
-        if (s.k === 'formidable') out += (I ? `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>` : '') + T(x + 22, y + 9, s.name, RED);
-        else if (s.k === 'minor') out += (I ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>` : '') + T(x + 20, y + 9, s.name, ORANGE);
-        else out += (I ? `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${PURPLE}" stroke-width="5"/>` : '') + T(x + 20, y + 9, s.name || 'Evergaol', PURPLE);
-      }
-      const c = p.castle;
-      if (c && show.castle){
-        if (I) out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="#000" stroke-width="11"/><rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
-        [`Castle: ${c.court}`, `Basement: ${c.basement}`, `Roof: ${c.roof}`].forEach((t, i) => { out += T(c.x + 24, c.y - 24 + i * 32, t, GOLD); });
+        if (I) out += s.k === 'formidable' ? `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>`
+          : s.k === 'minor' ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>`
+          : `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${PURPLE}" stroke-width="5"/>`;
+        taken.push([x - 17, y - 17, x + 17, y + 17]);
+        names.push([x, y, s.k === 'formidable' ? 17 : 15, s.k === 'evergaol' ? s.name || 'Evergaol' : s.name, s.k === 'formidable' ? RED : s.k === 'minor' ? ORANGE : PURPLE]);
       }
       // each night's boss, where it waits: the circle the night's zone closes to (radius 40)
       if (p.zones && show.night) p.zones.forEach(([x, y], i) => {
         // a black ring under the dashes so they read on dark and light ground alike; it goes with the icons, the name stays
         if (I) out += `<circle cx="${x}" cy="${y}" r="40" fill="rgba(90,169,230,.3)" stroke="#000" stroke-width="9"/>`
           + `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#2f6fb3" stroke-width="5" stroke-dasharray="14 9"/>`;
-        out += T(x + 48, y + 9, `Night ${i ? 'II' : 'I'}: ${p.night[i] || '?'}`, BLUE);
+        taken.push([x - 44, y - 44, x + 44, y + 44]);
+        names.push([x, y, 45, `Night ${i ? 'II' : 'I'}: ${p.night[i] || '?'}`, BLUE]);
       });
+      // the castle's three lines stay where they are, right of its square
+      const c = p.castle;
+      if (c && show.castle){
+        if (I) out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="#000" stroke-width="11"/><rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
+        const L = [`Castle: ${c.court}`, `Basement: ${c.basement}`, `Roof: ${c.roof}`];
+        taken.push([c.x - 20, c.y - 20, c.x + 20, c.y + 20], [c.x + 20, c.y - 48, c.x + 24 + Math.max(...L.map(W)), c.y + 48]);
+        L.forEach((t, i) => { out += T(c.x + 24, c.y - 24 + i * 32, t, GOLD); });
+      }
+      for (const [x, y, r, t, col] of names){
+        if (!t) continue; const w = W(t);
+        const spots = [[x + r + 5, y - 13], [x - r - 5 - w, y - 13], [x - w / 2, y - r - 2 - H], [x - w / 2, y + r + 2]];
+        const at = spots.find(q => free([q[0], q[1], q[0] + w, q[1] + H])) || spots[0];
+        taken.push([at[0], at[1], at[0] + w, at[1] + H]);
+        out += T(Math.round(at[0]), Math.round(at[1] + 22), t, col);
+      }
     }
     // labels: bold, black outline so they read on the map
     const op = opt.opacity == null ? 1 : Math.min(1, Math.max(0, +opt.opacity));
