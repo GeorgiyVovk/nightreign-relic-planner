@@ -10,9 +10,10 @@
   let ctx = null;
   try { ctx = document.createElement('canvas').getContext('2d'); ctx.font = '700 27px system-ui,Segoe UI,sans-serif'; } catch(e) { ctx = null; }
   const textWidth = t => ctx ? ctx.measureText(t).width + 8 : t.length * 15 + 8;
-  // the short names the overlay shows (the names stay whole everywhere else)
-  const SHORT = {"Draconic Tree Sentinel": "DTS", "Tree Sentinel": "TS", "Royal Carian Knight": "Loretta", "Bell Bearing Hunter": "BBH", "Flying Dragon": "Dragon", "Ulcerated Tree Spirit": "Worm", "Ancestor Spirit": "Deer", "Black Blade Kindred": "BBK", "Erdtree Avatar": "Tree", "Magma Wyrm": "Makar", "Death Rite Bird": "Chiken", "Red Wolf of Radagon": "Red Wolf", "Leonine Misbegotten": "Leonine", "Elder Lion": "Lion", "Royal Revenant": "Revenant", "Night's Cavalry": "Nightrider", "Grafted Scion": "Grafted", "Ancient Hero of Zamor": "Zamor", "Miranda Blossom": "Miranda", "Golden Hippopotamus": "Hippo", "Demi-Human Queen": "Maggie", "Banished Knights": "Banisheds", "Crucible Knights": "Crucibles", "Black Knife Assassin": "Black Knife", "Duke's Dear Freja": "Freja", "Large Wormface": "Wormface", "Battlefield Commander": "Commander", "Valiant Gargoyle": "Gargoyle", "Tibia Mariner": "Tibia", "Great Wyrm": "Makar", "Centipede Demon": "Centipede", "Fallingstar Beast": "Fallingstar", "Godrick the Grafted": "Godrick", "Nameless King": "Nameless", "Dancer of the Boreal Valley": "Dancer", "Divine Beast and Curseblade": "Belurat duo", "Demon from Below": "Demons", "Great Red Bear": "Red Bear", "Divine Beast Dancing Lion": "Belurat duo", "Artorias": "GOAT"};
-  const SN = n => SHORT[n] || n;
+  // the short names the overlay shows by default; a player's own (opt.names, full name: short) go over them, and an
+  // empty one shows the full name. LABELS are the overlay's own words, renamed the same way
+  const LABELS = ['Night I', 'Night II', 'Castle', 'Basement', 'Roof'];
+  const SHORT = {"Night I": "N1", "Night II": "N2", "Draconic Tree Sentinel": "DTS", "Tree Sentinel": "TS", "Royal Carian Knight": "Loretta", "Bell Bearing Hunter": "BBH", "Flying Dragon": "Dragon", "Ulcerated Tree Spirit": "Worm", "Ancestor Spirit": "Deer", "Black Blade Kindred": "BBK", "Erdtree Avatar": "Tree", "Magma Wyrm": "Makar", "Death Rite Bird": "Chiken", "Red Wolf of Radagon": "Red Wolf", "Leonine Misbegotten": "Leonine", "Elder Lion": "Lion", "Royal Revenant": "Revenant", "Night's Cavalry": "Nightrider", "Grafted Scion": "Grafted", "Ancient Hero of Zamor": "Zamor", "Miranda Blossom": "Miranda", "Golden Hippopotamus": "Hippo", "Demi-Human Queen": "Maggie", "Banished Knights": "Banisheds", "Crucible Knights": "Crucibles", "Black Knife Assassin": "Black Knife", "Duke's Dear Freja": "Freja", "Large Wormface": "Wormface", "Battlefield Commander": "Commander", "Valiant Gargoyle": "Gargoyle", "Tibia Mariner": "Tibia", "Great Wyrm": "Makar", "Centipede Demon": "Centipede", "Fallingstar Beast": "Fallingstar", "Godrick the Grafted": "Godrick", "Nameless King": "Nameless", "Dancer of the Boreal Valley": "Dancer", "Divine Beast and Curseblade": "Belurat duo", "Demon from Below": "Demons", "Great Red Bear": "Red Bear", "Divine Beast Dancing Lion": "Belurat duo", "Artorias": "GOAT"};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // what a seed holds: {castle: {court, basement, roof, x, y} | null, night: [Night I's boss, Night II's] ('' unknown), zones,
   // sites: [{k: 'formidable'|'minor'|'evergaol', x, y, name}]}
@@ -30,6 +31,7 @@
   // opt.frame a dashed edge (while you move it), opt.opacity (0..1) how solid the marks and names are
   function svg(seed, show, opt){
     opt = opt || {}; const p = pattern(seed); show = show || {};
+    const own = opt.names || {}, SN = n => { const v = n in own ? own[n] : SHORT[n]; return v ? v : n; };
     const I = show.icons !== false, T = (x, y, t, c, a) => `<text x="${x}" y="${y}" fill="${c}" ${a || ''}>${esc(t)}</text>`;
     let out = '';
     if (opt.grid) for (let i = 1; i < 8; i++) out += `<line x1="${i*192}" y1="0" x2="${i*192}" y2="1536"/><line x1="0" y1="${i*192}" x2="1536" y2="${i*192}"/>`;
@@ -56,13 +58,13 @@
         if (I) out += `<circle cx="${x}" cy="${y}" r="40" fill="rgba(90,169,230,.3)" stroke="#000" stroke-width="9"/>`
           + `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#2f6fb3" stroke-width="5" stroke-dasharray="14 9"/>`;
         taken.push([x - 44, y - 44, x + 44, y + 44]);
-        names.push([x, y, 45, `N${i + 1}: ${SN(p.night[i]) || '?'}`, BLUE]);
+        names.push([x, y, 45, `${SN(i ? 'Night II' : 'Night I')}: ${SN(p.night[i]) || '?'}`, BLUE]);
       });
       // the castle's three lines stay where they are, right of its square
       const c = p.castle;
       if (c && show.castle){
         if (I) out += `<rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="#000" stroke-width="11"/><rect x="${c.x-15}" y="${c.y-15}" width="30" height="30" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
-        const L = [`Castle: ${SN(c.court)}`, `Basement: ${SN(c.basement)}`, `Roof: ${SN(c.roof)}`];
+        const L = [`${SN('Castle')}: ${SN(c.court)}`, `${SN('Basement')}: ${SN(c.basement)}`, `${SN('Roof')}: ${SN(c.roof)}`];
         taken.push([c.x - 20, c.y - 20, c.x + 20, c.y + 20], [c.x + 20, c.y - 48, c.x + 24 + Math.max(...L.map(W)), c.y + 48]);
         L.forEach((t, i) => { out += T(c.x + 24, c.y - 24 + i * 32, t, GOLD); });
       }
@@ -78,5 +80,10 @@
     const op = opt.opacity == null ? 1 : Math.min(1, Math.max(0, +opt.opacity));
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1536" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" style="display:block"><g font-family="system-ui,Segoe UI,sans-serif" font-weight="700" font-size="27" paint-order="stroke" stroke="#000" stroke-width="8" stroke-linejoin="round"${op < 1 ? ` opacity="${op}"` : ''}>${out}</g></svg>`;
   }
-  g.NRMapOverlay = {svg, pattern, has: seed => !!(DATA && DATA.p[String(seed)])};
+  // every name the overlay can show, A to Z, with its default short name: the list players rename in Settings
+  function names(){
+    const all = new Set([...LABELS, ...COURT, ...((DATA && DATA.names) || [])]); all.delete('');
+    return [...all].sort((a, b) => a.localeCompare(b)).map(n => ({name: n, short: SHORT[n] || ''}));
+  }
+  g.NRMapOverlay = {svg, pattern, names, has: seed => !!(DATA && DATA.p[String(seed)])};
 })(typeof window !== 'undefined' ? window : this);

@@ -811,6 +811,8 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .dormhint{margin:8px 0 0;font-size:12px}
 #d-dorm{margin-top:4px}
 .mapts{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:10px 28px} @media(max-width:560px){.mapts{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}} .mapcol{align-items:flex-start}
+.mapnms summary{cursor:pointer;color:var(--muted)} .mapnml{display:grid;gap:6px;margin:10px 0;max-width:460px;max-height:340px;overflow:auto;padding-right:6px}
+.mapnm{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px} .mapnm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)} .mapnm input{width:100%;min-width:0;height:34px;padding:0 10px;border:1px solid var(--line2);background-color:var(--surface2);border-radius:var(--r-md);color:inherit;font:inherit}
 .mapprev{width:min(100%,320px);aspect-ratio:1;background:var(--surface2);border:1px solid var(--line)} .mapprev svg{display:block}
 .ctrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px} .ctrs .ctr{min-width:0} @media(max-width:560px){.ctrs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ctr input{width:100%;height:var(--h);border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:0 10px;color:var(--fg);font:inherit;font-variant-numeric:tabular-nums}
@@ -3836,7 +3838,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false,map:false,mkey:'F6',mapCastle:true,mapFor:true,mapMin:true,mapGaol:false,mapNight:true,mapIcons:true,mtr:0,mpos:null},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false,map:false,mkey:'F6',mapCastle:true,mapFor:true,mapMin:true,mapGaol:false,mapNight:true,mapIcons:true,mnames:{},mtr:0,mpos:null},o); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -3844,7 +3846,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.showTime=o.showTime!==false; o.showBar=o.showBar!==false; if(!OVL_BARS.some(b=>b[0]===+o.barH)) o.barH=12; o.barH=+o.barH;
   if(o.key!==''&&!HK_OK.test(o.key||'')) o.key='F8'; if(o.tkey!==''&&!HK_OK.test(o.tkey||'')) o.tkey='F9'; if(o.tkey&&o.tkey===o.key) o.tkey='';
   if(o.dkey!==''&&!HK_OK.test(o.dkey||'')) o.dkey='F7'; if(o.dkey&&(o.dkey===o.key||o.dkey===o.tkey)) o.dkey=''; o.nl=o.nl!==false; o.timer=o.timer!==false; o.day=o.day!==false;
-  o.map=o.map===true; if(o.mkey!==''&&!HK_OK.test(o.mkey||'')) o.mkey='F6'; o.mapCastle=o.mapCastle!==false; o.mapFor=o.mapFor!==false; o.mapMin=o.mapMin!==false; o.mapGaol=o.mapGaol===true; o.mapNight=o.mapNight!==false; o.mapIcons=o.mapIcons!==false; o.mtr=Math.min(70,Math.max(0,Math.round((+o.mtr||0)/5)*5));
+  o.map=o.map===true; if(o.mkey!==''&&!HK_OK.test(o.mkey||'')) o.mkey='F6'; o.mapCastle=o.mapCastle!==false; o.mapFor=o.mapFor!==false; o.mapMin=o.mapMin!==false; o.mapGaol=o.mapGaol===true; o.mapNight=o.mapNight!==false; o.mapIcons=o.mapIcons!==false; if(!o.mnames||typeof o.mnames!=='object'||Array.isArray(o.mnames)) o.mnames={}; for(const k of Object.keys(o.mnames)) if(typeof o.mnames[k]!=='string') delete o.mnames[k]; else o.mnames[k]=o.mnames[k].slice(0,24); o.mtr=Math.min(70,Math.max(0,Math.round((+o.mtr||0)/5)*5));
   o.cycle=Math.min(600,Math.max(1,r1(+o.cycle)||20)); o.start=Math.min(o.cycle,Math.max(0,r1(+o.start)||0));
   // one safe zone (it may wrap past the end, 15 to 2); the rest of the cycle is danger. Older settings with a list
   // of zones keep their first safe one.
@@ -3930,7 +3932,7 @@ const mapOp=o=>(100-o.mtr)/100;   // how solid the marks are: 100% minus the tra
 const mapSeed=()=>curRun&&curRun.seed!=null?curRun.seed:null;
 // while you move it, or in the preview with no run going on: this run's seed, else your last run's, else one to show
 const mapExample=()=>{ const s=mapSeed(); if(s!=null) return s; const r=runs.find(r=>r.seed!=null&&window.NRMapOverlay&&NRMapOverlay.has(r.seed)); return r?r.seed:256; };
-function mapPush(){ const o=ovlGet(), st={seed:mapMoving?mapExample():mapSeed(),show:mapShow(o),op:mapOp(o)};
+function mapPush(){ const o=ovlGet(), st={seed:mapMoving?mapExample():mapSeed(),show:mapShow(o),op:mapOp(o),names:o.mnames};
   try{ localStorage.setItem('nr-map',JSON.stringify(st)); }catch(e){}
   if(APP&&APP.map&&o.map){ try{ APP.map.data(st); }catch(e){} }
   if($('#setdlg')&&setPage==='overlay') mapPreview(); }
@@ -3949,10 +3951,16 @@ function mapPage(o){ const s=mapSeed(), M=window.NRMapOverlay, p=s!=null&&M?M.pa
       <div class="field ovbg"><label for="ov-mtr"><span>Transparency</span><output id="ov-mtrv" for="ov-mtr">${o.mtr}%</output></label><input type="range" id="ov-mtr" min="0" max="70" step="5" value="${o.mtr}" ${o.map?'':'disabled'}></div>
       <div class="ovrow">${APP&&APP.map?hkField('mkey','Show/hide hotkey',o.mkey,o.mkey?'Open the map in the game, then press it':'No hotkey: the map overlay stays on screen'):''}
         <div class="field"><span class="flab">Place</span><button class="btn ovmv" data-act="mapmove" ${o.map&&APP&&APP.map?'':'disabled'}${mapMoving?' aria-label="Pin the map overlay here"':''}>${mapMoving?'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15 2.5 21.5 9l-1.4 1.4-1.3-.6-3.9 3.9.4 3.9-1.4 1.4-3.6-3.6L4 20.7 3.3 20l5.3-6.3L5 10.1l1.4-1.4 3.9.4 3.9-3.9-.6-1.3Z"/></svg>Pin':'Move'}</button><span class="fhelp">Drag it onto the game's map, stretch from the corner</span></div></div>
+      ${mapNames(o)}
       <p class="msg">${st}</p>
       <div class="ocprev mapcol"><div class="mapprev" id="map-prev"></div><span class="occap">Preview${s==null?`: seed ${mapExample()}`:''}</span></div></div>`; }
 function mapPreview(){ const el=$('#map-prev'), M=window.NRMapOverlay; if(!el||!M) return; const o=ovlGet();
-  el.innerHTML=M.svg(mapExample(),mapShow(o),{grid:true,opacity:mapOp(o)}); }
+  el.innerHTML=M.svg(mapExample(),mapShow(o),{grid:true,opacity:mapOp(o),names:o.mnames}); }
+// the names the map shows, A to Z: the short name in the box, the full one beside it; clear a box for the full name
+let mapNmOpen=false;
+function mapNames(o){ const M=window.NRMapOverlay; if(!M||!M.names) return '';
+  const rows=M.names().map(({name,short})=>{ const v=name in o.mnames?o.mnames[name]:short; return `<label class="mapnm"><span>${esc(name)}</span><input type="text" data-mn="${esc(name)}" value="${esc(v)}" placeholder="${esc(name)}" maxlength="24" ${o.map?'':'disabled'}></label>`; }).join('');
+  return `<details class="mapnms" id="map-nms"${mapNmOpen?' open':''}><summary>Names</summary><div class="mapnml">${rows}</div><button class="btn" data-act="mapnmreset" ${o.map&&Object.keys(o.mnames).length?'':'disabled'}>Reset names</button></details>`; }
 const ovTgl=(id,on,label,dis)=>`<label class="tgl"><input type="checkbox" id="${id}" role="switch" ${on?'checked':''} ${dis?'disabled':''}><span class="knob" aria-hidden="true"></span><span class="tt">${label}</span></label>`;
 // the Overlay page: the preview with the overlay's own settings beside it, then what the card shows (Nightlord, day timer,
 // Dreglord timer), each with its switch and its settings folded away; one open at a time
@@ -4289,6 +4297,7 @@ async function bkPeek(name){ if(bkPeekCache.has(name)) return bkFill(name);
   catch(e){ bkPeekCache.set(name,{err:String(e&&e.message||e)}); }
   bkFill(name); }
 function bkFill(name){ const d=[...document.querySelectorAll('#bklist .bkitem')].find(e=>e.dataset.name===name); const b=d&&d.querySelector('.bkin'); if(b) b.innerHTML=bkInside(name); }
+document.addEventListener('toggle',ev=>{ if(ev.target&&ev.target.id==='map-nms') mapNmOpen=ev.target.open; },true);
 document.addEventListener('toggle',ev=>{ const d=ev.target; if(!d.classList||!d.classList.contains('bkitem')) return; const n=d.dataset.name;
   if(d.open){ bkOpen.add(n); bkPeek(n); } else bkOpen.delete(n); },true);
 async function bkRenderList(){ const host=$('#bklist'); if(!host||!APP||!APP.backup) return; let L=[];
@@ -4592,6 +4601,7 @@ document.addEventListener('click', async ev=>{
   if(a==='ovacc'){ ovAcc=ovAcc===t.dataset.k?null:t.dataset.k; openSettings('overlay'); return; }
   if(a==='ovmove'){ await ovlLock(ovlMoving); openOverlayDlg(); return; }
   if(a==='mapmove'){ await mapLock(mapMoving); openOverlayDlg(); return; }
+  if(a==='mapnmreset'){ const o=ovlGet(); o.mnames={}; ovlSet(o); mapNmOpen=true; mapPush(); openSettings('overlay'); return; }
   if(a==='ovtest'){ try{ APP.overlay.test(); }catch(e){} return; }
   if(a==='ovstop'){ try{ APP.overlay.stop(); }catch(e){} return; }
   if(a==='ovname'){ const o=ovlGet(); o.nlName=['exp','both'].includes(t.dataset.v)?t.dataset.v:'boss'; ovlSet(o); if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(ovlGet())); openSettings(); return; }
@@ -4769,6 +4779,9 @@ document.addEventListener('input', ev=>{
   // the card's background, live while you drag
   if(t.id==='ov-sz'){ const o=ovlGet(); o.size=+t.value; ovlSet(o); const n=ovlGet(); const v=$('#ov-szv'); if(v) v.textContent=n.size+'%'; ovPreview();
     if(n.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(n)); return; }
+  if(t.dataset&&t.dataset.mn!=null){ const o=ovlGet(), M=window.NRMapOverlay, d=(M&&M.names?M.names():[]).find(x=>x.name===t.dataset.mn);
+    if(d&&t.value===d.short) delete o.mnames[d.name]; else o.mnames[t.dataset.mn]=t.value; ovlSet(o); mapPush();
+    const r=document.querySelector('[data-act=mapnmreset]'); if(r) r.disabled=!Object.keys(ovlGet().mnames).length; return; }
   if(t.id==='ov-mtr'){ const o=ovlGet(); o.mtr=+t.value; ovlSet(o); const v=$('#ov-mtrv'); if(v) v.textContent=ovlGet().mtr+'%'; mapPush(); return; }
   if(t.id==='ov-tr'){ const o=ovlGet(); o.tr=+t.value; ovlSet(o); const n=ovlGet(); const v=$('#ov-trv'); if(v) v.textContent=n.tr+'%';
     if(n.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(n)); return; }
