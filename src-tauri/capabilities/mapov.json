@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mapov",
+  "description": "The map overlay window: events to hear the seed and what to show, and dragging and stretching it while it is unlocked.",
+  "windows": [
+    "mapov"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging"
+  ]
+}

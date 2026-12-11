@@ -5,6 +5,9 @@ Not affiliated with FromSoftware or Bandai Namco. ELDEN RING NIGHTREIGN and its 
 == Game icons ==
 The damage type and status icons on the overlay (tools/game-icons: standard, strike, slash, pierce, magic, fire, lightning, holy; poison, scarlet rot, hemorrhage, frostbite, sleep, madness, deathblight) and the Nightlords' expedition medallions (nl0–nl9), the Nightfarers' portraits (nf1–nf10) and the relic pictures, standard and deep, in each colour (relr, relb, rely, relg, reldr, reldb, reldy, reldg, and for relics with one or two effects rel1*, rel2*, reld1*, reld2*) a vessel's slots in each colour (urnr, urnb, urny, urng, urnw), the Deep of Night depth badges (dep1–dep5; PNG copies of the medallions and badges in assets/discord, for the Discord status) and the named relics' pictures (uq*) are from ELDEN RING NIGHTREIGN, © Bandai Namco Entertainment Inc. / © FromSoftware, Inc. They are used only to show which Nightlord a run is against (in the app and in the Discord status), what it is weak to and who played it, and are not covered by this project's license.
 
+== Map overlay ==
+The map patterns behind the map overlay (tools/data/map-patterns.json) are read from the game's own regulation.bin by tools/gen-map.py: what each pattern places where, and the map positions. Reading regulation.bin uses its published decryption key and the param layouts documented by SoulsFormats, Smithbox (github.com/vawser/Smithbox) and Paramdex (github.com/soulsmods/Paramdex). The bosses' names were matched to the game's pieces by where bosses were felled in real runs, and the castle courtyard's three enemy layouts follow eldenring.wiki.gg.
+
 == Save-file reading ==
 The NR0000.sl2/.co2 reader is ported from Relic Vault (github.com/tonydavis629/nightreign-relic-vault), which builds on the format research and game data of RelicBrowser by Metin Çelik (github.com/metinc/nightreign-relic-browser). Both are MIT licensed:
 

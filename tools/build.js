@@ -31,8 +31,14 @@ const gameImg = Object.fromEntries(GAME_ICONS.map(n => [n, 'data:image/webp;base
 const overlayCard = fs.readFileSync(path.join(root, 'tools', 'overlay-card.js'), 'utf8')
   .replace('/*@game-icons*/{}', () => JSON.stringify(gameImg));
 if (overlayCard.includes('/*@game-icons*/')) throw new Error('the game icons were not inlined into overlay-card.js');
+// the map overlay's drawing, with every map pattern's bosses and castle (tools/data/map-patterns.json, from tools/gen-map.py)
+// inlined: shared by the map overlay window and its preview in Settings
+const mapOverlay = fs.readFileSync(path.join(root, 'tools', 'map-overlay.js'), 'utf8')
+  .replace('/*@map-data*/null', () => fs.readFileSync(path.join(root, 'tools', 'data', 'map-patterns.json'), 'utf8').trim());
+if (mapOverlay.includes('/*@map-data*/')) throw new Error('the map data was not inlined into map-overlay.js');
 const src = fs.readFileSync(path.join(root, 'src', 'planner.html'), 'utf8').replace(/__APP_VERSION__/g, pkg.version)
-  .replace('/*@overlay-card*/', () => overlayCard);
+  .replace('/*@overlay-card*/', () => overlayCard).replace('/*@map-overlay*/', () => mapOverlay);
+if (!src.includes('g.NRMapOverlay')) throw new Error('map-overlay.js was not inlined into the page');
 if (!src.includes('g.NROverlayCard')) throw new Error('overlay-card.js was not inlined into the page');
 
 const FONTS = [
@@ -89,5 +95,7 @@ build('web', page({ csp: CSP + "; connect-src 'self'" }), { '.nojekyll': path.jo
 build('app', page({ extraHead: '<script src="app-bridge.js"></script>\n', htmlAttrs: ' data-theme="dark"' }), {
   'app-bridge.js': path.join(root, 'tools', 'app-bridge.js'),
   'overlay.html': path.join(root, 'tools', 'overlay.html'),   // the timer window over the game
+  'map-overlay.html': path.join(root, 'tools', 'map-overlay.html'),   // the map overlay window over the game's map
 });
+fs.writeFileSync(path.join(root, 'dist', 'app', 'map-overlay.js'), mapOverlay);   // its drawing, map data inlined
 fs.writeFileSync(path.join(root, 'dist', 'app', 'overlay-card.js'), overlayCard);   // the card for the overlay window, icons inlined

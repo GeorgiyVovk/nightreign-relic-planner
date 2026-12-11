@@ -62,6 +62,9 @@ struct AppState {
     day_sc: Mutex<Option<Shortcut>>,
     hk_stop: Mutex<String>,
     stop_sc: Mutex<Option<Shortcut>>,
+    /// the map overlay's show/hide key ("" = off)
+    hk_map: Mutex<String>,
+    map_sc: Mutex<Option<Shortcut>>,
     /// Settings > App: the close button, or minimizing, hides the planner in the tray instead
     close_to_tray: AtomicBool,
     /// the overlay is unlocked, being dragged to a new place
@@ -331,6 +334,90 @@ async fn overlay_lock(app: AppHandle, locked: bool) -> Result<Option<OverlayPos>
     let p = w.outer_position().map_err(|e| e.to_string())?;
     let s = w.scale_factor().map_err(|e| e.to_string())?;
     Ok(Some(OverlayPos { x: p.x as f64 / s, y: p.y as f64 / s, px: p.x, py: p.y }))
+}
+
+// ---- The map overlay ----
+// A second transparent window, over the game's map: this run's bosses and castle on a grid. You line it up with the
+// game's map once (Move, drag, stretch from the corner, Pin); then clicks go through it.
+
+#[derive(Serialize)]
+struct MapPos {
+    px: i32,
+    py: i32,
+    w: u32,
+    h: u32,
+}
+
+/// Opens the map overlay (or shows it again where it was). With no place yet it goes where the game draws its map at
+/// 16:9: a square 68% of the screen's height, right of the middle (x 1092-1827, y 175-910 at 1920 x 1080).
+#[tauri::command]
+async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u32>, h: Option<u32>) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("mapov") {
+        return win.show().map_err(|e| e.to_string());
+    }
+    let win = WebviewWindowBuilder::new(&app, "mapov", WebviewUrl::App("map-overlay.html".into()))
+        .title("Nightreign map overlay")
+        .inner_size(400.0, 400.0)
+        .decorations(false)
+        .transparent(true)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(true)
+        .shadow(false)
+        .focused(false)
+        .visible(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    watch_crashes(&win);
+    win.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    let (x, y, ww, hh) = match (px, py, w, h) {
+        (Some(x), Some(y), Some(w), Some(h)) => (x, y, w, h),
+        _ => {
+            let m = win.primary_monitor().ok().flatten().or_else(|| win.current_monitor().ok().flatten());
+            let (sw, sh, mx, my) = m.map(|m| (m.size().width as f64, m.size().height as f64, m.position().x, m.position().y)).unwrap_or((1920.0, 1080.0, 0, 0));
+            let side = (sh * 735.0 / 1080.0).round();
+            (mx + (sw / 2.0 + sh * 132.0 / 1080.0).round() as i32, my + (sh * 175.0 / 1080.0).round() as i32, side as u32, side as u32)
+        }
+    };
+    let _ = win.set_size(tauri::PhysicalSize::new(ww.max(64), hh.max(64)));
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+    win.show().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn map_hide(app: AppHandle) -> Result<(), String> {
+    match app.get_webview_window("mapov") {
+        Some(w) => {
+            let _ = w.set_ignore_cursor_events(true);
+            let _ = app.emit("map:locked", true);
+            w.hide().map_err(|e| e.to_string())
+        }
+        None => Ok(()),
+    }
+}
+
+/// Unlocked, the map overlay takes the mouse so it can be dragged and stretched; locked, clicks go through to the game.
+/// Returns where it is and its size, in screen pixels, so the page can remember them.
+#[tauri::command]
+async fn map_lock(app: AppHandle, locked: bool) -> Result<Option<MapPos>, String> {
+    let Some(w) = app.get_webview_window("mapov") else { return Ok(None) };
+    w.set_ignore_cursor_events(locked).map_err(|e| e.to_string())?;
+    if !locked {
+        let _ = w.set_focus();
+    }
+    let _ = app.emit("map:locked", locked);
+    let p = w.outer_position().map_err(|e| e.to_string())?;
+    let s = w.inner_size().map_err(|e| e.to_string())?;
+    Ok(Some(MapPos { px: p.x, py: p.y, w: s.width, h: s.height }))
+}
+
+/// The key that shows or hides the map overlay (e.g. "F6"); an empty string turns it off.
+#[tauri::command]
+fn map_key(app: AppHandle, key: String) -> Result<(), String> {
+    if let Ok(mut g) = app.state::<AppState>().hk_map.lock() {
+        *g = key;
+    }
+    register_hotkeys(&app)
 }
 
 // ---- The app's own data in a file ----
@@ -896,6 +983,16 @@ fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
     if let Ok(mut g) = st.stop_sc.lock() {
         *g = stop_sc;
     }
+    let mkey = st.hk_map.lock().map(|g| g.clone()).unwrap_or_default();
+    let mut map_sc = None;
+    if !mkey.is_empty() && mkey != toggle && mkey != timer && mkey != day && mkey != stop {
+        let sc: Shortcut = mkey.parse().map_err(|_| format!("Unknown key: {mkey}"))?;
+        gs.register(sc).map_err(|e| e.to_string())?;
+        map_sc = Some(sc);
+    }
+    if let Ok(mut g) = st.map_sc.lock() {
+        *g = map_sc;
+    }
     Ok(())
 }
 
@@ -1134,7 +1231,7 @@ fn main() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
-                .with_denylist(&["overlay"])
+                .with_denylist(&["overlay", "mapov"])
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -1147,6 +1244,10 @@ fn main() {
                         let toggle = st.toggle_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
                         let day = st.day_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
                         let stop = st.stop_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false);
+                        if st.map_sc.lock().map(|g| *g == Some(*shortcut)).unwrap_or(false) {
+                            let _ = app.emit("map:toggle", ());
+                            return;
+                        }
                         let _ = app.emit(if toggle { "overlay:toggle" } else if day { "overlay:day" } else if stop { "overlay:stopkey" } else { "overlay:hotkey" }, ());
                     }
                 })
@@ -1203,7 +1304,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, map_show, map_hide, map_lock, map_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first

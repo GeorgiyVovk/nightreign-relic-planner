@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightreign map overlay</title>
+<style>
+/* The map overlay: a transparent window over the game's map with this run's bosses and castle, drawn by map-overlay.js.
+   Pinned, clicks go through to the game. While you move it, it takes the mouse: drag it anywhere, stretch it from the
+   corner, until the grid sits on the game's map. */
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default;color-scheme:dark}
+#map{position:absolute;inset:0}
+#grip{position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#ffd75a 50%)}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 15px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(0,0,0,.7);padding:8px 12px;text-align:center;pointer-events:none}
+</style>
+<script src="map-overlay.js"></script>
+</head>
+<body>
+<div id="map"></div>
+<div id="grip" hidden></div>
+<div id="hint" hidden>Drag onto the game's map, stretch from the corner,<br>then Pin it in Settings</div>
+<script>
+(function(){
+  const T = window.__TAURI__, M = window.NRMapOverlay;
+  const map = document.getElementById('map'), grip = document.getElementById('grip'), hint = document.getElementById('hint');
+  // what to draw: the seed (null: no run) and which kinds; set by the planner (events, and localStorage when this opens)
+  let st = {seed: null, show: {castle: true, formidable: true, minor: true, evergaol: false}}, moving = false;
+  try { Object.assign(st, JSON.parse(localStorage.getItem('nr-map') || '{}')); } catch(e) {}
+  function draw(){
+    // while you move it: the grid and a dashed edge to line up with the game's map, and the last seed so you see the labels
+    map.innerHTML = M.svg(st.seed, st.show, {grid: moving || st.grid, frame: moving});
+    grip.hidden = !moving; hint.hidden = !moving;
+    if (moving) map.setAttribute('data-tauri-drag-region', ''); else map.removeAttribute('data-tauri-drag-region');
+    map.querySelectorAll('*').forEach(el => moving ? el.setAttribute('data-tauri-drag-region', '') : el.removeAttribute('data-tauri-drag-region'));
+  }
+  if (T){
+    T.event.listen('map:data', e => { Object.assign(st, e.payload || {}); draw(); });
+    T.event.listen('map:locked', e => { moving = !e.payload; draw(); });
+    grip.addEventListener('mousedown', ev => { ev.preventDefault(); T.window.getCurrentWindow().startResizeDragging('SouthEast').catch(() => {}); });
+    T.event.emit('map:ready', null).catch(() => {});
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

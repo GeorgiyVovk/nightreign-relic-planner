@@ -81,6 +81,16 @@
       test: () => T.event.emit('overlay:restart'),
       stop: () => T.event.emit('overlay:stop'),
     },
+    // the map overlay: a click-through window over the game's map with this run's bosses and castle
+    map: {
+      show: (p) => invoke('map_show', { px: p?.px ?? null, py: p?.py ?? null, w: p?.w ?? null, h: p?.h ?? null }),
+      hide: () => invoke('map_hide'),
+      lock: (locked) => invoke('map_lock', { locked }),   // returns { px, py, w, h }: where it is now
+      key: (key) => invoke('map_key', { key }),   // the show/hide key ('' = off)
+      onToggle: (cb) => { listen('map:toggle', () => cb()); },
+      onReady: (cb) => { listen('map:ready', () => cb()); },
+      data: (d) => T.event.emit('map:data', d),   // { seed, show }
+    },
   };
 
   // The page's data in a file (data.json in the app's folder) as well as the WebView's storage: every change is written
