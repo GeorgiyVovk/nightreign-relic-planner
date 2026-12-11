@@ -42,7 +42,7 @@
       }
       // each night's boss, where it waits: the circle the night's zone closes to (radius 40)
       if (p.zones && show.night) p.zones.forEach(([x, y], i) => {
-        out += `<circle cx="${x}" cy="${y}" r="40" fill="rgba(90,169,230,.3)" stroke="${BLUE}" stroke-width="5" stroke-dasharray="14 9"/>`
+        out += `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${BLUE}" stroke-width="5"/>`
           + T(x + 48, y + 9, `Night ${i ? 'II' : 'I'}: ${p.night[i] || '?'}`, BLUE);
       });
     }
