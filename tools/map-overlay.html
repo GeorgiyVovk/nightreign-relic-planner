@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightreign map overlay</title>
+<style>
+/* The map overlay: a transparent window over the game's map with this run's bosses and castle, drawn by map-overlay.js.
+   Pinned, clicks go through to the game. While you move it, it takes the mouse: drag it anywhere, stretch it from the
+   corner, until the grid sits on the game's map. */
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default;color-scheme:dark}
+#map{position:absolute;inset:0}
+/* the corner you stretch it from: a resize arrow */
+#grip{position:absolute;right:0;bottom:0;width:34px;height:34px;cursor:nwse-resize;background:rgba(0,0,0,.7);border:1px solid #ffd75a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#ffd75a}
+#grip[hidden]{display:none}
+#grip svg{width:22px;height:22px;pointer-events:none}
+</style>
+<script src="map-overlay.js"></script>
+</head>
+<body>
+<div id="map"></div>
+<div id="grip" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14"/><path d="M5 11V5h6"/><path d="M19 13v6h-6"/></svg></div>
+<script>
+(function(){
+  const T = window.__TAURI__, M = window.NRMapOverlay;
+  const map = document.getElementById('map'), grip = document.getElementById('grip');
+  // what to draw: the seed (null: no run) and which kinds; set by the planner (events, and localStorage when this opens)
+  let st = {seed: null, show: {castle: true, formidable: true, minor: true, evergaol: false, night: true}}, moving = false;
+  try { Object.assign(st, JSON.parse(localStorage.getItem('nr-map') || '{}')); } catch(e) {}
+  function draw(){
+    // while you move it: the grid and a dashed edge to line up with the game's map, and the last seed so you see the labels
+    map.innerHTML = M.svg(st.seed, st.show, {grid: moving || st.grid, frame: moving, opacity: st.op, names: st.names});
+    grip.hidden = !moving;
+    if (moving) map.setAttribute('data-tauri-drag-region', ''); else map.removeAttribute('data-tauri-drag-region');
+    map.querySelectorAll('*').forEach(el => moving ? el.setAttribute('data-tauri-drag-region', '') : el.removeAttribute('data-tauri-drag-region'));
+  }
+  if (T){
+    T.event.listen('map:data', e => { Object.assign(st, e.payload || {}); draw(); });
+    // Move: note where the window is, for the cross to put it back
+    let before = null; const W = T.window.getCurrentWindow();
+    T.event.listen('map:locked', async e => { const was = moving; moving = !e.payload; draw();
+      if (moving && !was) { try { before = { p: await W.outerPosition(), s: await W.outerSize() }; } catch(err) { before = null; } } });
+    // the cross on the Move bar (its own window at the top of the screen): back where it was, then pin (the planner pins)
+    T.event.listen('map:cancel', async () => {
+      if (!moving) return;
+      if (before && T.dpi) { try { await W.setSize(new T.dpi.PhysicalSize(before.s.width, before.s.height)); await W.setPosition(new T.dpi.PhysicalPosition(before.p.x, before.p.y)); } catch(err) {} }
+      T.event.emit('map:pinme', null).catch(() => {});
+    });
+    // shown or hidden by the hotkey: the window itself stays up (click-through), so showing it never takes the game's focus
+    T.event.listen('map:vis', e => { document.body.style.visibility = e.payload ? '' : 'hidden'; });
+    grip.addEventListener('mousedown', ev => { ev.preventDefault(); T.window.getCurrentWindow().startResizeDragging('SouthEast').catch(() => {}); });
+    T.event.emit('map:ready', null).catch(() => {});
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

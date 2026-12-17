@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightreign move</title>
+<style>
+/* While you move the overlay or the map: a small window at the top middle of the screen, over everything (the planner
+   too): what to do, Pin, and a cross that puts it back. The window is sized to the bar (hint_fit). */
+html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default;color-scheme:dark}
+#bar{display:inline-flex;align-items:center;gap:12px;font:600 15px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(0,0,0,.78);padding:8px 8px 8px 14px;white-space:nowrap}
+#bar span{margin-right:4px}
+#bar kbd{font:600 13px system-ui,Segoe UI,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.55);border-bottom-width:2px;border-radius:4px;padding:1px 6px;margin:0 2px;background:rgba(255,255,255,.08)}
+button{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;font:600 14px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.45);cursor:pointer}
+button:hover{background:rgba(255,255,255,.18)}
+button svg{width:18px;height:18px;flex:none}
+#cancel{width:32px;padding:0;color:#ff5a52;border-color:rgba(255,90,82,.7)} #cancel:hover{background:rgba(255,90,82,.2)}
+</style>
+</head>
+<body>
+<div id="bar"><span id="txt"></span><button id="pin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>Pin</button><button id="cancel" type="button" title="Cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<script>
+(function(){
+  const T = window.__TAURI__, k = window.__MOVE_KIND === 'map' ? 'map' : 'overlay';
+  document.getElementById('txt').innerHTML = k === 'map'
+    ? "Drag onto the game's map, stretch from the corner"
+    : 'Drag a block · <kbd>⇧ Shift</kbd> drags the blocks docked to it too';
+  if (!T) return;
+  document.getElementById('pin').addEventListener('click', () => T.event.emit(k + ':pinme', null).catch(() => {}));
+  document.getElementById('cancel').addEventListener('click', () => T.event.emit(k + ':cancel', null).catch(() => {}));
+  // the window takes the bar's size, at the top middle of its screen
+  const r = document.getElementById('bar').getBoundingClientRect();
+  T.core.invoke('hint_fit', { w: Math.ceil(r.width), h: Math.ceil(r.height) }).catch(() => {});
+})();
+</script>
+</body>
+</html>

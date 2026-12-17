@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightreign overlay</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* The overlay: blocks over the game with this run's Nightlord, the day timer and the Dreglord cycle timer.
+   Window and page are transparent; only the blocks show, and the window is sized to them.
+   The blocks themselves (what they show, their look, how they're laid out) live in overlay-card.js, shared with the
+   preview in Settings. */
+html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default;color-scheme:dark}
+/* the blocks' layout (zoomed by Size) in a wrapper: at the window's top left when pinned, where it sits on the screen while
+   you move the blocks about (the window then covers the whole screen) */
+#wrap{position:absolute;left:0;top:0}
+#lay{margin:4px}
+body.moving{cursor:default}
+/* while you move the blocks the window covers its screen: the screen under them goes darker, so they stand out */
+body.moving::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.45);pointer-events:none}
+/* the Move bar: while you move the blocks the window covers its screen, and the bar sits at the top middle of it, over
+   everything: what Shift does, Pin, and a cross that puts the blocks back where they were */
+#mvbar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;font:600 15px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(0,0,0,.78);padding:8px 8px 8px 14px;white-space:nowrap}
+#mvbar[hidden]{display:none}
+#mvbar span{margin-right:4px}
+#mvbar kbd{font:600 13px system-ui,Segoe UI,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.55);border-bottom-width:2px;border-radius:4px;padding:1px 6px;margin:0 2px;background:rgba(255,255,255,.08)}
+#mvbar button{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;font:600 14px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.45);cursor:pointer}
+#mvbar button:hover{background:rgba(255,255,255,.18)}
+#mvbar button svg{width:18px;height:18px;flex:none}
+#mvbar #mvcancel{width:32px;padding:0;color:#ff5a52;border-color:rgba(255,90,82,.7)} #mvbar #mvcancel:hover{background:rgba(255,90,82,.2)}
+</style>
+<script src="overlay-card.js"></script>
+</head>
+<body>
+<div id="wrap"><div id="lay"></div></div>
+<div id="mvbar" hidden><span>Drag a block · <kbd>⇧ Shift</kbd> drags the blocks docked to it too</span><button id="mvpin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>Pin</button><button id="mvcancel" type="button" title="Cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<script>
+// Settings and the run come from the planner window (events, and localStorage for when this window opens).
+// The timer runs the Dreglord cycle from the moment you press the hotkey.
+(function(){
+  const T = window.__TAURI__, OC = window.NROverlayCard;
+  const css = document.createElement('style'); css.textContent = OC.css; document.head.appendChild(css);
+  const wrap = document.getElementById('wrap'), lay = document.getElementById('lay');
+  let cfg = {key:'F8', cycle:20, start:0.5, zones:[{c:'g',a:1,b:17},{c:'r',a:17,b:1}], nl:true, timer:true, day:true, dkey:'F7', showTime:false, showBar:true, barH:12, mk:'#ffffff', simple:false, showZone:false, nlName:'boss', bg:70, zoom:1}, run = null;
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('nr-overlay')||'{}')); } catch(e) {}
+  if (String(cfg.mk).toLowerCase() === '#ffd43b') cfg.mk = '#2ce0ff';   // the old yellow playhead is cyan now
+  if (cfg.tr != null) cfg.bg = 100 - cfg.tr;   // saved settings keep the background as transparency
+  try { run = JSON.parse(localStorage.getItem('nr-overlay-run')||'null'); } catch(e) {}
+  let example = null, start = 0, moving = false, timer = null, lastH = 0, lastW = 0;
+  // the day timer: when the day's title showed (performance clock, 0 = not running), which day (1 or 2)
+  let dStart = 0, dN = 0;
+  // the run is at its Nightlord (the save says so): the day timer has nothing more to say, so it shows nothing (its place stays)
+  let dEnd = false;
+  // seconds into the cycle: from the start point at the press, wrapping at the cycle length; null before a press
+  const now = () => start ? ((+cfg.start || 0) + (performance.now() - start) / 1000) % Math.max(1, +cfg.cycle || 20) : null;
+  // the window follows the blocks' size (not while you move them: then it covers the screen)
+  let Z = 1, laid = { w: 0, h: 0, els: [], pos: {} };
+  function fit(){
+    if (moving || !T) return;
+    const h = laid.els.length ? Math.ceil((laid.h + 8) * Z) : 8, w = laid.els.length ? Math.ceil((laid.w + 8) * Z) : 240;
+    if (h === lastH && w === lastW) return; lastH = h; lastW = w;
+    T.core.invoke('overlay_fit', {h, w}).catch(() => {});
+  }
+  // while you move it, the card looks as it will in a run: the planner's example Nightlord when no run is going on,
+  // and the timer as if running (mid safe zone) instead of the idle line
+  // the planner's preview shows this same card: it hears when the cycle started (wall clock) or that it isn't running
+  let sent = '';
+  const wall = p => p ? Date.now() - (performance.now() - p) : null;
+  function tell(force){ const sig = start + '|' + dStart + '|' + dN; if (!T || (!force && sig === sent)) return; sent = sig;
+    T.event.emit('overlay:timer', { epoch: wall(start), dayEpoch: wall(dStart), day: dN }).catch(() => {}); }
+  function draw(){
+    if (cfg.timer === false) start = 0;
+    if (cfg.day === false) { dStart = 0; dN = 0; }
+    const t = now(), day = dStart ? { s: (performance.now() - dStart) / 1000, n: dN } : moving ? OC.daySample() : null;
+    const b = OC.blocks(cfg, run || (moving ? example : null), t == null && moving ? OC.sample(cfg) : t, moving, day, !!run && !dEnd);
+    // Settings > Overlay > Size zooms the blocks (50% there = zoom 1); their 4px margin zooms with them
+    Z = Math.min(2, Math.max(.5, +cfg.zoom || 1)); if (lay.style.zoom !== String(Z)) lay.style.zoom = Z;
+    laid = OC.place(lay, b, cfg); fit(); tell(false);
+  }
+  function tick(){ draw(); if (!start && !dStart && timer){ clearInterval(timer); timer = null; } }
+  const ticking = () => { if (!timer) timer = setInterval(tick, 100); };
+  function stop(){ start = 0; tick(); }
+  // (re)start the cycle from the start point, counted from the moment at
+  function restart(at){ if (cfg.timer === false) return; start = at; ticking(); draw(); }
+  // a key that fires after 1, 2 or 3 quick presses, as Settings recorded it, timed from the first of them
+  const MULTI_MS = 400, need = n => [1, 2, 3].includes(+n) ? +n : 1;
+  const presses = (count, fire) => { let c = 0, last = 0, first = 0;
+    return () => { const t = performance.now(); if (c && t - last < MULTI_MS) c++; else { c = 1; first = t; } last = t; if (c === need(count())) fire(first); }; };
+  // the start key (re)starts the cycle; the stop key stops it
+  const go = presses(() => cfg.press, at => { if (cfg.timer !== false) restart(at); });
+  const stopGo = presses(() => cfg.spress, () => stop());
+  // the day timer's key starts the day: Day I, or Day II when a day has been running for 2 minutes or more (sooner, it
+  // resyncs the same day); the run's end resets it
+  const dayGo = presses(() => cfg.dpress, at => {
+    if (cfg.day === false) return;
+    dEnd = false; dN = !dStart ? 1 : (at - dStart) / 1000 < 120 ? dN : Math.min(2, dN + 1); dStart = at; ticking(); draw();
+  });
+  // ---- Moving the blocks ----
+  // Move: the window covers its screen, the blocks stay where they were on it, and each can be dragged. A block pulled near
+  // another's edge sticks to it, lined up; with Shift held, the blocks touching it come along. Pin: the
+  // window goes back around the blocks and tells the planner where they are (overlay:placed), which keeps it.
+  let area = null, drag = null, before = null;
+  // the Move bar (at the top of this window, which covers the screen while you move): Pin goes to the planner
+  // (overlay:pinme), which pins and keeps the place; the cross puts the blocks back where they were before Move, then pins
+  const bar = document.getElementById('mvbar');
+  const pinMe = () => { if (moving && T) T.event.emit('overlay:pinme', null).catch(() => {}); };
+  document.getElementById('mvpin').addEventListener('click', pinMe);
+  document.getElementById('mvcancel').addEventListener('click', () => { if (!moving) return; drag = null; cfg.lay = before ? JSON.parse(JSON.stringify(before)) : null; draw(); pinMe(); });
+  const SNAP = 12;
+  async function startMove(){
+    moving = true; document.body.classList.add('moving'); before = cfg.lay ? JSON.parse(JSON.stringify(cfg.lay)) : null;
+    try { area = await T.core.invoke('overlay_area', { full: true, px: null, py: null }); } catch(e) { area = null; }
+    const k = area ? area.scale || devicePixelRatio || 1 : 1;
+    wrap.style.left = (area ? (area.px - area.mx) / k : 0) + 'px'; wrap.style.top = (area ? (area.py - area.my) / k : 0) + 'px';
+    if (!cfg.lay) { draw(); cfg.lay = {}; for (const k2 in laid.pos) cfg.lay[k2] = laid.pos[k2].slice(); }
+    draw(); bar.hidden = !moving;
+  }
+  async function pin(){
+    moving = false; document.body.classList.remove('moving'); drag = null; bar.hidden = true;
+    draw();
+    const ks = Object.keys(laid.pos); if (!ks.length || !area) { wrap.style.left = wrap.style.top = '0px'; lastH = lastW = 0; draw(); return; }
+    // the blocks' top left corner becomes the layout's 0, 0 and the window's corner goes there
+    const mx = Math.min(...ks.map(k2 => laid.pos[k2][0])), my = Math.min(...ks.map(k2 => laid.pos[k2][1]));
+    const next = {}; for (const k2 in cfg.lay || {}) next[k2] = [cfg.lay[k2][0] - mx, cfg.lay[k2][1] - my];
+    const k = area.scale || devicePixelRatio || 1;
+    const px = Math.round(area.mx + (parseFloat(wrap.style.left) + mx * Z) * k), py = Math.round(area.my + (parseFloat(wrap.style.top) + my * Z) * k);
+    cfg.lay = next; wrap.style.left = wrap.style.top = '0px'; lastH = lastW = 0; area = null;
+    try { await T.core.invoke('overlay_area', { full: false, px, py }); } catch(e) {}
+    draw();
+    T.event.emit('overlay:placed', { px, py, lay: next }).catch(() => {});
+  }
+  // which blocks touch each other (shared edge, overlapping along it), as groups
+  function group(id){
+    const r = k2 => { const d = laid.els.find(e => e.dataset.b === k2); return { x: laid.pos[k2][0], y: laid.pos[k2][1], w: d.offsetWidth, h: d.offsetHeight }; };
+    const touch = (a, b) => { const A = r(a), B = r(b);
+      const side = (Math.abs(A.x + A.w - B.x) < 2 || Math.abs(B.x + B.w - A.x) < 2) && A.y < B.y + B.h - 1 && B.y < A.y + A.h - 1;
+      const top = (Math.abs(A.y + A.h - B.y) < 2 || Math.abs(B.y + B.h - A.y) < 2) && A.x < B.x + B.w - 1 && B.x < A.x + A.w - 1;
+      return side || top; };
+    const all = Object.keys(laid.pos), g = new Set([id]);
+    for (let more = true; more;) { more = false; for (const a of all) if (!g.has(a) && [...g].some(b => touch(a, b))) { g.add(a); more = true; } }
+    return [...g];
+  }
+  lay.addEventListener('pointerdown', e => {
+    if (!moving || e.button !== 0) return; const d = e.target.closest('.oc'); if (!d || !d.dataset.b || !laid.pos[d.dataset.b]) return;
+    const id = d.dataset.b, ids = e.shiftKey ? group(id) : [id];
+    drag = { id, ids, x: e.clientX, y: e.clientY, from: Object.fromEntries(ids.map(k2 => [k2, laid.pos[k2].slice()])) };
+    lay.setPointerCapture(e.pointerId); d.classList.add('oc-grabbing'); e.preventDefault();
+  });
+  lay.addEventListener('pointermove', e => {
+    if (!drag) return;
+    let dx = (e.clientX - drag.x) / Z, dy = (e.clientY - drag.y) / Z;
+    // stick the block you hold to the nearest edge of a block that isn't moving with it, and line it up
+    const me = laid.els.find(el => el.dataset.b === drag.id), w = me.offsetWidth, h = me.offsetHeight, [fx, fy] = drag.from[drag.id];
+    let x = fx + dx, y = fy + dy, bx = SNAP, by = SNAP, sx = x, sy = y;
+    for (const el of laid.els) { const k2 = el.dataset.b; if (drag.ids.includes(k2)) continue;
+      const [ox, oy] = laid.pos[k2], ow = el.offsetWidth, oh = el.offsetHeight;
+      const nearY = y < oy + oh + SNAP && oy < y + h + SNAP, nearX = x < ox + ow + SNAP && ox < x + w + SNAP;
+      const tryX = v => { const dd = Math.abs(v - x); if (dd < bx) { bx = dd; sx = v; } }, tryY = v => { const dd = Math.abs(v - y); if (dd < by) { by = dd; sy = v; } };
+      if (nearY) { tryX(ox + ow); tryX(ox - w); }
+      if (nearX) { tryY(oy + oh); tryY(oy - h); }
+      if (nearY || nearX) { tryX(ox); tryX(ox + ow - w); tryY(oy); tryY(oy + oh - h); } }
+    dx = sx - fx; dy = sy - fy;
+    for (const k2 of drag.ids) cfg.lay[k2] = [Math.round(drag.from[k2][0] + dx), Math.round(drag.from[k2][1] + dy)];
+    draw();
+  });
+  const endDrag = () => { if (!drag) return; laid.els.forEach(el => el.classList.remove('oc-grabbing')); drag = null; };
+  lay.addEventListener('pointerup', endDrag); lay.addEventListener('pointercancel', endDrag);
+  const runKey = r => r ? (r.stamp || r.name || 1) : null;
+  if (T){
+    // a key the timers share (F8 ×2 start, F8 ×3 stop) is registered once: its presses go to every timer key that is it
+    const fireKey = k => { if (!k) return; if (cfg.key === k) go(); if (cfg.skey === k) stopGo(); if (cfg.dkey === k) dayGo(); };
+    T.event.listen('overlay:hotkey', () => fireKey(cfg.key));
+    T.event.listen('overlay:day', () => fireKey(cfg.dkey));
+    T.event.listen('overlay:restart', () => restart(performance.now()));   // Test in Settings
+    T.event.listen('overlay:stop', stop);   // Stop in Settings
+    T.event.listen('overlay:stopkey', () => fireKey(cfg.skey));   // the stop hotkey
+    // (while you move the blocks, the layout is the one under your hands, not the saved one)
+    T.event.listen('overlay:config', e => { const p = Object.assign({}, e.payload || {}); if (moving) delete p.lay; Object.assign(cfg, p); draw(); });
+    // the run ending, or another run in its place, resets the day timer; a run showing up doesn't (the save may be written
+    // after you've already started Day I)
+    T.event.listen('overlay:run', e => { const r = e.payload || null; if (!r || (run && runKey(r) !== runKey(run))) { dStart = 0; dN = 0; dEnd = false; } run = r; draw(); });
+    T.event.listen('overlay:example', e => { example = e.payload || null; draw(); });
+    // the day as the save has it (the planner reads it when the game saves): { n: 1 or 2, s: seconds since the day's
+    // title, at: when (wall clock) }, { n, boss: true } for the night boss, { end: true } for the final boss. It sets the
+    // day timer when it's off by more than a couple of seconds; the hotkey still starts it by hand in between
+    T.event.listen('overlay:daysync', e => { const d = e.payload || {}; if (cfg.day === false || cfg.daySync === false) return;
+      if (d.end) { dStart = 0; dN = 0; dEnd = true; draw(); return; }
+      dEnd = false;
+      const n = d.n === 2 ? 2 : 1, s = d.boss ? 840 : (+d.s || 0) + (Date.now() - (+d.at || Date.now())) / 1000;
+      const cur = dStart ? (performance.now() - dStart) / 1000 : null;
+      if (dN === n && cur != null && (d.boss ? cur >= 840 : Math.abs(cur - s) < 2.5)) return;
+      dN = n; dStart = performance.now() - s * 1000; ticking(); draw(); });
+    // shown or hidden by its hotkey: the window itself stays up (click-through), so showing it never takes the game's focus
+    T.event.listen('overlay:vis', e => { document.body.style.visibility = e.payload ? '' : 'hidden'; });
+    T.event.listen('overlay:locked', e => { const m = !e.payload; if (m === moving) return; m ? startMove() : pin(); });
+    T.event.listen('overlay:timer?', () => tell(true));
+    // a new window misses what the app sent while it loaded (size, look, the run): ask for it again
+    T.event.emit('overlay:ready', null).catch(() => {});
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+  draw();
+})();
+</script>
+</body>
+</html>

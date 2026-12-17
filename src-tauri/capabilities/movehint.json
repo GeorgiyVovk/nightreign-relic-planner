@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "movehint",
+  "description": "The Move bar at the top of the screen: events for Pin and the cross, and the app's hint_fit command to size itself.",
+  "windows": [
+    "movehint"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

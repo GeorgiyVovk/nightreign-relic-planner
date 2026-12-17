@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nightreign Companion for OBS</title>
+<!-- The OBS page: add http://127.0.0.1:48777/ as a Browser Source. The app serves it (and these files) while Settings >
+     OBS is on; the row is drawn by overlay-card.js from what the planner sends, the same as its preview. -->
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="overlay-card.js"></script>
+<style>html,body{margin:0;background:transparent;overflow:hidden}#row{padding:4px}</style>
+</head>
+<body>
+<div id="row"></div>
+<script>
+(function(){
+  const OC = window.NROverlayCard, row = document.getElementById('row'), st = document.createElement('style');
+  st.textContent = OC.css; document.head.appendChild(st);
+  let v = -1;
+  async function poll(){
+    try {
+      const r = await fetch('obs.json?v=' + v, { cache: 'no-store' });
+      if (r.status === 200) { const j = await r.json(); v = j.v; row.innerHTML = j.on && j.d ? OC.obs(j.d) : ''; }
+    } catch(e) { /* the app is closed: keep the last row */ }
+    setTimeout(poll, 1000);
+  }
+  poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+[package]
+name = "nightreign-relic-planner"
+version = "0.114.35"
+description = "Plan Elden Ring Nightreign relic loadouts from your own save"
+authors = ["GeorgiyVovk"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = ["tray-icon"] }
+tauri-plugin-dialog = "2.8"
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+# Discord: the status line (Rich Presence, through the Discord app on this computer) and posting runs to a channel's webhook
+discord-rich-presence = "0.2"
+ureq = "2"
+
+# to hear when WebView2's own processes die (an overlay tool hooked into them, say) and come back on its own
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+# whether the game is running: the list of processes (Toolhelp)
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
