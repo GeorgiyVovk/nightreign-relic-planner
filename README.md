@@ -1,6 +1,6 @@
 # Nightreign Companion
 
-Relic planner, damage calculator, run history and in-game overlay for Elden Ring Nightreign. Reads your save.
+Relic planner, damage calculator, run history and in-game overlay for Elden Ring Nightreign, using your own save.
 
 - **Website:** https://georgiyvovk.github.io/nightreign-relic-planner/
 - **Windows app:** [Releases](https://github.com/GeorgiyVovk/nightreign-relic-planner/releases)
