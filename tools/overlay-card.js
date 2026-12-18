@@ -17,7 +17,7 @@
 .oc-lay > .oc{position:absolute;width:284px}
 .oc-lay > .oc.oc-grab{cursor:grab} .oc-lay > .oc.oc-grabbing{cursor:grabbing}
 /* Frame off: no line round a block (a timer's zone colour still frames it, that is the timer's signal) */
-.oc.oc-nofr:not(.oc-alert):not(.oc-calm):not(.oc-move){border-color:transparent}
+.oc.oc-nofr:not(.oc-alert):not(.oc-calm):not(.oc-move):not(.oc-tide){border-color:transparent}
 .oc *{box-sizing:border-box}
 .oc-sec{display:flex;flex-direction:column;gap:8px}
 .oc-sec + .oc-sec{border-top:1px solid var(--oc-line);padding-top:10px}
@@ -82,6 +82,9 @@
 .oc-tm.oc-danger .oc-big,.oc-tm.oc-danger .oc-zl,.oc-tm.oc-danger .oc-zbig{color:var(--oc-bad)}
 /* the frame takes the zone's colour, thick enough to read without the bar; drawn inside, so nothing moves */
 .oc.oc-alert{border-color:var(--oc-bad);box-shadow:inset 0 0 0 2px var(--oc-bad)}
+.oc.oc-tide{border-color:var(--oc-bad);box-shadow:inset 0 0 0 2px var(--oc-bad)}
+.oc-tidez .oc-dtrack i{background:var(--oc-bad);opacity:.9}
+.oc-lay > .oc.oc-tq{width:auto;padding:0;border:0;background:none;box-shadow:none} .oc-tsq{width:40px;height:40px;background:var(--oc-bad);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 .oc.oc-calm{border-color:var(--oc-good);box-shadow:inset 0 0 0 2px var(--oc-good)}
 .oc.oc-move{border:1px dashed var(--oc-accent);cursor:move}
 /* simple mode with nothing else on the card: a square filled with the zone's colour, out to the card's edges */
@@ -162,17 +165,17 @@
   // the day: Day I / Day II at the left, what comes next and its time big at the right, under it the day's bar (the
   // stretches where a circle closes lit, the part gone dimmed, a mark where you are) with the timings under it.
   // No red here: the closing stretches and the last minute are in the Everdark violet.
-  function dayHtml(cfg, day) {
+  function dayHtml(cfg, day, tz) {
     const mkc = /^#[0-9a-f]{6}$/i.test(cfg.mk || '') ? cfg.mk : '#ffffff', pc = x => (Math.min(x, DAY_END) / DAY_END * 100).toFixed(2);
     const ticks = cfg.dayTicks !== true ? '' : `<div class="oc-dticks">${[[270, '4:30'], [450, '7:30'], [660, '11:00'], [840, '14:00']].map(([x, t]) => `<span style="left:${pc(x)}%">${t}</span>`).join('')}</div>`;
     const bar = s => `<div class="oc-dtw" style="--mkc:${mkc}"><div class="oc-dtrack">${DAY_CLOSE.map(([a, b]) => `<i style="left:${pc(a)}%;width:${(+pc(b) - +pc(a)).toFixed(2)}%"></i>`).join('')}${s == null ? '' : `<s style="width:${pc(s)}%"></s>`}</div>${s == null ? '' : `<b style="left:${pc(s)}%"></b>`}</div>` + ticks;
     // before it starts: just its name over the bar
     const idleLine = w => `<div class="oc-dl oc-idle${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">Day</span></div>`;
     const runLine = (n, lab, left, w) => `<div class="oc-dl${w ? ' oc-wait' : ''}"${w ? ' aria-hidden="true"' : ''}><span class="oc-dn">${n}</span>${left == null ? `<span class="oc-dbig oc-dword">${lab}</span>` : `<span class="oc-dlab">${lab}</span><span class="oc-dbig">${mmss(left)}</span>`}</div>`;
-    if (!day) return `<div class="oc-sec oc-day oc-idle"><div class="oc-stack">${runLine('Day I', 'Circle closes', 450, 1)}${idleLine(0)}</div>${bar(null)}</div>`;
+    if (!day) return `<div class="oc-sec oc-day oc-idle${tz ? ' oc-tidez' : ''}"><div class="oc-stack">${runLine('Day I', 'Circle closes', 450, 1)}${idleLine(0)}</div>${bar(null)}</div>`;
     const s = day.s, n = day.n === 2 ? 'Day II' : 'Day I';
     const [lab, left, hot] = s < 270 ? ['Circle in', 270 - s, 0] : s < 450 ? ['Circle closes', 450 - s, 1] : s < 660 ? ['Next circle', 660 - s, 0] : s < DAY_END ? ['Boss in', DAY_END - s, s >= DAY_END - 60] : ['Night boss', null, 1];
-    return `<div class="oc-sec oc-day${hot ? ' oc-dhot' : ''}"><div class="oc-stack">${runLine(n, lab, left, 0)}${left == null ? runLine(n, 'Boss in', 60, 1) : ''}${idleLine(1)}</div>${bar(s)}</div>`;
+    return `<div class="oc-sec oc-day${hot ? ' oc-dhot' : ''}${tz ? ' oc-tidez' : ''}"><div class="oc-stack">${runLine(n, lab, left, 0)}${left == null ? runLine(n, 'Boss in', 60, 1) : ''}${idleLine(1)}</div>${bar(s)}</div>`;
   }
   // live: a match is going on (the game open, the run started); before that the day timer only keeps its place
   function render(cfg, run, t, moving, day, live) {
@@ -239,7 +242,11 @@
     else if (cfg.nl !== false) html += part.nl = `<div class="oc-sec oc-nl oc-wait" aria-hidden="true"><div class="oc-id"><div class="oc-name">&nbsp;</div>${cfg.nlName === 'both' ? '<div class="oc-sub">&nbsp;</div>' : ''}</div><div class="oc-weak"><span class="oc-tag oc-st oc-lv1"><b></b></span></div></div>`;
     // before a match the day timer isn't shown, but its place stays (an empty frame like the Nightlord's), so you see
     // the card at its real size and where everything will be
-    if (cfg.day !== false) html += part.day = live || day || moving ? dayHtml(cfg, day) : dayHtml(cfg, null).replace('<div class="oc-sec oc-day oc-idle">', '<div class="oc-sec oc-day oc-idle oc-wait" aria-hidden="true">');
+    // Night's Tide: a weapon you carry takes more damage from it (run.tide); shown as the day timer's red frame, the closing
+    // stretches on its bar in red, or a red square of its own
+    const tide = !!(run && run.tide && cfg.tide !== false), tFrame = tide && cfg.tideFrame !== false, tZone = tide && cfg.tideZone === true, tSq = tide && cfg.tideSq === true;
+    if (cfg.day !== false) html += part.day = live || day || moving ? dayHtml(cfg, day, tZone) : dayHtml(cfg, null, tZone).replace(/<div class="oc-sec oc-day oc-idle/, '<div aria-hidden="true" class="oc-sec oc-day oc-wait oc-idle');
+    if (tSq) part.tide = '<div class="oc-tsq" role="img" aria-label="Night\'s Tide: a weapon you carry takes more damage from it"></div>';
     if (cfg.timer !== false) { const r = cfg.simple === true ? simple(t) : full(t); html += r.html || (html && r.keep) || ''; part.dreg = r.html || r.keep || ''; state = r.state; }
     // a simple timer on an otherwise empty card: the card is just a square filled with the zone's colour
     if (!html && state && state !== 'idle') html = `<div class="oc-sec oc-sbox oc-${state}"></div>`;
@@ -247,7 +254,7 @@
     const cls = 'oc' + (state === 'danger' ? ' oc-alert' : state === 'safe' ? ' oc-calm' : '') + (moving ? ' oc-move' : '');
     // how solid the card's dark background is, 0 to 1 (cfg.bg is 0 to 100); the host sets it as --oc-bga
     const bga = Math.min(100, Math.max(0, cfg.bg == null || isNaN(+cfg.bg) ? 70 : +cfg.bg)) / 100;
-    return { html, cls, empty: !html, state, bga, part };
+    return { html, cls, empty: !html, state, bga, part, tFrame };
   }
   // the timer's place while you move the overlay: mid safe zone, so the card shows as it does in a run, not idle
   function sample(cfg) {
@@ -258,11 +265,11 @@
   const daySample = () => ({ s: 330, n: 1 });
   // The overlay as separate blocks: the Nightlord, the day timer and the Dreglord timer, each its own card (the timer's
   // frame takes its zone's colour). Returns [{id, html, cls}] for the blocks that are on, and the background's opacity
-  const ORDER = ['nl', 'day', 'dreg'];
+  const ORDER = ['nl', 'day', 'dreg', 'tide'];
   function blocks(cfg, run, t, moving, day, live) {
     const r = render(cfg, run, t, moving, day, live), fr = cfg && cfg.frame === false ? ' oc-nofr' : '', mv = moving ? ' oc-move' : '';
     const list = ORDER.filter(k => r.part[k]).map(k => ({ id: k, html: r.part[k],
-      cls: 'oc' + (k === 'dreg' && r.state === 'danger' ? ' oc-alert' : k === 'dreg' && r.state === 'safe' ? ' oc-calm' : '') + fr + mv }));
+      cls: k === 'tide' ? 'oc oc-tq' + mv : 'oc' + (k === 'dreg' && r.state === 'danger' ? ' oc-alert' : k === 'dreg' && r.state === 'safe' ? ' oc-calm' : '') + (k === 'day' && r.tFrame ? ' oc-tide' : '') + fr + mv }));
     if (!list.length && moving) list.push({ id: 'none', html: '<div class="oc-sec"><span class="oc-hint">Drag me</span></div>', cls: 'oc oc-move' });
     return { list, bga: r.bga, state: r.state };
   }

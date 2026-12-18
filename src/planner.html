@@ -188,7 +188,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .obsprev{display:flex;flex-direction:column;gap:8px;margin-bottom:16px} .obsside{max-width:460px}
 .obshow{display:flex;gap:16px;flex-wrap:wrap}
 .twcode{margin:0;font-size:16px} .twcode b{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-size:20px;font-weight:600;letter-spacing:.08em;padding:0 4px} .twerr{color:var(--bad)}
-.twcmds{display:grid;gap:8px;margin-top:12px} .twcmd{display:grid;grid-template-columns:auto 140px minmax(0,1fr);align-items:center;gap:12px} .twcmd .tgl{margin:0} .twcmd .search{width:100%;height:32px} .twcmd .fhelp{margin:0} .twcmd.twown{grid-template-columns:auto 140px minmax(0,1fr) auto} .twcmd select{height:32px;min-width:0} .twsub{margin:32px 0 4px;font-size:16px} .twsub + .fhelp{margin:0}
+.twcmds{display:grid;gap:8px;margin-top:12px} .twcmd{display:grid;grid-template-columns:auto 140px minmax(0,1fr);align-items:center;gap:12px} .twcmd .tgl{margin:0} .twcmd .search{width:100%;height:32px} .twcmd .fhelp{margin:0} .twcmd.twown{grid-template-columns:auto 140px minmax(0,1fr) auto} .twcmd select{height:32px;min-width:0} .fb-l{display:block;margin:16px 0 4px;font-size:14px} .fb-text{width:100%;height:auto;min-height:120px;padding:8px;resize:vertical;font:inherit;font-size:15px;line-height:1.5} .fb-in{width:100%;max-width:320px} .fb-det{margin:4px 0 0}
+.twsub{margin:32px 0 4px;font-size:16px} .twsub + .fhelp{margin:0}
 .strow{display:flex;align-items:center;gap:16px;flex-wrap:wrap} .twlogin{font-size:16px;font-weight:600;color:var(--fg)}
 .stdot{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)} .stdot i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .stdot.st-ok{color:var(--good)} .stdot.st-ok i{background:var(--good)} .stdot.st-bad{color:var(--bad)} .stdot.st-bad i{background:var(--bad)} .stdot.st-wait i{background:var(--accent)}
@@ -2692,6 +2693,7 @@ function hfMenuShow(){ const pg=curPage(); renderHistory(); if(!hist.menu){ hfFo
 function hfFocusAdd(){ const b=document.querySelector(`#pg-${curPage()} .hfadd`); if(b) b.focus(); }
 document.addEventListener('pointerdown',e=>{ if(hist.menu&&!e.target.closest('.hfmenu,.hfadd,[data-act=hfedit]')){ hist.menu=null; renderHistory(); } },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&hist.menu){ e.preventDefault(); e.stopPropagation(); hist.menu=null; renderHistory(); hfFocusAdd(); } },true);
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='fb-text'||t.id==='fb-contact'){ fb[t.id==='fb-text'?'text':'contact']=t.value; const b=document.querySelector('[data-act=fbsend]'); if(b&&!fb.busy) b.disabled=!fb.text.trim(); return; } });
 document.addEventListener('input',e=>{ if(!e.target.matches||!e.target.matches('[data-hfq]')) return; const q=e.target.value.trim().toLowerCase();
   e.target.closest('.hfmenu').querySelectorAll('.hfmi').forEach(b=>{ b.hidden=!!q&&!b.textContent.toLowerCase().includes(q); }); });
 function histEmpty(title){
@@ -3907,6 +3909,17 @@ function svHistory(entries){
 // The run going on now, when the game saved mid-run: right before the run history the profile keeps a block
 // with the run's mode and Nightlord (hidden ones too) and the run's stamp. Once the run ends, its record in the
 // history carries the same stamp, so only a stamp newer than every record means a run is still going.
+// The weapons you carry in the run, from your character's item table (slot 1): a weapon's record is its handle (0x80…),
+// its id, the id again at +16, its skill at +20 and its passives at +24..+36; you carry it while the inventory still points
+// to its handle (it's in the table twice or more), a dropped one stays in the table alone. Returns the passives
+function svRunPassives(entries){ const d=entries.get(1); if(!d) return [];
+  const n=Math.min(d.length-40,0x40000)&~3, cnt=new Map(), recs=[];
+  for(let i=0;i<n;i+=4){ if(d[i+3]!==0x80) continue; const h=sv32(d,i)>>>0; cnt.set(h,(cnt.get(h)||0)+1);
+    const id=sv32(d,i+4)>>>0; if(id>=1e6&&id<6e7&&(sv32(d,i+16)>>>0)===id) recs.push([h,i]); }
+  const out=[]; for(const [h,i] of recs) if(cnt.get(h)>1) for(let k=0;k<4;k++){ const v=sv32(d,i+24+4*k); if(v>0) out.push(v); }
+  return out; }
+// Night's Tide Damage Increased, on a weapon you carry (its two levels' ids)
+const TIDE_PASS=new Set([8770000,8770050]);
 function svCurrentRun(entries){
   const d=entries.get(10); if(!d) return null;
   const R=bFind(d,[0x52,0x53,0x43,0x4c]); if(R<64) return null;
@@ -3934,7 +3947,7 @@ function svCurrentRun(entries){
     const c=d[k+8], o=k+31+22*(c-1); if(c>=1&&c<=12&&o+4<=d.length){ const v=sv32(d,o)>>>0; if(v<100000) seed=v; } break; }
   const nm=q=>{ let t=''; for(let r=q;r<q+32;r+=2){ const c=d[r]|(d[r+1]<<8); if(!c) break; t+=String.fromCharCode(c); } return t; };
   const mates=pq.slice(1).map(q=>({name:nm(q),ch:d[q+34]<=SV_CHARS.length?d[q+34]:0}));
-  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{}),...(db>=1&&db<=5&&rb<100000?{rb,db}:{}),...(seed!=null?{seed}:{})};
+  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{}),...(db>=1&&db<=5&&rb<100000?{rb,db}:{}),...(seed!=null?{seed}:{}),...(on&&svRunPassives(entries).some(v=>TIDE_PASS.has(v))?{tide:true}:{})};
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
@@ -4097,7 +4110,7 @@ const OVL_BARS=[[8,'Thin'],[12,'Slim'],[16,'Medium'],[28,'Thick'],[44,'Large'],[
 const OVL_CYAN='#2ce0ff', OVL_MK=[['#ffffff','White'],[OVL_CYAN,'Cyan']];   // playhead colours
 const mkAt=o=>o.mk;
 function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{}')||{}; }catch(e){} if(o.tr==null&&o.bg!=null&&+o.bg!==80) o.tr=100-o.bg; delete o.bg;   // the old 'how solid' setting; its old default gives way to the new one
-  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false,map:false,mkey:'F6',mapCastle:true,mapFor:true,mapMin:true,mapGaol:false,mapNight:true,mapIcons:true,mnames:{},mtr:0,mpos:null,frame:true,lay:null},o); o.frame=o.frame!==false; o.lay=ovlLay(o.lay); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
+  o=Object.assign({on:false,key:'F8',skey:'',cycle:20,start:0.5,x:null,y:null,nl:true,timer:true,day:true,dkey:'F7',showTime:false,showBar:true,barH:12,mk:'#ffffff',simple:false,showZone:false,nlName:'boss',tr:30,tkey:'F9',size:50,press:1,spress:1,dpress:1,daySync:true,dayTicks:false,map:false,mkey:'F6',mapCastle:true,mapFor:true,mapMin:true,mapGaol:false,mapNight:true,mapIcons:true,mnames:{},mtr:0,mpos:null,frame:true,lay:null,tide:true,tideFrame:true,tideZone:false,tideSq:false},o); o.tide=o.tide!==false; o.tideFrame=o.tideFrame!==false; o.tideZone=o.tideZone===true; o.tideSq=o.tideSq===true; o.frame=o.frame!==false; o.lay=ovlLay(o.lay); o.daySync=o.daySync!==false; o.dayTicks=o.dayTicks===true; o.press=[1,2,3].includes(+o.press)?+o.press:2; o.dpress=[1,2,3].includes(+o.dpress)?+o.dpress:2; o.size=Math.min(100,Math.max(25,Math.round(+o.size/5)*5||50)); delete o.secs; delete o.sq;
   o.simple=o.simple===true; o.showZone=o.showZone!==false; if(!['boss','exp','both'].includes(o.nlName)) o.nlName='boss';
   o.mk=String(o.mk).toLowerCase(); if(o.mk==='#ffd43b') o.mk=OVL_CYAN;   // the old yellow playhead is cyan now
   if(!OVL_MK.some(m=>m[0]===o.mk)) o.mk='#ffffff';   // 'Cyan in danger' is gone: white
@@ -4114,10 +4127,10 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.zones=o.safe.a===o.safe.b?[{c:'r',a:0,b:o.cycle}]:[{c:'g',a:o.safe.a,b:o.safe.b},{c:'r',a:o.safe.b,b:o.safe.a}];
   return o; }
 function ovlSet(o){ try{ localStorage.setItem(OVL_KEY,JSON.stringify(o)); }catch(e){} }
-const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,skey:o.skey,dkey:o.dkey,press:hkN(o.press),spress:hkN(o.spress),dpress:hkN(o.dpress),day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50,frame:o.frame,lay:o.lay});
+const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,skey:o.skey,dkey:o.dkey,press:hkN(o.press),spress:hkN(o.spress),dpress:hkN(o.dpress),day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50,frame:o.frame,lay:o.lay,tide:o.tide,tideFrame:o.tideFrame,tideZone:o.tideZone,tideSq:o.tideSq});
 // where the overlay's blocks sit ({nl: [x, y], day: [...], dreg: [...]}, the card's own pixels), or null: stacked as one card
 function ovlLay(l){ if(!l||typeof l!=='object'||Array.isArray(l)) return null; const r={};
-  for(const k of ['nl','day','dreg']) if(Array.isArray(l[k])&&l[k].length===2&&l[k].every(v=>isFinite(+v))) r[k]=[Math.round(+l[k][0]),Math.round(+l[k][1])];
+  for(const k of ['nl','day','dreg','tide']) if(Array.isArray(l[k])&&l[k].length===2&&l[k].every(v=>isFinite(+v))) r[k]=[Math.round(+l[k][0]),Math.round(+l[k][1])];
   return Object.keys(r).length?r:null; }
 // the cycle drawn as a bar: each zone's share of it, split in two when it wraps past the end
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
@@ -4126,7 +4139,9 @@ const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle)
 // a Deep of Night run's Nightlord stays off the overlay until the match starts (the save has the players then), unless
 // the hidden setting is on: five clicks on the version in Settings → Updates show it under Settings → Overlay → Nightlord
 const ovlCur = () => curRun&&(curRun.mode!==2||curRun.team||ovlGet().early)?curRun:null;
-const runCard = r => r?{nl:r.nl,name:NLORD[r.nl][0],title:NLORD[r.nl][1],don:r.mode===2,ev:r.ev,stamp:r.stamp,weak:nlWeak(r.nl,r.ev)}:null;
+// the run shown while you move the overlay: with the Night's Tide square on, the square shows too, so it can be placed
+const ovlExample=()=>{ const o=ovlGet(), r=runCard(curRun||exampleRun()); return r&&o.tide&&o.tideSq?{...r,tide:true}:r; };
+const runCard = r => r?{nl:r.nl,name:NLORD[r.nl][0],title:NLORD[r.nl][1],don:r.mode===2,ev:r.ev,stamp:r.stamp,weak:nlWeak(r.nl,r.ev),tide:!!r.tide}:null;
 // What a Nightlord is weak to, from its damage negation in the game data: the damage types it takes more of, the
 // biggest first, at most three. Two-phase and paired fights count every part (the worst of each type); Everdark
 // uses the Everdark Sovereign's numbers where the data has them.
@@ -4181,7 +4196,7 @@ async function ovlApply(o){ const O=APP&&APP.overlay; if(!O) return;
   catch(e){ toast(`Overlay: ${e}`,'bad'); } }
 async function ovlLock(lock){ const O=APP&&APP.overlay; if(!O) return; ovlMoving=!lock;
   // while you move it, the overlay shows the same card as the preview, so you place it at its real size
-  if(!lock){ try{ O.example(runCard(curRun||exampleRun())); }catch(e){} }
+  if(!lock){ try{ O.example(ovlExample()); }catch(e){} }
   // pinned, the overlay page itself says where its blocks ended up (overlay:placed), not this call
   try{ await O.lock(lock); }catch(e){} }
 // the map overlay: a second click-through window over the game's map with this run's castle and field bosses (from the
@@ -4263,8 +4278,13 @@ function overlayPage(){ const o=ovlGet();
       ${ovAccItem('nl','Nightlord',"This run's Nightlord and its weaknesses",ovTgl('ov-nl',o.nl,"Show this run's Nightlord"),nl)}
       ${ovAccItem('day','Day timer','Circles and the night boss',ovTgl('ov-day',o.day,'Show the day timer'),day)}
       ${ovAccItem('dl','Dreglord timer','When touching grace is safe',ovTgl('ov-tm',o.timer,'Show the Dreglord timer'),timerPage(o))}
+      ${ovAccItem('tide',"Night's Tide","A weapon you carry takes more damage from the Night's Tide",ovTgl('ov-tide',o.tide,'Warn me'),tidePage(o))}
       ${ovAccItem('map','Map',"This run's castle and field bosses over the game's map",ovTgl('ov-map',o.map,'Show the map overlay'),mapPage(o))}
     </div>`; }
+// the Night's Tide warning's part of the Overlay page: how it shows while you carry such a weapon
+function tidePage(o){ const d=!o.tide;
+  return `${ovTgl('ov-tfr',o.tideFrame,'Red day timer frame',d)}${ovTgl('ov-tzn',o.tideZone,'Red circle on the day bar',d)}${ovTgl('ov-tsq',o.tideSq,'Red square',d)}
+    <p class="fhelp">Shows once the game saves after you pick the weapon up, and goes when you drop it. That can take a couple of minutes.</p>`; }
 // what's wrong with the zones, in words: empty ones, and ones that overlap (where they do, the first one counts)
 function zoneWarn(o){ return o.safe.a===o.safe.b?'<p class="msg bad">The safe zone starts and ends at the same second, so the whole cycle is danger.</p>':''; }
 // the Dreglord timer's part of the Overlay page
@@ -4299,7 +4319,9 @@ function ovPreview(){ const el=$('#ov-prev'), OC=window.NROverlayCard; if(!el||!
   const tRun=cfg.timer&&ovTimerEpoch?((+o.start||0)+(Date.now()-ovTimerEpoch)/1000)%Math.max(1,+o.cycle||20):null;
   const t=!cfg.timer?null:tRun!=null?tRun:ovlMoving?OC.sample(cfg):null;
   const day=!cfg.day?null:ovDayEpoch?{s:(Date.now()-ovDayEpoch)/1000,n:ovDayN}:ovlMoving&&OC.daySample?OC.daySample():null;
-  const b=OC.blocks(cfg, cfg.nl?(ovlCur()?runCard(ovlCur()):ovlMoving?runCard(exampleRun()):last?runCard(last):null):null, t, false, day, true);
+  // with the Night's Tide section open, the preview shows its warning as if you carried such a weapon
+  let pr=ovlCur()?runCard(ovlCur()):ovlMoving?ovlExample():last?runCard(last):null; if(ovAcc==='tide'&&o.tide) pr={...(pr||runCard(exampleRun())),tide:true};
+  const b=OC.blocks(cfg, pr, t, false, day, true);
   // the blocks laid out as on the overlay, at its size, or as big as fits here when Size or the layout is bigger than the dialog
   const z=$('#ov-prevz'), st=z&&z.parentElement; el.hidden=!b.list.length; const res=OC.place(el,b,cfg);
   const room=st?st.clientWidth-30:9999, fitZ=Math.min(cfg.zoom,room/Math.max(1,res.w)); if(z) z.style.zoom=fitZ>0?fitZ:cfg.zoom;
@@ -4391,8 +4413,10 @@ function updatesPage(){ const s=setGet();
       ${ovTgl('set-updstart',s.updStart,'Check for updates when the app starts and every 30 minutes')}
       <div class="btns"><button class="btn" data-act="updcheck" ${upd.st==='checking'||upd.st==='installing'?'disabled':''}>Check for updates</button></div>
       <div role="status">${st}</div></div>`; }
-const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['discord','Discord'],['obs','OBS'],['twitch','Twitch'],['updates','Updates'],['history','History']];
-const setPages=()=>SET_PAGES.filter(([k])=>APP||k==='history'||k==='backups');   // the website has History, and Backups with only your data file
+const SET_PAGES=[['overlay','Overlay'],['window','Window'],['backups','Backups'],['discord','Discord'],['obs','OBS'],['twitch','Twitch'],['feedback','Feedback'],['updates','Updates'],['history','History']];
+// Feedback only in a build that can send it (the app asks once at start)
+let fbReady=false; if(APP&&APP.discord&&APP.discord.feedbackReady) APP.discord.feedbackReady().then(v=>{ fbReady=!!v; },()=>{});
+const setPages=()=>SET_PAGES.filter(([k])=>(k!=='feedback'||fbReady)&&(APP||k==='history'||k==='backups'));   // the website has History, and Backups with only your data file
 if(!APP){ const b=document.getElementById('ovbtn'); if(b) b.hidden=false; }
 // the app's tray icon is always there; these make the close and minimize buttons hide the planner in it
 function windowSetPage(){ const s=setGet();
@@ -4426,6 +4450,18 @@ function dcPreviewHtml(c){ const live=curRun&&NLORD[curRun.nl]&&curRun.team, las
   return `<div class="dcc${c.rp?'':' off'}"><div class="dch"><span>Playing</span><svg class="dcdots" viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="8" cy="2" r="1.2"/><circle cx="14" cy="2" r="1.2"/></svg></div>
     <div class="dcb"><span class="dcbig" title="${esc(art.large_text)}">${art.large==='app'?'<span class="dcic" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':gameIcon('NL'+(r.nl%10))}${dep?`<span class="dcsm" title="${esc(art.small_text||'')}">${gameIcon('dep'+dep[1])}</span>`:art.small?'<span class="dcsm"><span class="dcic" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>':''}</span>
     <div class="dctx"><b>Nightreign Companion</b><span>${esc(l1)}</span><span>${esc(l2)}</span><span class="dctm">${DC_PAD}${tm}</span></div></div></div>`; }
+// Feedback: a bug or an idea, straight to the app's Discord (the desktop app sends it; the link isn't in the page)
+let fb={kind:'bug',text:'',contact:'',det:true,msg:'',busy:false};
+const fbDetails=()=>`v${APP_VER} · ${(navigator.userAgent.match(/Windows NT [\d.]+/)||['Windows'])[0].replace('Windows NT 10.0','Windows 10/11')}`;
+function feedbackSetPage(){ const bug=fb.kind==='bug';
+  return `<h4 class="spt">Feedback</h4>
+    <section class="dcsec"><div class="seg" role="group" aria-label="Kind">${[['bug','Bug'],['idea','Idea']].map(([k,l])=>`<button type="button" data-act="fbkind" data-k="${k}" aria-pressed="${fb.kind===k}" class="${fb.kind===k?'on':''}">${l}</button>`).join('')}</div>
+      <label class="fb-l" for="fb-text">${bug?'What happened?':'Your idea'}</label>
+      <textarea id="fb-text" class="search fb-text" rows="6" maxlength="1500" placeholder="${bug?'What you did, what you saw, what you expected':'What it should do, and why'}">${esc(fb.text)}</textarea>
+      <label class="fb-l" for="fb-contact">Discord name <span class="fhelp">optional, to reply to you</span></label>
+      <input id="fb-contact" class="search fb-in" maxlength="64" autocomplete="off" value="${esc(fb.contact)}">
+      ${ovTgl('fb-det',fb.det,'Add the app and Windows version')}<p class="fhelp fb-det">${esc(fbDetails())}</p>
+      <div class="dctest"><button class="btn" data-act="fbsend" ${fb.text.trim()&&!fb.busy?'':'disabled'}>${fb.busy?'Sending…':'Send'}</button><span class="fhelp" id="fbmsg" role="status">${esc(fb.msg)}</span></div></section>`; }
 function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRun.team;
   return `<h4 class="spt">Discord</h4>
     <section class="dcsec"><h5>Status</h5>
@@ -4835,7 +4871,7 @@ function openSettings(pg){ const old=document.querySelector('#setdlg .setpanel')
   if(!setPages().some(([k])=>k===setPage)) setPage=setPages()[0][0];
   openOv(`<div class="dlg setdlg" id="setdlg" role="dialog" aria-modal="true" aria-label="Settings"><div class="dh"><h3>Settings</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
     <div class="setwrap"><nav class="stabs" aria-label="Settings pages">${setPages().map(([k,n])=>`<button data-act="setpage" data-p="${k}"${k===setPage?' aria-current="page"':''}>${n}${k==='updates'&&upd.st==='new'?'<i class="sdot" title="Update available" aria-label="update available"></i>':''}</button>`).join('')}</nav>
-    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():setPage==='discord'?discordSetPage():setPage==='obs'?obsSetPage():setPage==='twitch'?twitchSetPage():overlayPage()}</div></div></div>`);
+    <div class="setpanel" data-p="${setPage}">${setPage==='updates'?updatesPage():setPage==='history'?historySetPage():setPage==='window'?windowSetPage():setPage==='backups'?backupsSetPage():setPage==='discord'?discordSetPage():setPage==='obs'?obsSetPage():setPage==='twitch'?twitchSetPage():setPage==='feedback'?feedbackSetPage():overlayPage()}</div></div></div>`);
   if(setPage==='overlay'){ startPreview(); mapPreview(); }
   if(setPage==='obs') obsPrev();
   const np=document.querySelector('#setdlg .setpanel'); if(np){ np.scrollTop=keep; const na=aSel&&np.querySelector(aSel); if(na) np.scrollTop+=na.getBoundingClientRect().top-aTop; }
@@ -4884,7 +4920,7 @@ async function startApp(){
     // the overlay window only hears settings sent after it has loaded: once it says it's ready, send them again
     if(APP.overlay.onPinMe) APP.overlay.onPinMe(async()=>{ if(!ovlMoving) return; await ovlLock(true); if($('#setdlg')) openOverlayDlg(); });
     if(APP.overlay.onPlaced) APP.overlay.onPlaced(p=>{ const o=ovlGet(); if(Number.isFinite(p.px)&&Number.isFinite(p.py)){ o.px=p.px; o.py=p.py; } o.lay=ovlLay(p.lay); ovlSet(o); APP.overlay.config(ovlCfg(o)); });
-    if(APP.overlay.onReady) APP.overlay.onReady(()=>{ const n=ovlGet(); if(!n.on) return; APP.overlay.config(ovlCfg(n)); APP.overlay.run(runCard(ovlCur())); if(ovlDayLast&&APP.overlay.daySync) APP.overlay.daySync(ovlDayLast); if(ovlMoving) APP.overlay.example(runCard(curRun||exampleRun())); });
+    if(APP.overlay.onReady) APP.overlay.onReady(()=>{ const n=ovlGet(); if(!n.on) return; APP.overlay.config(ovlCfg(n)); APP.overlay.run(runCard(ovlCur())); if(ovlDayLast&&APP.overlay.daySync) APP.overlay.daySync(ovlDayLast); if(ovlMoving) APP.overlay.example(ovlExample()); });
     if(APP.overlay.toggleKey){ APP.overlay.toggleKey(o.tkey).catch(e=>toast(`Overlay hotkey: ${e}`,'bad')); APP.overlay.onToggle(ovlToggle); }
     if(o.on) ovlApply(o); }
   if(APP.map){ APP.map.onReady(mapPush); if(APP.map.onPinMe) APP.map.onPinMe(async()=>{ if(!mapMoving) return; await mapLock(true); if($('#setdlg')) openOverlayDlg(); }); APP.map.onToggle(()=>{ const o=ovlGet(); if(!o.map||mapMoving) return; mapVis=!mapVis; mapApply(o); }); const o=ovlGet(); if(o.map) mapApply(o); }
@@ -5107,6 +5143,10 @@ document.addEventListener('click', async ev=>{
   if(a==='obsreset'){ obsSet({from:Date.now()-new Date().getTimezoneOffset()*60000}); obsPush(); openSettings('obs'); return; }
   if(a==='obscopy'){ const i=$('#obs-url'); navigator.clipboard.writeText(obsUrl).then(()=>toast('Copied')).catch(()=>{ if(i){ i.focus(); i.select(); } }); return; }
   if(a==='dceye'){ dcHookShow=!dcHookShow; const i=$('#set-dchook'); if(i) i.type=dcHookShow?'url':'password'; t.setAttribute('aria-pressed',dcHookShow); const l=(dcHookShow?'Hide':'Show')+' the webhook'; t.setAttribute('aria-label',l); t.title=l; t.querySelector('svg').innerHTML='<path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'+(dcHookShow?'':'<path d="M3 3l18 18" stroke="currentColor" stroke-width="2"/>'); return; }
+  if(a==='fbkind'){ fb.kind=t.dataset.k; fb.msg=''; openSettings('feedback'); return; }
+  if(a==='fbsend'){ if(!APP||!APP.discord||!APP.discord.feedback||!fb.text.trim()||fb.busy) return; fb.busy=true; fb.msg=''; openSettings('feedback');
+    APP.discord.feedback(fb.kind,fb.text,fb.contact,fb.det?fbDetails():'').then(()=>{ fb={...fb,text:'',busy:false,msg:'Sent. Thanks!'}; },e=>{ fb.busy=false; fb.msg=String(e&&e.message||e); })
+      .finally(()=>{ if($('#setdlg')&&setPage==='feedback') openSettings('feedback'); }); return; }
   if(a==='dctest'){ const m=$('#dcmsg'), c=dcCfg(); if(!APP||!APP.discord||!c.hook) return; if(m) m.textContent='Sending…';
     APP.discord.post(c.hook,'Nightreign Companion can post here.').then(()=>{ if(m){ m.textContent='Sent. Check the channel.'; } }).catch(e=>{ if(m){ m.innerHTML=`<span class="bad">${esc(String(e))}</span>`; } }); return; }
   if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
@@ -5256,6 +5296,7 @@ document.addEventListener('change', ev=>{
   if(t.id==='set-autostart'){ autoSet(t.checked,autoSt.tray); return; }
   if(t.id==='set-dcrp'||t.id==='set-dcpost'){ dcSet(t.id==='set-dcrp'?{rp:t.checked}:{post:t.checked}); if(t.id==='set-dcrp'){ dcPresence(); openSettings('discord'); } return; }
   if(t.id==='set-tw'){ twSet({on:t.checked}); t.checked?twStart():twStop(); openSettings('twitch'); return; }
+  if(t.id==='fb-det'){ fb.det=t.checked; return; }
   if(/^twu-(on|n|p)-/.test(t.id)){ const [,f,id]=t.id.split('-'), L=twCustom(), x=L.find(y=>y.id===id); if(!x) return;
     if(f==='on') x.on=t.checked;
     else if(f==='p'){ const old=(build.presets||[]).find(y=>y.id===x.p), np=(build.presets||[]).find(y=>y.id===t.value); x.p=t.value;
@@ -5295,6 +5336,8 @@ document.addEventListener('change', ev=>{
     if(t.id==='ov-map'){ o.map=t.checked; if(o.map) ovAcc='map'; } else if(t.id==='ov-mc') o.mapCastle=t.checked; else if(t.id==='ov-mf') o.mapFor=t.checked; else if(t.id==='ov-mm') o.mapMin=t.checked; else if(t.id==='ov-mn') o.mapNight=t.checked; else if(t.id==='ov-mi') o.mapIcons=t.checked; else o.mapGaol=t.checked;
     ovlSet(o); if(t.id==='ov-map'){ mapApply(o).then(()=>openSettings('overlay')); return; } mapPush(); openSettings('overlay'); return; }
   if(t.id==='ov-dsync'){ const o=ovlGet(); o.daySync=t.checked; ovlSet(o); openSettings(); if(o.on&&APP&&APP.overlay){ APP.overlay.config(ovlCfg(o)); ovlDaySync(); } return; }
+  if(['ov-tide','ov-tfr','ov-tzn','ov-tsq'].includes(t.id)){ const o=ovlGet(); o[{'ov-tide':'tide','ov-tfr':'tideFrame','ov-tzn':'tideZone','ov-tsq':'tideSq'}[t.id]]=t.checked; ovlSet(o); openSettings();
+    if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(o)); return; }
   if(t.id==='ov-day'){ const o=ovlGet(); o.day=t.checked; ovlSet(o); openSettings();
     if(o.on&&APP&&APP.overlay){ if(APP.overlay.dayKey) APP.overlay.dayKey(o.day?o.dkey:'').catch(e=>toast(`Overlay: ${e}`,'bad')); APP.overlay.config(ovlCfg(o)); }
     return; }

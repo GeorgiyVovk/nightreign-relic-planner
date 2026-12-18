@@ -1420,7 +1420,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_area, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, map_show, map_hide, map_lock, hint_fit,
-            obs_set, twitch_auth, twitch_open, map_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
+            obs_set, twitch_auth, twitch_open, map_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, feedback_send, feedback_ready, game_running])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
@@ -1694,6 +1694,36 @@ fn obs_conn(mut c: std::net::TcpStream, state: impl Fn() -> Option<(bool, u64, S
 
 /// Posts a message to a Discord channel through its webhook (Channel settings > Integrations > Webhooks > Copy URL) and
 /// answers the new message's id; with `edit` (a message id it posted before), changes that message instead.
+// Feedback from Settings > Feedback: a bug or an idea goes to the app's own Discord channel. The webhook link comes from the
+// build (the repo's NR_FEEDBACK_WEBHOOK secret), not from the source; one message a minute
+static FEEDBACK_AT: AtomicU64 = AtomicU64::new(0);
+// whether this build can send feedback at all (the page hides when not)
+#[tauri::command]
+fn feedback_ready() -> bool { !option_env!("NR_FEEDBACK_WEBHOOK").unwrap_or("").is_empty() }
+#[tauri::command]
+async fn feedback_send(kind: String, text: String, contact: String, details: String) -> Result<(), String> {
+    let url = option_env!("NR_FEEDBACK_WEBHOOK").unwrap_or("");
+    if url.is_empty() { return Err("Feedback isn't set up in this build.".into()); }
+    let text: String = text.trim().chars().take(1500).collect();
+    if text.is_empty() { return Err("Write something first.".into()); }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let last = FEEDBACK_AT.load(Ordering::Relaxed);
+    if now < last + 60 { return Err(format!("Sent a moment ago; try again in {} s.", last + 60 - now)); }
+    let bug = kind == "bug";
+    let mut desc = text;
+    let contact: String = contact.trim().chars().take(64).collect();
+    if !contact.is_empty() { desc.push_str(&format!("\n\n**Contact:** {contact}")); }
+    let details: String = details.trim().chars().take(200).collect();
+    if !details.is_empty() { desc.push_str(&format!("\n**App:** {details}")); }
+    let body = serde_json::json!({ "embeds": [{ "title": if bug { "Bug" } else { "Idea" }, "description": desc, "color": if bug { 0xE5534B } else { 0x5BA7E0 } }], "allowed_mentions": { "parse": [] } });
+    match ureq::post(url).timeout(std::time::Duration::from_secs(15)).set("Content-Type", "application/json").send_string(&body.to_string()) {
+        Ok(_) => { FEEDBACK_AT.store(now, Ordering::Relaxed); Ok(()) }
+        Err(ureq::Error::Status(429, _)) => Err("Too many messages right now; try again in a minute.".into()),
+        Err(ureq::Error::Status(code, _)) => Err(format!("Couldn't send (Discord answered {code}).")),
+        Err(_) => Err("Couldn't reach Discord. Check the internet connection.".into()),
+    }
+}
+
 #[tauri::command]
 async fn discord_post(url: String, content: String, color: Option<u32>, edit: Option<String>) -> Result<Option<String>, String> {
     let ok = ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://canary.discord.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/"];
