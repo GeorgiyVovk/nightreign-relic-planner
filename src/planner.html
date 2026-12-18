@@ -753,33 +753,42 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .bgrp + .bgrp{margin-top:16px}
 .bgh{font-family:var(--f-display);font-size:16px;font-weight:600;margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
 .bgh .hint,.bavoid .hint,.bacts .hint,.bside .hint,.bld .ph .hint{font-family:var(--f-body);font-size:12px;font-weight:400;color:var(--muted)}
-.brows{display:flex;flex-direction:column;gap:8px}
-.brow{display:grid;grid-template-columns:30px 18px 64px minmax(0,1.1fr) minmax(0,1.4fr) 34px;align-items:center;gap:8px;padding:8px 8px 8px 4px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface2)}
+.brows{display:flex;flex-direction:column;gap:4px}
+.bwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start;padding-block:8px 40px}
+.bwrap .ph{box-sizing:border-box;min-height:44px;align-items:center}
+@media (max-width:1100px){ .bwrap{grid-template-columns:minmax(0,1fr)} }
+.brow{display:grid;grid-template-columns:24px 64px minmax(0,1fr) 48px 32px 32px;align-items:center;gap:4px 8px;padding:4px 4px 4px 0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface2)}
+.brow .bsubs{grid-column:3 / -1;padding-bottom:4px}
+.bst{font-size:14px;white-space:nowrap;text-align:right}
+.brow .btn.sm.bsubadd,.brow .btn.sm.bx{width:32px;height:32px;padding:0}
+#pg-builder .btn.sm{height:32px;font-size:14px} .bvar .seg button{min-height:32px}
 .brow.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
 .brow.drag{opacity:.5} .brow.dropto{box-shadow:0 -2px 0 var(--accent) inset}
-.bgrip{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--muted);cursor:grab;letter-spacing:-2px;border-radius:var(--r-sm)}
+.bgrip{width:24px;height:32px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--muted);cursor:grab;letter-spacing:-2px;border-radius:var(--r-sm)}
 .bgrip:hover{color:var(--fg)}
 .bpr{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right}
-.bkey{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg);cursor:pointer}
+.bkey{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;color:var(--fg);cursor:pointer}
 .bkey input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 .beff{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;height:var(--h);padding:0 8px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.beff span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .beff{height:auto;min-height:var(--h);padding:4px 8px}
+.beff span{overflow:hidden;line-height:20px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .beff .caret{flex:none;width:0;height:0;border:5px solid transparent;border-top-color:var(--muted);margin-top:4px}
 .bsubs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
-.bsub{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:28px;padding:0 4px 0 8px;border:1px solid var(--line2);border-radius:999px;font-size:14px;background:var(--surface)}
+.bsub{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:32px;padding:0 0 0 8px;border:1px solid var(--line2);border-radius:999px;font-size:14px;background:var(--surface)}
 .bsub > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bsub button{width:24px;height:24px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:50%}
+.bsub button{flex:none;width:32px;height:32px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:50%}
 .bsub button:hover{color:var(--fg);background:var(--surface2)}
 .bx{width:30px;height:30px;padding:0}
 .bacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .bavoid{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
-.bopts{display:flex;flex-wrap:wrap;gap:8px}
-.bopt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 8px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface2);color:var(--fg);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.bopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px}
+.bopt{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s" "p p";align-items:center;gap:0 8px;padding:4px 8px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface2);color:var(--fg);font:inherit;font-size:14px;cursor:pointer;text-align:left}
 .bopt[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.bopt .bon{font-weight:600}
+.bopt .bon{grid-area:n;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .bopt .pips{grid-area:p;zoom:.6} .bopt > .ok,.bopt > .no{grid-area:s}
 .bld .ok{color:var(--good)} .bld .no{color:var(--bad)} .bld .alt{color:var(--warn,#E8C04A)}
+.bvar{display:flex;align-items:center;gap:12px;margin-top:16px} .bvar .btn.pri{margin-left:auto}
 .bdet{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:16px}
-.bslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
+.bslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;margin-top:12px}
 .bslot{display:flex;flex-direction:column;gap:4px;min-height:84px;padding:8px 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface2);font-size:14px;min-width:0}
 .bslot.empty{border-style:dashed;color:var(--muted)}
 .bsh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
@@ -789,7 +798,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .bchk{display:flex;flex-direction:column;gap:8px;font-size:14px;width:100%}
 .bchk > div{display:grid;grid-template-columns:16px 24px minmax(0,1fr);gap:8px;align-items:baseline}
 @media (max-width:860px){ .bdet{grid-template-columns:1fr} }
-@media (max-width:700px){ .brow{grid-template-columns:30px 18px auto minmax(0,1fr) 34px;grid-template-areas:"g p k . x" "e e e e e" "s s s s s";row-gap:8px} .brow .bgrip{grid-area:g} .brow .bpr{grid-area:p} .brow .bkey{grid-area:k} .brow .beff{grid-area:e} .brow .bsubs{grid-area:s} .brow .bx{grid-area:x} .bslots{grid-template-columns:repeat(2,minmax(0,1fr))} .bavoid{margin-left:0} }
+@media (max-width:700px){ .bopts{grid-template-columns:repeat(2,minmax(0,1fr))} .bopt .bon{white-space:normal;overflow-wrap:anywhere} .brow{grid-template-columns:24px auto minmax(0,1fr) 32px 32px;grid-template-areas:"g k t a x" "e e e e e" "s s s s s"} .brow .bgrip{grid-area:g} .brow .bkey{grid-area:k} .brow .bst{grid-area:t} .brow .bsubadd{grid-area:a} .brow .bx{grid-area:x} .brow .beff{grid-area:e} .brow .bsubs{grid-area:s} .bslots{grid-template-columns:repeat(2,minmax(0,1fr))} .bavoid{margin-left:0} }
 
 .bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
 @media (max-width:760px){.bgrid{grid-template-columns:minmax(0,1fr)}}
@@ -2357,7 +2366,7 @@ function bldRow(r,pick){ let m=0,s=0; pick.forEach(x=>{ if(!x) return; const ef=
   return EBY[r.e].st===false ? {n:Math.min(1,m+s), m:m?1:0} : {n:m+s, m}; }
 const bldCmp=(a,b)=>{ for(let i=0;i<Math.max(a.length,b.length);i++){ const d=(a[i]||0)-(b[i]||0); if(d) return d; } return 0; };
 // one group: three slots of the vessel's colours, the best relics for its rows
-function bldGroup(colors, rows, pool, avoid){
+function bldGroup(colors, rows, pool, avoid, K){ K=K||1;
   const want=new Set(); rows.forEach(r=>{ want.add(r.e); r.subs.forEach(x=>want.add(x)); });
   const av=new Set(avoid||[]);
   // the relics that hold something asked for; of those holding the same asked-for effects in the same colour, only the three
@@ -2368,39 +2377,53 @@ function bldGroup(colors, rows, pool, avoid){
   const cands=[]; sig.forEach(l=>{ l.sort((a,b)=>(a.curses||[]).length-(b.curses||[]).length||String(a.id).localeCompare(String(b.id))); cands.push(...l.slice(0,3)); });
   const per=colors.map(c=>[null,...cands.filter(r=>c==='W'||c===r.color)]);
   const keys=rows.filter(r=>r.key), rest=rows.filter(r=>!r.key);
-  let best=null;
+  // the K best different sets of relics (the same relics in other slots are one set), best first
+  const top=[];
   for(const a of per[0]) for(const b of per[1]){ if(a&&a===b) continue; for(const c of per[2]){ if(c&&(c===a||c===b)) continue;
     const pick=[a,b,c], kv=keys.map(r=>bldRow(r,pick)), ov=rest.map(r=>bldRow(r,pick));
     const ok=kv.every(x=>x.n>0)?1:0, curses=pick.reduce((t,x)=>t+(x?(x.curses||[]).length:0),0), used=pick.filter(Boolean).length;
     // all Key rows in; then the Key rows' counts, top first; then the other rows'; then fewer curses, fewer relics
     const v=[ok,...kv.flatMap(x=>[x.n,x.m]),...ov.flatMap(x=>[x.n,x.m]),-curses,-used];
-    if(!best||bldCmp(v,best.v)>0) best={v,pick,ok,kv,ov,curses}; } }
-  return {pick:best.pick, ok:best.ok, curses:best.curses, row:new Map(rows.map(r=>[r,bldRow(r,best.pick)])),
-    keyN:best.kv.reduce((t,x)=>t+x.n,0), keyM:best.kv.reduce((t,x)=>t+x.m,0), restV:best.ov.flatMap(x=>[x.n,x.m])}; }
+    if(top.length===K&&bldCmp(v,top[K-1].v)<=0) continue;
+    const set=pick.map(r=>r?r.id:'-').sort().join(','), same=top.findIndex(t=>t.set===set);
+    if(same>=0){ if(bldCmp(v,top[same].v)<=0) continue; top.splice(same,1); }
+    top.push({v,pick,ok,kv,ov,curses,set}); top.sort((x,y)=>bldCmp(y.v,x.v)); if(top.length>K) top.pop(); } }
+  return top.map(best=>({pick:best.pick, ok:best.ok, curses:best.curses, row:new Map(rows.map(r=>[r,bldRow(r,best.pick)])),
+    keyN:best.kv.reduce((t,x)=>t+x.n,0), keyM:best.kv.reduce((t,x)=>t+x.m,0), restV:best.ov.flatMap(x=>[x.n,x.m])})); }
 function bldSolve(ch,cfg,don,lib){
   const n=cfg.n, d=don?cfg.d:[], std=lib.filter(r=>!r.deep), dp=lib.filter(r=>r.deep), opts=[];
+  // each vessel: its three best mixes of standard and deep sets (alts, best first; the option itself is the best)
+  const PER=3;
   for(const vk of VESSEL_ORDER){ const code=vesselCode(ch,vk);
-    const gn=bldGroup(code.slice(0,3).split(''),n,std,[]), gd=don?bldGroup(code.slice(3,6).split(''),d,dp,cfg.avoid):null;
-    const slots=[...gn.pick,...(gd?gd.pick:[null,null,null])];
+    const gns=bldGroup(code.slice(0,3).split(''),n,std,[],PER), gds=don?bldGroup(code.slice(3,6).split(''),d,dp,cfg.avoid,PER):[null];
+    const mine=[];
+    for(const gn of gns) for(const gd of gds){ const slots=[...gn.pick,...(gd?gd.pick:[null,null,null])];
+      mine.push({gn,gd,slots,v:[gn.ok&&(!gd||gd.ok)?1:0, gn.keyN+(gd?gd.keyN:0), gn.keyM+(gd?gd.keyM:0), ...gn.restV, ...(gd?gd.restV:[]), -(gn.curses+(gd?gd.curses:0)), -slots.filter(Boolean).length]}); }
+    const alts=mine.sort((a,b)=>bldCmp(b.v,a.v)).slice(0,PER).map(x=>({...x,ok:x.gn.ok&&(!x.gd||x.gd.ok)}));
     // vessels that come out with the same relics are one option
-    const sig=slots.map(r=>r?r.id:'-').slice(0,3).sort().join(',')+'|'+slots.map(r=>r?r.id:'-').slice(3).sort().join(',');
+    const one=sl=>sl.map(r=>r?r.id:'-').slice(0,3).sort().join(',')+'|'+sl.map(r=>r?r.id:'-').slice(3).sort().join(',');
+    const sig=alts.map(x=>one(x.slots)).join('/');
     const same=opts.find(o=>o.sig===sig); if(same){ same.vessels.push(vk); continue; }
-    opts.push({sig,vessels:[vk],code,slots,gn,gd,ok:gn.ok&&(!gd||gd.ok),
-      v:[gn.ok&&(!gd||gd.ok)?1:0, gn.keyN+(gd?gd.keyN:0), gn.keyM+(gd?gd.keyM:0), ...gn.restV, ...(gd?gd.restV:[]), -(gn.curses+(gd?gd.curses:0)), -slots.filter(Boolean).length]}); }
+    opts.push({...alts[0],sig,vessels:[vk],code,alts}); }
   return opts.sort((a,b)=>bldCmp(b.v,a.v)||VESSEL_ORDER.indexOf(a.vessels[0])-VESSEL_ORDER.indexOf(b.vessels[0])); }
 function bldRun(){ const ch=bldChar(), cfg=bldCfg(ch), don=bldDon();
   if(!cfg.n.length&&!(don&&cfg.d.length)){ bldUi.res=null; return; }
-  bldUi.res={ch,don,opts:bldSolve(ch,cfg,don,bldLib())}; if(bldUi.sel>=bldUi.res.opts.length) bldUi.sel=0; }
+  bldUi.res={ch,don,opts:bldSolve(ch,cfg,don,bldLib())}; if(bldUi.sel>=bldUi.res.opts.length) bldUi.sel=0; bldUi.alt=0; }
+// the option on screen: the picked vessel's picked set of relics
+function bldCur(){ const res=bldUi.res, o=res&&res.opts[bldUi.sel]; if(!o) return null; const a=o.alts[Math.min(bldUi.alt||0,o.alts.length-1)]; return {...a,vessels:o.vessels,code:o.code,alts:o.alts}; }
 const bldEff=id=>EBY[id]?EBY[id].n:id;
-function bldRowHtml(g,r,i,ch){
-  const nm=bldEff(r.e);
+// a row of the filter: the effect, Key, its substitutes, and how the build on the right does with it (✓ ×2, ≈ substitute, ✗)
+function bldRowHtml(g,r,i,ch,st){
+  const nm=bldEff(r.e), x=st&&st.get(r);
+  const mark=!x?'':!x.n?`<span class="bst no" title="${r.key?'Missing':'No room or no relic'}">✗</span>`:x.m<x.n&&!x.m?'<span class="bst alt" title="A substitute">≈</span>':`<span class="bst ok" title="${x.m<x.n?`${x.m} itself, ${x.n-x.m} substitute`:'In'}">✓${EBY[r.e].st!==false&&x.n>1?` ×${x.n}`:''}</span>`;
   return `<div class="brow${r.key?' on':''}" data-bg="${g}" data-bi="${i}">
     <button class="bgrip" draggable="true" data-act="bgrip" data-g="${g}" data-i="${i}" aria-label="Priority ${i+1}: move with the arrow keys" title="Drag to change the priority"><span aria-hidden="true">⋮⋮</span></button>
-    <span class="bpr" aria-hidden="true">${i+1}</span>
-    <label class="bkey"><input type="checkbox" data-bkey="${g}:${i}" ${r.key?'checked':''}>Key</label>
+    <label class="bkey" title="Key: the build has to have it"><input type="checkbox" data-bkey="${g}:${i}" ${r.key?'checked':''}>Key</label>
     <button class="beff" data-act="bpick" data-g="${g}" data-i="${i}" title="${esc(nm)}"><span>${esc(nm)}</span><i class="caret" aria-hidden="true"></i></button>
-    <div class="bsubs">${r.subs.map((x,j)=>`<span class="bsub" title="${esc(bldEff(x))}"><span>${esc(bldEff(x))}</span><button data-act="bsubdel" data-g="${g}" data-i="${i}" data-j="${j}" aria-label="Remove substitute ${esc(bldEff(x))}">✕</button></span>`).join('')}<button class="btn sm ghost" data-act="bsub" data-g="${g}" data-i="${i}">+ Substitute</button></div>
-    <button class="btn sm ghost bx" data-act="bdel" data-g="${g}" data-i="${i}" aria-label="Remove ${esc(nm)}" title="Remove">✕</button></div>`; }
+    ${mark||'<span class="bst"></span>'}
+    <button class="btn sm ghost bsubadd" data-act="bsub" data-g="${g}" data-i="${i}" title="Add a substitute">≈+</button>
+    <button class="btn sm ghost bx" data-act="bdel" data-g="${g}" data-i="${i}" aria-label="Remove ${esc(nm)}" title="Remove">✕</button>
+    ${r.subs.length?`<div class="bsubs">${r.subs.map((y,j)=>`<span class="bsub" title="${esc(bldEff(y))}"><span>≈ ${esc(bldEff(y))}</span><button data-act="bsubdel" data-g="${g}" data-i="${i}" data-j="${j}" aria-label="Remove substitute ${esc(bldEff(y))}">✕</button></span>`).join('')}</div>`:''}</div>`; }
 function bldSlotHtml(r,i,o){
   if(!r) return `<div class="bslot empty"><div class="bsh">${gem(o.code[i],i>=3,0,1)}<span>Empty</span></div><span class="hint">Nothing asked for fits here</span></div>`;
   const cfg=bldCfg(bldUi.res.ch), rows=i<3?cfg.n:cfg.d, asked=new Set(rows.flatMap(x=>[x.e,...x.subs]));
@@ -2412,25 +2435,29 @@ function bldCheck(o){ const cfg=bldCfg(bldUi.res.ch), out=[];
     out.push(`<div>${mark}<span class="bpr">${g==='d'?'D':''}${i+1}</span><span>${esc(bldEff(r.e))}${r.key?' <b class="tag">Key</b>':''}${cnt?` <span class="hint">${esc(cnt)}</span>`:''}</span></div>`); };
   cfg.n.forEach((r,i)=>one('n',r,i,o.gn)); if(o.gd) cfg.d.forEach((r,i)=>one('d',r,i,o.gd));
   return out.join(''); }
+// Two columns: the filter on the left, the builds it gives on the right, worked out again on every change
 function renderBuilder(){ const pg=$('#pg-builder'); if(!pg||pg.hidden) return;
-  const ch=bldChar(), cfg=bldCfg(ch), don=bldDon(), lib=bldLib();
-  const grp=(g,title,rows)=>`<div class="bgrp"><h3 class="bgh">${title} <span class="hint">3 slots</span></h3>
-    ${rows.length?`<div class="brows">${rows.map((r,i)=>bldRowHtml(g,r,i,ch)).join('')}</div>`:''}
+  const ch=bldChar(), cfg=bldCfg(ch), don=bldDon(), lib=bldLib(), any=cfg.n.length||(don&&cfg.d.length);
+  if(any&&!(bldUi.res&&bldUi.res.ch===ch&&bldUi.res.don===don)) bldRun();
+  const res=any&&bldUi.res&&bldUi.res.ch===ch&&bldUi.res.don===don?bldUi.res:null, o=res&&bldCur();
+  const grp=(g,title,rows,st)=>`<div class="bgrp"><h3 class="bgh">${title} <span class="hint">3 slots</span></h3>
+    ${rows.length?`<div class="brows">${rows.map((r,i)=>bldRowHtml(g,r,i,ch,st)).join('')}</div>`:''}
     <div class="bacts"><button class="btn sm" data-act="badd" data-g="${g}">+ Effect</button>${g==='d'?`<div class="bavoid"><span class="hint">Avoid curses</span>${cfg.avoid.map((x,j)=>`<span class="bsub"><span>${esc(bldEff(x))}</span><button data-act="bavdel" data-j="${j}" aria-label="Stop avoiding ${esc(bldEff(x))}">✕</button></span>`).join('')}<button class="btn sm ghost" data-act="bcurse">+ Curse</button></div>`:''}</div></div>`;
-  const res=bldUi.res&&bldUi.res.ch===ch&&bldUi.res.don===don?bldUi.res:null, o=res&&res.opts[bldUi.sel];
-  const sum=x=>{ const miss=[...(x.gn?[...x.gn.row]:[]),...(x.gd?[...x.gd.row]:[])].filter(([r,v])=>r.key&&!v.n).length; return miss?`<span class="no">${miss} Key missing</span>`:'<span class="ok">All Key in</span>'; };
-  pg.innerHTML=`<section class="panel bld">
+  const sum=x=>{ const miss=[...(x.gn?[...x.gn.row]:[]),...(x.gd?[...x.gd.row]:[])].filter(([r,v])=>r.key&&!v.n).length; return miss?`<span class="no" title="${miss} Key missing">✗ ${miss}</span>`:'<span class="ok" title="All Key in">✓</span>'; };
+  pg.innerHTML=`<div class="bwrap"><section class="panel bld">
     <div class="ph"><h2>Builder</h2><div class="bhd"><select id="b-char" aria-label="Nightfarer">${CHARS.map(c=>`<option value="${c.k}" ${c.k===ch?'selected':''}>${c.k}</option>`).join('')}</select>${ovTgl('b-don',don,'Deep of Night')}</div></div>
     ${lib.length?'':'<p class="msg">No relics yet: load your save on Build, and the Builder picks from them.</p>'}
-    ${grp('n','Standard relics',cfg.n)}${don?grp('d','Deep relics',cfg.d):''}
-    <div class="bacts"><button class="btn pri" data-act="bbuild" ${cfg.n.length||(don&&cfg.d.length)?'':'disabled'}>Build</button>${saveRelics.length?'':lib.length?'<span class="hint">From the guaranteed relics: load your save to use your own</span>':''}</div>
+    ${grp('n','Standard relics',cfg.n,o&&o.gn&&o.gn.row)}${don?grp('d','Deep relics',cfg.d,o&&o.gd&&o.gd.row):''}
+    ${saveRelics.length||!lib.length?'':'<p class="hint">From the guaranteed relics: load your save to use your own</p>'}
   </section>
-  ${res?`<section class="panel bld">
-    <div class="ph"><h2>Options</h2><span class="hint">${res.opts.length} from ${VESSEL_ORDER.length} vessels</span></div>
-    <div class="bopts" role="listbox" aria-label="Options">${res.opts.map((x,k)=>`<button class="bopt" role="option" data-act="bsel" data-k="${k}" aria-selected="${k===bldUi.sel}"><span class="pips">${pips(x.code)}</span><span class="bon">${esc(x.vessels.join(' · '))}</span>${sum(x)}</button>`).join('')}</div>
-    ${o?`<div class="bdet"><div class="bslots">${o.slots.slice(0,3).map((r,i)=>bldSlotHtml(r,i,o)).join('')}${res.don?o.slots.slice(3).map((r,i)=>bldSlotHtml(r,i+3,o)).join(''):''}</div>
-      <div class="bside"><div class="bchk">${bldCheck(o)}</div><button class="btn pri" data-act="buse">Use this build</button><span class="hint">${esc(o.vessels[0])} on Build, then Save preset there</span></div></div>`:''}
-  </section>`:''}`; }
+  <section class="panel bld bout">
+    <div class="ph"><h2>Builds</h2>${res?`<span class="hint">${res.opts.length} from ${VESSEL_ORDER.length} vessels</span>`:''}</div>
+    ${!res?'<p class="emptybox">Add the effects you want on the left: the builds show up here.</p>':`
+    <h3 class="bgh">Chalices</h3>
+    <div class="bopts" role="listbox" aria-label="Vessels">${res.opts.map((x,k)=>`<button class="bopt" role="option" data-act="bsel" data-k="${k}" aria-selected="${k===bldUi.sel}"><span class="pips">${pips(x.code)}</span><span class="bon">${esc(x.vessels.join(' · '))}</span>${sum(x)}</button>`).join('')}</div>
+    ${o?`<div class="bvar">${o.alts.length>1?`<span class="hint">Relic sets</span><div class="seg" role="group" aria-label="Relic sets">${o.alts.map((a,j)=>`<button data-act="balt" data-k="${j}" aria-pressed="${j===Math.min(bldUi.alt||0,o.alts.length-1)}">${j+1}</button>`).join('')}</div>`:''}<button class="btn pri" data-act="buse">Use this build</button></div>
+    <div class="bslots">${o.slots.slice(0,3).map((r,i)=>bldSlotHtml(r,i,o)).join('')}${res.don?o.slots.slice(3).map((r,i)=>bldSlotHtml(r,i+3,o)).join(''):''}</div>`:''}`}
+  </section></div>`; }
 // an effect, a substitute or a curse to avoid, from the relic editor's effect list
 function bldOpenPicker(kind,g,i,sub,t){ ovFocusSel=focusSel(t); editing=null; pickerFor={kind,i,b:{g,i,sub}}; pickerTab='all'; renderPicker(''); }
 function bldChoose(id){ const b=pickerFor.b, cfg=bldCfg(bldChar()), rows=b.g==='d'?cfg.d:cfg.n;
@@ -2439,10 +2466,10 @@ function bldChoose(id){ const b=pickerFor.b, cfg=bldCfg(bldChar()), rows=b.g==='
   else if(b.i<0){ if(!rows.some(r=>r.e===id)) rows.push({e:id,key:false,subs:[]}); }
   else { const r=rows[b.i]; if(r){ r.e=id; r.subs=r.subs.filter(x=>x!==id); } }
   pickerFor=null; closeOv(); bldChanged(); }
-function bldChanged(){ saveBuildSoon(); if(bldUi.res) bldRun(); renderBuilder(); }
+function bldChanged(){ saveBuildSoon(); bldUi.res=null; renderBuilder(); }
 function bldMove(g,i,to){ const cfg=bldCfg(bldChar()), rows=g==='d'?cfg.d:cfg.n; if(to<0||to>=rows.length||to===i) return false;
   const [r]=rows.splice(i,1); rows.splice(to,0,r); bldChanged(); const n=document.querySelector(`.bgrip[data-g="${g}"][data-i="${to}"]`); if(n) n.focus(); return true; }
-function bldUse(){ const res=bldUi.res, o=res&&res.opts[bldUi.sel]; if(!o) return; exitTemp(); normBuild();
+function bldUse(){ const res=bldUi.res, o=bldCur(); if(!o) return; exitTemp(); normBuild();
   const ch=res.ch, vk=o.vessels[0], k=ch+'|'+vk;
   // Undo in the toast puts back the Nightfarer, vessel, preset and relics Build had
   bldUndo={ch,k,char:build.char,vessel:build.vessel[ch],slots:build.slots[k]?build.slots[k].slice():undefined,preset:build.activePreset[ch],don:build.don};
@@ -3672,7 +3699,12 @@ function clusterTiers(list){ const out=[], by=new Map();
   out.forEach(c=>c.items.sort((a,b)=>a.t-b.t)); return out; }
 // the effects that can be on the relic being edited, or, for the Builder, on its group's relics (pickerFor.b)
 const pickDeep=()=>pickerFor.b?pickerFor.b.g==='d':!!(editing&&editing.deep);
-function pickerPool(){ const k=pickerFor.kind, deep=pickDeep(); return EFF.filter(x=> x.hide ? false : k==='c' ? x.g==='curse' : (x.g!=='curse' && (deep ? (x.deep==='d'||x.deep==='b') : (x.deep==='n'||x.deep==='b')))); }
+function pickerPool(){ const k=pickerFor.kind, deep=pickDeep();
+  const all=EFF.filter(x=> x.hide ? false : k==='c' ? x.g==='curse' : (x.g!=='curse' && (deep ? (x.deep==='d'||x.deep==='b') : (x.deep==='n'||x.deep==='b'))));
+  if(!pickerFor.b) return all;
+  // the Builder picks from your relics, so it offers only the effects (or curses) your relics of that kind have
+  const have=new Set(); bldLib().forEach(r=>{ if(!!r.deep!==deep) return; (k==='c'?r.curses:r.effects||[]).forEach(e=>{ if(e!=null) have.add(e); }); });
+  return all.filter(x=>have.has(x.id)); }
 // the picker's search reads words like the Relics search (aff atk 2: short words, word starts, numbers whole); it looks in the
 // effect's name and its description, but a number only in the name, so "phys 4" finds +4 and not the base effect's +4%;
 // a comma lists another effect too
@@ -5008,7 +5040,7 @@ document.addEventListener('keydown', ev=>{ const t=ev.target; if(!t.classList||e
   if(t.classList.contains('bgrip')&&(ev.key==='ArrowUp'||ev.key==='ArrowDown')){ ev.preventDefault(); bldMove(t.dataset.g,+t.dataset.i,+t.dataset.i+(ev.key==='ArrowUp'?-1:1)); return; }
   if(t.classList.contains('bopt')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(ev.key)&&bldUi.res){ ev.preventDefault();
     const n=bldUi.res.opts.length, k=ev.key==='Home'?0:ev.key==='End'?n-1:Math.max(0,Math.min(n-1,bldUi.sel+(ev.key==='ArrowUp'||ev.key==='ArrowLeft'?-1:1)));
-    if(k!==bldUi.sel){ bldUi.sel=k; renderBuilder(); } const o=document.querySelector(`.bopt[data-k="${k}"]`); if(o) o.focus(); } });
+    if(k!==bldUi.sel){ bldUi.sel=k; bldUi.alt=0; renderBuilder(); } const o=document.querySelector(`.bopt[data-k="${k}"]`); if(o) o.focus(); } });
 document.addEventListener('dragstart', ev=>{ const g=ev.target.closest&&ev.target.closest('.bgrip'); if(!g) return; bldDrag={g:g.dataset.g,i:+g.dataset.i};
   ev.dataTransfer.effectAllowed='move'; try{ ev.dataTransfer.setData('text/plain','row'); }catch(e){}
   const row=g.closest('.brow'); if(row){ row.classList.add('drag'); try{ ev.dataTransfer.setDragImage(row,24,20); }catch(e){} } });
@@ -5053,7 +5085,8 @@ document.addEventListener('click', async ev=>{
     else if(a==='bdel') rows.splice(+t.dataset.i,1); else cfg.avoid.splice(+t.dataset.j,1);
     bldChanged(); return; }
   if(a==='bbuild'){ bldUi.sel=0; bldRun(); renderBuilder(); const o=document.querySelector('.bopt[aria-selected="true"]'); if(o) o.focus(); return; }
-  if(a==='bsel'){ bldUi.sel=+t.dataset.k; renderBuilder(); const o=document.querySelector(`.bopt[data-k="${bldUi.sel}"]`); if(o) o.focus(); return; }
+  if(a==='balt'){ bldUi.alt=+t.dataset.k; renderBuilder(); const b=document.querySelector(`.bvar [data-k="${bldUi.alt}"]`); if(b) b.focus(); return; }
+  if(a==='bsel'){ bldUi.sel=+t.dataset.k; bldUi.alt=0; renderBuilder(); const o=document.querySelector(`.bopt[data-k="${bldUi.sel}"]`); if(o) o.focus(); return; }
   if(a==='buse'){ bldUse(); return; }
   if(a==='bldundo'){ bldUndoUse(); return; }
   if(a==='pick'){ openSlotPick(+t.dataset.slot); return; }
