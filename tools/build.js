@@ -37,7 +37,8 @@ const mapOverlay = fs.readFileSync(path.join(root, 'tools', 'map-overlay.js'), '
   .replace('/*@map-data*/null', () => fs.readFileSync(path.join(root, 'tools', 'data', 'map-patterns.json'), 'utf8').trim());
 if (mapOverlay.includes('/*@map-data*/')) throw new Error('the map data was not inlined into map-overlay.js');
 const src = fs.readFileSync(path.join(root, 'src', 'planner.html'), 'utf8').replace(/__APP_VERSION__/g, pkg.version)
-  .replace('/*@overlay-card*/', () => overlayCard).replace('/*@map-overlay*/', () => mapOverlay);
+  .replace('/*@overlay-card*/', () => overlayCard).replace('/*@map-overlay*/', () => mapOverlay)
+  .replace('/*@map-features*/null', () => fs.readFileSync(path.join(root, 'tools', 'data', 'map-features.json'), 'utf8').trim());
 if (!src.includes('g.NRMapOverlay')) throw new Error('map-overlay.js was not inlined into the page');
 if (!src.includes('g.NROverlayCard')) throw new Error('overlay-card.js was not inlined into the page');
 

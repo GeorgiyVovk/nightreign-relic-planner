@@ -27,15 +27,18 @@
       sites: p.s.map(([k, x, y, n]) => ({k: K[k], x, y, name: N[n] || ''})),
     };
   }
-  // the SVG: show = {castle, formidable, minor, evergaol, night, icons (false: names only, over the game's own icons)}; opt.grid draws the 8 x 8 lines,
+  // the SVG: show = {castle, formidable, minor, evergaol, night, icons (false: names only, over the game's own icons)}; opt.grid draws the 8 x 8 lines, opt.outline SVG under it all,
   // opt.frame a dashed edge (while you move it), opt.opacity (0..1) how solid the marks and names are
   function svg(seed, show, opt){
     opt = opt || {}; const p = pattern(seed); show = show || {};
     const own = opt.names || {}, SN = n => { const v = n in own ? own[n] : SHORT[n]; return v ? v : n; };
     const I = show.icons !== false, T = (x, y, t, c, a) => `<text x="${x}" y="${y}" fill="${c}" ${a || ''}>${esc(t)}</text>`;
     let out = '';
+    // opt.outline: SVG drawn under it all, on the 1536 x 1536 map (the coast and the like, in the Settings preview)
+    const under = opt.outline || '';
     if (opt.grid) for (let i = 1; i < 8; i++) out += `<line x1="${i*192}" y1="0" x2="${i*192}" y2="1536"/><line x1="0" y1="${i*192}" x2="1536" y2="${i*192}"/>`;
     if (opt.grid) out = `<g stroke="rgba(255,255,255,.22)" stroke-width="2">${out}</g>`;
+    out = under + out;
     if (opt.frame) out += `<rect x="3" y="3" width="1530" height="1530" fill="rgba(20,24,40,.25)" stroke="${GOLD}" stroke-width="6" stroke-dasharray="24 16"/>`;
     if (p){
       // the marks first, then the names: each name right of its mark, nudged up or down when another mark, a name or the

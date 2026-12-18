@@ -4216,7 +4216,20 @@ function mapPage(o){ const s=mapSeed(), M=window.NRMapOverlay, p=s!=null&&M?M.pa
       <div class="ocprev mapcol"><div class="mapprev" id="map-prev"></div><span class="occap">Preview${s==null?`: seed ${mapExample()}`:''}</span></div>
       ${mapNames(o)}</div>`; }
 function mapPreview(){ const el=$('#map-prev'), M=window.NRMapOverlay; if(!el||!M) return; const o=ovlGet();
-  el.innerHTML=M.svg(mapExample(),mapShow(o),{grid:true,opacity:mapOp(o),names:o.mnames}); }
+  el.innerHTML=M.svg(mapExample(),mapShow(o),{grid:true,opacity:mapOp(o),names:o.mnames,outline:mapOutline()}); }
+// under the preview, as lines on the 1536 x 1536 map (tools/data/map-features.json): the coast, the Spectral Hawks' flight
+// paths (white arcs, the hawk trees as dots) and the Spiritstreams (light blue triangles)
+const MAP_FEATURES=/*@map-features*/null;
+let mapOutlineSvg=null;
+function mapOutline(){ if(mapOutlineSvg!=null) return mapOutlineSvg; const F=MAP_FEATURES; if(!F) return mapOutlineSvg='';
+  const pts=a=>a.map(p=>p.join(',')).join(' ');
+  // a flight path: one circle arc, as the game draws them
+  const smooth=([x0,y0,r,lg,sw,x1,y1])=>`M${x0},${y0}A${r},${r} 0 ${lg},${sw} ${x1},${y1}`;
+  let s=`<polygon points="${pts(F.coast)}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="5" stroke-linejoin="round"/>`;
+  s+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${F.hawkPaths.map(a=>`<path d="${smooth(a)}" stroke="#141822" stroke-width="15"/><path d="${smooth(a)}" stroke="#f5faff" stroke-width="7"/>`).join('')}</g>`;
+  s+=F.hawkTrees.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="13" fill="#f5faff" stroke="#141822" stroke-width="5"/>`).join('');
+  s+=F.spiritstreams.map(([x,y])=>`<path d="M${x},${y-19}L${x+17},${y+12}L${x-17},${y+12}Z" fill="#78d7ff" stroke="#141822" stroke-width="4" stroke-linejoin="round"/>`).join('');
+  return mapOutlineSvg=s; }
 // the names the map shows, A to Z: the short name in the box, the full one beside it; clear a box for the full name
 let mapNmOpen=false;
 function mapNames(o){ const M=window.NRMapOverlay; if(!M||!M.names) return '';
