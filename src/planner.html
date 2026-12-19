@@ -3947,7 +3947,7 @@ function svCurrentRun(entries){
     const c=d[k+8], o=k+31+22*(c-1); if(c>=1&&c<=12&&o+4<=d.length){ const v=sv32(d,o)>>>0; if(v<100000) seed=v; } break; }
   const nm=q=>{ let t=''; for(let r=q;r<q+32;r+=2){ const c=d[r]|(d[r+1]<<8); if(!c) break; t+=String.fromCharCode(c); } return t; };
   const mates=pq.slice(1).map(q=>({name:nm(q),ch:d[q+34]<=SV_CHARS.length?d[q+34]:0}));
-  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{}),...(db>=1&&db<=5&&rb<100000?{rb,db}:{}),...(seed!=null?{seed}:{}),...(on&&svRunPassives(entries).some(v=>TIDE_PASS.has(v))?{tide:true}:{})};
+  const extra={...(start?{start}:{}),...(team?{team}:{}),...(ch?{ch}:{}),...(lv>=1&&lv<=15?{lv}:{}),...(mates.length?{mates}:{}),...(phase!=null&&phase<=6?{phase,clock,dur}:{}),...(db>=1&&db<=5&&rb<100000?{rb,db}:{}),...(seed!=null?{seed}:{}),...(on&&(phase==null||phase<4)&&svRunPassives(entries).some(v=>TIDE_PASS.has(v))?{tide:true}:{})};   // no Night's Tide warning on day 3: the Nightlord's fight has no tide
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
