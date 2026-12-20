@@ -3972,11 +3972,13 @@ async function parseSave(buffer){
   let hl=[]; try{ hl=svHistory(entries); }catch(e){}
   if(hl.length){ hl.forEach(r=>{ r.seed=null; }); try{ const rel=await svRunRelics(entries); hl.forEach(r=>{ const x=rel.get(r.n), st=x&&x.sets; if(x) r.seed=x.seed; if(st&&st.length===r.pl.length) r.pl.forEach((p,i)=>{ p.rel=st[i]; }); }); }catch(e){} }
   let cur=null; try{ cur=svCurrentRun(entries); }catch(e){}
-  slots.forEach(x=>{ x.hist=hl; x.run=cur; });
+  // the game keeps one run list for the whole save; each profile sees the runs it played (the run's first player is you,
+  // by the name that profile had then), histAll keeps them all
+  slots.forEach(x=>{ x.histAll=hl; x.hist=hl.filter(r=>!r.pl[0]||!r.pl[0].name||r.pl[0].name===x.name); x.run=cur; });
   return slots;
 }
 // the character you played your last run on: the one whose relics hold every relic you took on it
-function lastPlayed(list){ const r=(list[0]&&list[0].hist||[])[0], rel=r&&r.pl[0]&&r.pl[0].rel; if(!rel||!rel.length) return null;
+function lastPlayed(list){ const r=(list[0]&&(list[0].histAll||list[0].hist)||[])[0], rel=r&&r.pl[0]&&r.pl[0].rel; if(!rel||!rel.length) return null;
   const want=rel.map(x=>relSig(x[0],x.slice(1,4),x.slice(4,7)));
   return list.find(x=>{ const have=x.relics.map(q=>relSig(q.itemId,q.eff,q.cur)); return want.every(w=>{ const j=have.indexOf(w); if(j<0) return false; have.splice(j,1); return true; }); })||null; }
 const profGrid = (list,cur) => { const lp=lastPlayed(list);
@@ -4323,7 +4325,7 @@ function ovPreview(){ const el=$('#ov-prev'), OC=window.NROverlayCard; if(!el||!
   let pr=ovlCur()?runCard(ovlCur()):ovlMoving?ovlExample():last?runCard(last):null; if(ovAcc==='tide'&&o.tide) pr={...(pr||runCard(exampleRun())),tide:true};
   const b=OC.blocks(cfg, pr, t, false, day, true);
   // the blocks laid out as on the overlay, at its size, or as big as fits here when Size or the layout is bigger than the dialog
-  const z=$('#ov-prevz'), st=z&&z.parentElement; el.hidden=!b.list.length; const res=OC.place(el,b,cfg);
+  const z=$('#ov-prevz'), st=z&&z.parentElement; el.hidden=!b.list.length; const res=OC.place(el,b,cfg,true);
   const room=st?st.clientWidth-30:9999, fitZ=Math.min(cfg.zoom,room/Math.max(1,res.w)); if(z) z.style.zoom=fitZ>0?fitZ:cfg.zoom;
   const none=$('#ov-prevnone'); if(none) none.hidden=!!b.list.length;
   // the caption under it only says what it is
@@ -4807,7 +4809,7 @@ function bkInside(name){ const c=bkPeekCache.get(name);
   return `<ul class="bkchars">${chars||'<li class="msg">No characters in this copy.</li>'}</ul>`; }
 async function bkPeek(name){ if(bkPeekCache.has(name)) return bkFill(name);
   try{ const bytes=await APP.backup.read(name); const slots=await parseSave(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
-    bkPeekCache.set(name,{slots,hist:(slots[0]&&slots[0].hist)||[],lp:lastPlayed(slots)}); }
+    bkPeekCache.set(name,{slots,hist:(slots[0]&&(slots[0].histAll||slots[0].hist))||[],lp:lastPlayed(slots)}); }
   catch(e){ bkPeekCache.set(name,{err:String(e&&e.message||e)}); }
   bkFill(name); }
 function bkFill(name){ const d=[...document.querySelectorAll('#bklist .bkitem')].find(e=>e.dataset.name===name); const b=d&&d.querySelector('.bkin'); if(b) b.innerHTML=bkInside(name); }
