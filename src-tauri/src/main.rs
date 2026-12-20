@@ -464,7 +464,8 @@ async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u3
         .transparent(true)
         .always_on_top(true)
         .skip_taskbar(true)
-        .resizable(true)
+        // no resizable edges: only the corner button on the page changes its size
+        .resizable(false)
         .shadow(false)
         // shown as it's made and not focused: the only show that doesn't take the focus (it is still empty and see-through
         // until it is placed below and the planner sends what to draw)
@@ -476,16 +477,28 @@ async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u3
     win.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
     let (x, y, ww, hh) = match (px, py, w, h) {
         (Some(x), Some(y), Some(w), Some(h)) => (x, y, w, h),
-        _ => {
-            let m = win.primary_monitor().ok().flatten().or_else(|| win.current_monitor().ok().flatten());
-            let (sw, sh, mx, my) = m.map(|m| (m.size().width as f64, m.size().height as f64, m.position().x, m.position().y)).unwrap_or((1920.0, 1080.0, 0, 0));
-            let side = (sh * 735.0 / 1080.0).round();
-            (mx + (sw / 2.0 + sh * 132.0 / 1080.0).round() as i32, my + (sh * 175.0 / 1080.0).round() as i32, side as u32, side as u32)
-        }
+        _ => map_home(&win),
     };
     let _ = win.set_size(tauri::PhysicalSize::new(ww.max(64), hh.max(64)));
     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
     Ok(())
+}
+
+/// Where the game draws its map at 16:9: a square 68% of the screen's height, right of the middle.
+fn map_home(win: &tauri::WebviewWindow) -> (i32, i32, u32, u32) {
+    let m = win.primary_monitor().ok().flatten().or_else(|| win.current_monitor().ok().flatten());
+    let (sw, sh, mx, my) = m.map(|m| (m.size().width as f64, m.size().height as f64, m.position().x, m.position().y)).unwrap_or((1920.0, 1080.0, 0, 0));
+    let side = (sh * 735.0 / 1080.0).round();
+    (mx + (sw / 2.0 + sh * 132.0 / 1080.0).round() as i32, my + (sh * 175.0 / 1080.0).round() as i32, side as u32, side as u32)
+}
+
+/// Reset on the Move bar: the map overlay goes back to where it starts (map_home).
+#[tauri::command]
+async fn map_reset(app: AppHandle) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("mapov") else { return Ok(()) };
+    let (x, y, w, h) = map_home(&win);
+    win.set_size(tauri::PhysicalSize::new(w, h)).map_err(|e| e.to_string())?;
+    win.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1419,7 +1432,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_area, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, map_show, map_hide, map_lock, hint_fit,
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_area, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, map_show, map_hide, map_lock, map_reset, hint_fit,
             obs_set, twitch_auth, twitch_open, map_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, feedback_send, feedback_ready, game_running])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")

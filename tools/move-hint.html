@@ -6,7 +6,7 @@
 <title>Nightreign move</title>
 <style>
 /* While you move the overlay or the map: a small window at the top middle of the screen, over everything (the planner
-   too): what to do, Pin, and a cross that puts it back. The window is sized to the bar (hint_fit). */
+   too): what to do, Reset (the map: back where it starts), Pin, and a cross that puts it back. The window is sized to the bar (hint_fit). */
 html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default;color-scheme:dark}
 #bar{display:inline-flex;align-items:center;gap:12px;font:600 15px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(0,0,0,.78);padding:8px 8px 8px 14px;white-space:nowrap}
 #bar span{margin-right:4px}
@@ -14,18 +14,24 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
 button{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;font:600 14px system-ui,Segoe UI,sans-serif;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.45);cursor:pointer}
 button:hover{background:rgba(255,255,255,.18)}
 button svg{width:18px;height:18px;flex:none}
-#cancel{width:32px;padding:0;color:#ff5a52;border-color:rgba(255,90,82,.7)} #cancel:hover{background:rgba(255,90,82,.2)}
+button[hidden]{display:none}
+#pin{color:#5aa9e6} #pin:hover{background:rgba(90,169,230,.2)}
+#reset{color:#ffd75a} #reset:hover{background:rgba(255,215,90,.2)}
+#cancel{width:32px;padding:0;color:#ff5a52} #cancel:hover{background:rgba(255,90,82,.2)}
 </style>
 </head>
 <body>
-<div id="bar"><span id="txt"></span><button id="pin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>Pin</button><button id="cancel" type="button" title="Cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="bar"><span id="txt"></span><button id="pin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>Pin</button><button id="reset" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4-4l4-4"/><path d="M5 10h11a4 4 0 0 1 0 8h-1"/></svg>Reset</button><button id="cancel" type="button" title="Cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <script>
 (function(){
   const T = window.__TAURI__, k = window.__MOVE_KIND === 'map' ? 'map' : 'overlay';
   document.getElementById('txt').innerHTML = k === 'map'
     ? "Drag onto the game's map, stretch from the corner"
     : 'Drag a block · <kbd>⇧ Shift</kbd> drags the blocks docked to it too';
+  // the map: Reset puts it back where it starts (the square where the game draws its map)
+  document.getElementById('reset').hidden = k !== 'map';
   if (!T) return;
+  document.getElementById('reset').addEventListener('click', () => T.core.invoke('map_reset').catch(() => {}));
   document.getElementById('pin').addEventListener('click', () => T.event.emit(k + ':pinme', null).catch(() => {}));
   document.getElementById('cancel').addEventListener('click', () => T.event.emit(k + ':cancel', null).catch(() => {}));
   // the window takes the bar's size, at the top middle of its screen
