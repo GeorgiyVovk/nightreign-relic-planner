@@ -47,9 +47,17 @@ BASEMENT = {4681: 'Black Knife Assassin', 4682: 'Red Wolf of Radagon', 4686: 'Le
             4688: 'Royal Revenant', 4691: 'Grafted Scion', 4695: 'Ancient Hero of Zamor'}
 COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
 # an evergaol's prisoner, by its piece and variation: only the ones seen felled so far
-EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Swordstress',
-            (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Knight',
-            (4650, 2): 'Omen', (4670, 4): 'Crucible Knight', (4680, 0): 'Death Rite Bird'}
+EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Warriors',
+            (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Sword',
+            (4650, 2): 'Omen', (4670, 4): 'Crucible Spear', (4680, 0): 'Death Rite Bird',
+            (4650, 5): 'Beastly Brigade', (4680, 1): 'Ancient Dragon', (4680, 2): 'Godskin Duo', (4660, 4): 'Banished Knights',
+            (4650, 4): 'Beastmen of Farum Azula', (4660, 6): 'Bloodhound Knight'}
+# the day's event, by its LotResultMapPatternFlag category (value 800: from Day I, 801: Day II): named by the event seen
+# in real runs; the Great Hollow has its own numbers for the same events (told apart by the map pieces they put down)
+EVENT = {3000: 'Extra night boss', 3010: 'Meteor', 3020: 'Mausoleum', 3030: 'Night Horde', 3040: 'Margit', 3050: 'Augur',
+         3060: 'Gnoster', 3070: 'Libra', 3080: 'Frenzy Tower', 3090: 'Magic Tower', 3110: 'Caligo', 3120: 'Gladius',
+         3130: 'Balancers', 505: 'Extra night boss', 530: 'Extra night boss', 510: 'Caligo', 520: 'Gladius', 540: 'Augur',
+         550: 'Gnoster', 560: 'Libra'}
 # the night bosses, by the ids the patterns give them (LotResultPlayAreaParam): named by the boss felled at that night in
 # real runs, and against seed-finder (seed 040: Night's Cavalry, then Ancient Dragon); the DLC's left blank are not seen yet
 NIGHT = {4770: 'Tibia Mariner', 4780: 'Gaping Dragon', 4790: 'Centipede Demon', 4800: "Duke's Dear Freja", 4810: 'Smelter Demon',
@@ -81,12 +89,16 @@ def main(path):
         if aid not in att: continue
         a = aid % 1000; x, y = att[aid]; dx, dy = SHIFT.get(a, (0, 0)); x, y = round(x + dx), round(y + dy)
         p = pats.setdefault(pid, {'s': []})
-        if sb in COURTYARD: c = p.setdefault('c', [-1, -1, -1, 0, 0]); c[0], c[3], c[4] = list(COURTYARD).index(sb), x, y
+        if 1111 <= aid <= 1116:   # Great Hollow's two boss-rush towers: three bosses each, in the order you fight them
+            t = p.setdefault('t', [[0, 0, -1, -1, -1], [0, 0, -1, -1, -1]])[(aid - 1111) // 3]
+            t[0], t[1] = round(att[aid][0]), round(att[aid][1]); t[2 + (aid - 1111) % 3] = name(NIGHT.get(sb, ''))
+        elif sb in COURTYARD: c = p.setdefault('c', [-1, -1, -1, 0, 0]); c[0], c[3], c[4] = list(COURTYARD).index(sb), x, y
         elif a == 757: p.setdefault('c', [-1, -1, -1, 0, 0])[1] = name(BASEMENT.get(sb, ''))
         elif a == 756: p.setdefault('c', [-1, -1, -1, 0, 0])[2] = name(FORMIDABLE.get(sb, ''))
         elif sb in FORMIDABLE: p['s'].append([1, x, y, name(FORMIDABLE[sb])])
         elif sb in MINOR: p['s'].append([2, x, y, name(MINOR[sb])])
-        elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([3, x, y, name(EVERGAOL.get((sb, var), ''))])
+        # (4: the old evergaol, the event's own: drawn darker)
+        elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([4 if sb == 4680 else 3, x, y, name(EVERGAOL.get((sb, var), ''))])
     # where each night's circle closes (PlayAreaCreateParam: the radius-40 circle it shrinks to, where the night boss is)
     zone = {}
     for rid, o in rows(P['PlayAreaCreateParam.param']):
@@ -94,12 +106,27 @@ def main(path):
         zone[rid] = [round(gx * 256 + px - 10368), round(10368 - (gz * 256 + pz))]
     d = P['LotResultPlayAreaParam.param']
     for rid, o in rows(d):
-        pid, a1, a2 = struct.unpack_from('<iii', d, o + 4); b1, b2 = struct.unpack_from('<hh', d, o + 16)
+        pid, a1, a2 = struct.unpack_from('<iii', d, o + 4); b1, b2, x1, x2 = struct.unpack_from('<hhhh', d, o + 16)
         if pid in pats:
             pats[pid]['n'] = [name(NIGHT.get(b1, '')), name(NIGHT.get(b2, ''))]
+            # a second boss that night (the 3000 event: x1 on Night I, x2 on Night II; -1 none)
+            if x1 != -1 or x2 != -1: pats[pid]['x'] = [name(NIGHT.get(x, '')) if x != -1 else -1 for x in (x1, x2)]
             if a1 in zone and a2 in zone: pats[pid]['z'] = [zone[a1], zone[a2]]
+    for rid, o in rows(P['LotResultMapPatternFlag.param']):
+        d = P['LotResultMapPatternFlag.param']; pid, cat, val = struct.unpack_from('<iii', d, o + 4)
+        if cat in EVENT and val in (800, 801) and pid in pats: pats[pid]['e'] = [name(EVENT[cat]), val - 799]   # [name, day]
     for p in pats.values():
         if 'c' in p and p['c'][0] < 0: del p['c']   # Shifting Earth maps without the castle
+    # the Great Hollow's map screen is zoomed in (about 1.26x): fitted to the game's map screen (its two towers, checked on Night II's arena)
+    d = P['LotResultMapPatternFlag.param']
+    hollow = {struct.unpack_from('<i', d, o + 4)[0] for rid, o in rows(d) if struct.unpack_from('<ii', d, o + 8) == (0, 14)}
+    gx, gy = lambda x: round(x * 1.258 - 144), lambda y: round(y * 1.272 - 222)
+    for pid in hollow & set(pats):
+        p = pats[pid]
+        for s in p['s']: s[1], s[2] = gx(s[1]), gy(s[2])
+        for t in p.get('t', []): t[0], t[1] = gx(t[0]), gy(t[1])
+        if 'z' in p: p['z'] = [[gx(x), gy(y)] for x, y in p['z']]
+        if 'c' in p: p['c'][3], p['c'][4] = gx(p['c'][3]), gy(p['c'][4])
     out = {'v': 1, 'names': names, 'p': {str(k): v for k, v in sorted(pats.items()) if v['s'] or 'c' in v}}
     dst = os.path.join(os.path.dirname(__file__), 'data', 'map-patterns.json')
     json.dump(out, open(dst, 'w'), separators=(',', ':'))

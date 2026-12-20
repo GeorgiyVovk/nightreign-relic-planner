@@ -49,6 +49,8 @@
     discord: {
       presence: (details, state, start, party, art) => invoke('discord_presence', { details: details ?? null, state: state ?? null, start: start ?? null, party: party ?? null, art: art ?? null }),
       post: (url, content, color, edit) => invoke('discord_post', { url, content, color: color ?? null, edit: edit || null }),
+      feedback: (kind, text, contact, details) => invoke('feedback_send', { kind, text, contact, details }),
+      feedbackReady: () => invoke('feedback_ready'),
     },
     // backups of the save in the app's folder (the save itself is only read); restoring one is left to the player
     backup: {

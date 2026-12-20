@@ -110,17 +110,17 @@ fn save_root() -> PathBuf {
 }
 
 fn has_save_ext(p: &Path) -> bool {
-    matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("sl2") | Some("co2"))
+    matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("sl2") | Some("co2") | Some("db2"))
 }
 
-/// NR0000.sl2 (normal game) and NR0000.co2 (Seamless Co-op / alt saves); never .bak or other files.
+/// NR0000.sl2 (normal game), NR0000.co2 (Seamless Co-op / alt saves) and NR0000.db2 (the Daybreak mod); never .bak or other files.
 fn is_save_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     let (stem, ext) = match lower.rsplit_once('.') {
         Some(x) => x,
         None => return false,
     };
-    (ext == "sl2" || ext == "co2") && stem.len() == 6 && stem.starts_with("nr") && stem[2..].chars().all(|c| c.is_ascii_digit())
+    (ext == "sl2" || ext == "co2" || ext == "db2") && stem.len() == 6 && stem.starts_with("nr") && stem[2..].chars().all(|c| c.is_ascii_digit())
 }
 
 fn mtime_ms(meta: &fs::Metadata) -> f64 {
@@ -134,7 +134,8 @@ fn describe(p: &Path) -> Option<SaveInfo> {
     }
     let file = p.file_name()?.to_string_lossy().to_string();
     let folder = p.parent().and_then(|d| d.file_name()).map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-    let kind = if file.to_ascii_lowercase().ends_with(".co2") { "seamless" } else { "normal" };
+    let lf = file.to_ascii_lowercase();
+    let kind = if lf.ends_with(".co2") { "seamless" } else if lf.ends_with(".db2") { "daybreak" } else { "normal" };
     Some(SaveInfo { path: p.to_string_lossy().to_string(), file, folder, kind: kind.into(), mtime: mtime_ms(&meta), size: meta.len() })
 }
 
@@ -200,7 +201,7 @@ fn read_save(path: String, state: State<AppState>) -> Result<Response, String> {
 
 #[tauri::command]
 async fn pick_save(app: AppHandle, state: State<'_, AppState>) -> Result<Option<SaveInfo>, String> {
-    let mut dlg = app.dialog().file().set_title("Pick a Nightreign save").add_filter("Nightreign save", &["sl2", "co2"]);
+    let mut dlg = app.dialog().file().set_title("Pick a Nightreign save").add_filter("Nightreign save", &["sl2", "co2", "db2"]);
     let root = save_root();
     if root.is_dir() {
         dlg = dlg.set_directory(root);
@@ -208,7 +209,7 @@ async fn pick_save(app: AppHandle, state: State<'_, AppState>) -> Result<Option<
     let Some(chosen) = dlg.blocking_pick_file() else { return Ok(None) };
     let p = chosen.into_path().map_err(|e| e.to_string())?;
     if !has_save_ext(&p) {
-        return Err("Pick a .sl2 or .co2 save".into());
+        return Err("Pick a .sl2, .co2 or .db2 save".into());
     }
     if let Ok(mut picked) = state.picked.lock() {
         if !picked.contains(&p) {
@@ -464,7 +465,8 @@ async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u3
         .transparent(true)
         .always_on_top(true)
         .skip_taskbar(true)
-        .resizable(true)
+        // no resizable edges: only the corner button on the page changes its size
+        .resizable(false)
         .shadow(false)
         // shown as it's made and not focused: the only show that doesn't take the focus (it is still empty and see-through
         // until it is placed below and the planner sends what to draw)
@@ -476,16 +478,28 @@ async fn map_show(app: AppHandle, px: Option<i32>, py: Option<i32>, w: Option<u3
     win.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
     let (x, y, ww, hh) = match (px, py, w, h) {
         (Some(x), Some(y), Some(w), Some(h)) => (x, y, w, h),
-        _ => {
-            let m = win.primary_monitor().ok().flatten().or_else(|| win.current_monitor().ok().flatten());
-            let (sw, sh, mx, my) = m.map(|m| (m.size().width as f64, m.size().height as f64, m.position().x, m.position().y)).unwrap_or((1920.0, 1080.0, 0, 0));
-            let side = (sh * 735.0 / 1080.0).round();
-            (mx + (sw / 2.0 + sh * 132.0 / 1080.0).round() as i32, my + (sh * 175.0 / 1080.0).round() as i32, side as u32, side as u32)
-        }
+        _ => map_home(&win),
     };
     let _ = win.set_size(tauri::PhysicalSize::new(ww.max(64), hh.max(64)));
     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
     Ok(())
+}
+
+/// Where the game draws its map at 16:9: a square 68% of the screen's height, right of the middle.
+fn map_home(win: &tauri::WebviewWindow) -> (i32, i32, u32, u32) {
+    let m = win.primary_monitor().ok().flatten().or_else(|| win.current_monitor().ok().flatten());
+    let (sw, sh, mx, my) = m.map(|m| (m.size().width as f64, m.size().height as f64, m.position().x, m.position().y)).unwrap_or((1920.0, 1080.0, 0, 0));
+    let side = (sh * 735.0 / 1080.0).round();
+    (mx + (sw / 2.0 + sh * 132.0 / 1080.0).round() as i32, my + (sh * 175.0 / 1080.0).round() as i32, side as u32, side as u32)
+}
+
+/// Reset on the Move bar: the map overlay goes back to where it starts (map_home).
+#[tauri::command]
+async fn map_reset(app: AppHandle) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("mapov") else { return Ok(()) };
+    let (x, y, w, h) = map_home(&win);
+    win.set_size(tauri::PhysicalSize::new(w, h)).map_err(|e| e.to_string())?;
+    win.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1419,8 +1433,8 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_area, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, map_show, map_hide, map_lock, hint_fit,
-            obs_set, twitch_auth, twitch_open, map_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, game_running])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, pick_save, watch_save, overlay_show, overlay_hide, overlay_lock, overlay_area, overlay_fit, overlay_hotkey, overlay_toggle_key, overlay_day_key, overlay_stop_key, map_show, map_hide, map_lock, map_reset, hint_fit,
+            obs_set, twitch_auth, twitch_open, map_key, app_tray, autostart_get, autostart_set, open_releases, app_installed, update_check, update_install, backup_config, backup_now, backup_list, backup_read, backup_pin, backup_prune, backup_state, open_backups, backup_reveal, data_load, data_save, data_export, data_import, discord_presence, discord_post, feedback_send, feedback_ready, game_running])
         .build(tauri::generate_context!())
         .expect("error while running Nightreign Companion")
         // closing the app for real (Quit, or the close button when it doesn't hide in the tray): a copy of the save first
@@ -1694,6 +1708,36 @@ fn obs_conn(mut c: std::net::TcpStream, state: impl Fn() -> Option<(bool, u64, S
 
 /// Posts a message to a Discord channel through its webhook (Channel settings > Integrations > Webhooks > Copy URL) and
 /// answers the new message's id; with `edit` (a message id it posted before), changes that message instead.
+// Feedback from Settings > Feedback: a bug or an idea goes to the app's own Discord channel. The webhook link comes from the
+// build (the repo's NR_FEEDBACK_WEBHOOK secret), not from the source; one message a minute
+static FEEDBACK_AT: AtomicU64 = AtomicU64::new(0);
+// whether this build can send feedback at all (the page hides when not)
+#[tauri::command]
+fn feedback_ready() -> bool { !option_env!("NR_FEEDBACK_WEBHOOK").unwrap_or("").is_empty() }
+#[tauri::command]
+async fn feedback_send(kind: String, text: String, contact: String, details: String) -> Result<(), String> {
+    let url = option_env!("NR_FEEDBACK_WEBHOOK").unwrap_or("");
+    if url.is_empty() { return Err("Feedback isn't set up in this build.".into()); }
+    let text: String = text.trim().chars().take(1500).collect();
+    if text.is_empty() { return Err("Write something first.".into()); }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let last = FEEDBACK_AT.load(Ordering::Relaxed);
+    if now < last + 60 { return Err(format!("Sent a moment ago; try again in {} s.", last + 60 - now)); }
+    let bug = kind == "bug";
+    let mut desc = text;
+    let contact: String = contact.trim().chars().take(64).collect();
+    if !contact.is_empty() { desc.push_str(&format!("\n\n**Contact:** {contact}")); }
+    let details: String = details.trim().chars().take(200).collect();
+    if !details.is_empty() { desc.push_str(&format!("\n**App:** {details}")); }
+    let body = serde_json::json!({ "embeds": [{ "title": if bug { "Bug" } else { "Idea" }, "description": desc, "color": if bug { 0xE5534B } else { 0x5BA7E0 } }], "allowed_mentions": { "parse": [] } });
+    match ureq::post(url).timeout(std::time::Duration::from_secs(15)).set("Content-Type", "application/json").send_string(&body.to_string()) {
+        Ok(_) => { FEEDBACK_AT.store(now, Ordering::Relaxed); Ok(()) }
+        Err(ureq::Error::Status(429, _)) => Err("Too many messages right now; try again in a minute.".into()),
+        Err(ureq::Error::Status(code, _)) => Err(format!("Couldn't send (Discord answered {code}).")),
+        Err(_) => Err("Couldn't reach Discord. Check the internet connection.".into()),
+    }
+}
+
 #[tauri::command]
 async fn discord_post(url: String, content: String, color: Option<u32>, edit: Option<String>) -> Result<Option<String>, String> {
     let ok = ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://canary.discord.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/"];
@@ -1889,6 +1933,7 @@ mod tests {
     fn save_names() {
         assert!(is_save_name("NR0000.sl2"));
         assert!(is_save_name("NR0000.co2"));
+        assert!(is_save_name("NR0000.db2"));
         assert!(is_save_name("nr0001.SL2"));
         assert!(!is_save_name("NR0000.sl2.bak"));
         assert!(!is_save_name("NRBossArenaProgression.sl2"));

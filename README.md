@@ -1,6 +1,6 @@
 # Nightreign Companion
 
-Relic planner, damage calculator, run history and in-game overlay for Elden Ring Nightreign, built from your own save.
+Relic planner, damage calculator, run history and in-game overlay for Elden Ring Nightreign, using your own save.
 
 - **Website:** https://georgiyvovk.github.io/nightreign-relic-planner/
 - **Windows app:** [Releases](https://github.com/GeorgiyVovk/nightreign-relic-planner/releases)
@@ -14,7 +14,7 @@ The app finds your saves in `%APPDATA%\Nightreign` (`NR0000.sl2`, Seamless Co-op
 - **Builder:** picks six of your relics for the effects you list
 - **Damage calculator:** weapons, spells and enemies from the game's data, checked against in-game hits
 - **History and Stats:** your runs, teammates, their gear and your Deep of Night rating
-- **Overlay:** Nightlord, day timer, Dreglord timer and map on top of the game
+- **Overlay:** Nightlord, day timer, Dreglord timer and map on top of the game, and a warning while you carry a weapon with Night's Tide Damage Increased
 - **Discord:** status while you play, and run posts to a channel
 - **OBS:** a Browser Source row (`http://127.0.0.1:48777/`) with your rating, today's runs and this run's Nightlord
 - **Twitch:** the app answers in your chat as you: `!build`, `!rating`, `!stats`, `!nl` (rename or turn off each), and your own commands that show a preset
