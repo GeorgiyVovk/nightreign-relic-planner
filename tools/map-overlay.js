@@ -5,27 +5,28 @@
 (function(g){
   const DATA = /*@map-data*/null;
   const COURT = ['Banished Knights', 'Trolls', 'Crucible Knights'];
-  const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff', BLUE = '#5aa9e6';
+  const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff', DPURPLE = '#8848d8', BLUE = '#5aa9e6';
   // how wide a name is drawn (27px bold, its outline included): measured where there's a page, else guessed
   let ctx = null;
   try { ctx = document.createElement('canvas').getContext('2d'); ctx.font = '700 27px system-ui,Segoe UI,sans-serif'; } catch(e) { ctx = null; }
   const textWidth = t => ctx ? ctx.measureText(t).width + 8 : t.length * 15 + 8;
   // the short names the overlay shows by default; a player's own (opt.names, full name: short) go over them, and an
   // empty one shows the full name. LABELS are the overlay's own words, renamed the same way
-  const LABELS = ['Night I', 'Night II', 'Castle', 'Basement', 'Roof'];
+  const LABELS = ['Night I', 'Night II', 'Castle', 'Basement', 'Roof', 'Day I', 'Day II'];
   const SHORT = {"Night I": "N1", "Night II": "N2", "Draconic Tree Sentinel": "DTS", "Tree Sentinel": "TS", "Royal Carian Knight": "Loretta", "Bell Bearing Hunter": "BBH", "Flying Dragon": "Dragon", "Ulcerated Tree Spirit": "Worm", "Ancestor Spirit": "Deer", "Black Blade Kindred": "BBK", "Erdtree Avatar": "Tree", "Magma Wyrm": "Makar", "Death Rite Bird": "Chiken", "Red Wolf of Radagon": "Red Wolf", "Leonine Misbegotten": "Leonine", "Elder Lion": "Lion", "Royal Revenant": "Revenant", "Night's Cavalry": "Nightrider", "Grafted Scion": "Grafted", "Ancient Hero of Zamor": "Zamor", "Miranda Blossom": "Miranda", "Golden Hippopotamus": "Hippo", "Demi-Human Queen": "Maggie", "Banished Knights": "Banisheds", "Crucible Knights": "Crucibles", "Black Knife Assassin": "Black Knife", "Duke's Dear Freja": "Freja", "Large Wormface": "Wormface", "Battlefield Commander": "Commander", "Valiant Gargoyle": "Gargoyle", "Tibia Mariner": "Tibia", "Great Wyrm": "Makar", "Centipede Demon": "Centipede", "Fallingstar Beast": "Fallingstar", "Godrick the Grafted": "Godrick", "Nameless King": "Nameless", "Dancer of the Boreal Valley": "Dancer", "Divine Beast and Curseblade": "Belurat duo", "Demon from Below": "Demons", "Great Red Bear": "Red Bear", "Divine Beast Dancing Lion": "Dancing Lion", "Artorias": "GOAT", "Alabaster Lord": "Alabaster", "Dragonkin Soldier": "Dragonkin", "Godskin Apostle": "Apostle", "Godskin Noble": "Noble", "Grave Warden Duelist": "Duelist", "Nox Swordstress": "Nox"};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // what a seed holds: {castle: {court, basement, roof, x, y} | null, night: [Night I's boss, Night II's] ('' unknown), zones,
-  // sites: [{k: 'formidable'|'minor'|'evergaol', x, y, name}]}
+  // sites: [{k: 'formidable'|'minor'|'evergaol'|'oldgaol', x, y, name}], event: {name, day} | null}
   function pattern(seed){
     const p = DATA && DATA.p[String(seed)]; if (!p) return null; const N = DATA.names;
-    const K = ['', 'formidable', 'minor', 'evergaol'];
+    const K = ['', 'formidable', 'minor', 'evergaol', 'oldgaol'];
     return {
       castle: p.c ? {court: COURT[p.c[0]] || '', basement: N[p.c[1]] || '', roof: N[p.c[2]] || '', x: p.c[3], y: p.c[4]} : null,
       night: p.n ? p.n.map(i => N[i] || '') : ['', ''],
       extra: p.x ? p.x.map(i => i < 0 ? null : N[i] || '') : [null, null],   // a second boss that night: null none, '' unknown
       zones: p.z || null,   // where each night's circle closes: [[x, y] Night I, [x, y] Night II]
       sites: p.s.map(([k, x, y, n]) => ({k: K[k], x, y, name: N[n] || ''})),
+      event: p.e ? {name: N[p.e[0]] || '', day: p.e[1]} : null,   // the day's event, and from which day
       towers: (p.t || []).map(([x, y, ...b]) => ({x, y, bosses: b.map(i => N[i] || '')})),   // Great Hollow's boss rush: three bosses, first one first
     };
   }
@@ -48,14 +49,21 @@
       const W = textWidth, H = 30, taken = [];
       const free = b => b[0] >= 0 && b[2] <= 1536 && b[1] >= 0 && b[3] <= 1536 && !taken.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
       const names = [];   // [x, y, the mark's half size, text, colour], placed after every mark is known
+      // the day's event, in the top left corner: what it is and from which day
+      if (p.event && p.event.name){
+        const t = `${SN(p.event.name)} (${SN(p.event.day === 2 ? 'Day II' : 'Day I')})`;
+        out += T(24, 46, t, GOLD); taken.push([20, 16, 28 + W(t), 52]);
+      }
       for (const s of p.sites){
-        if (!show[s.k]) continue;
+        // the old evergaol (the event's own) goes with the evergaols, in a darker purple
+        const og = s.k === 'oldgaol', k = og ? 'evergaol' : s.k, col = og ? DPURPLE : PURPLE;
+        if (!show[k]) continue;
         const {x, y} = s;
-        if (I) out += s.k === 'formidable' ? `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>`
-          : s.k === 'minor' ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>`
-          : `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${PURPLE}" stroke-width="5"/>`;
+        if (I) out += k === 'formidable' ? `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>`
+          : k === 'minor' ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>`
+          : `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${col}" stroke-width="5"/>`;
         taken.push([x - 17, y - 17, x + 17, y + 17]);
-        names.push([x, y, s.k === 'formidable' ? 17 : 15, s.k === 'evergaol' ? SN(s.name) || 'Evergaol' : SN(s.name), s.k === 'formidable' ? RED : s.k === 'minor' ? ORANGE : PURPLE]);
+        names.push([x, y, k === 'formidable' ? 17 : 15, k === 'evergaol' ? SN(s.name) || 'Evergaol' : SN(s.name), k === 'formidable' ? RED : k === 'minor' ? ORANGE : col]);
       }
       // each night's boss, where it waits: the circle the night's zone closes to (radius 40)
       if (p.zones && show.night) p.zones.forEach(([x, y], i) => {

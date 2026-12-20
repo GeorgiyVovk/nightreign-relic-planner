@@ -50,7 +50,14 @@ COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
 EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Warriors',
             (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Sword',
             (4650, 2): 'Omen', (4670, 4): 'Crucible Spear', (4680, 0): 'Death Rite Bird',
-            (4650, 5): 'Beastly Brigade', (4680, 1): 'Ancient Dragon', (4680, 2): 'Godskin Duo'}
+            (4650, 5): 'Beastly Brigade', (4680, 1): 'Ancient Dragon', (4680, 2): 'Godskin Duo', (4660, 4): 'Banished Knights',
+            (4650, 4): 'Beastmen of Farum Azula', (4660, 6): 'Bloodhound Knight'}
+# the day's event, by its LotResultMapPatternFlag category (value 800: from Day I, 801: Day II): named by the event seen
+# in real runs; the Great Hollow has its own numbers for the same events (told apart by the map pieces they put down)
+EVENT = {3000: 'Extra night boss', 3010: 'Meteor', 3020: 'Mausoleum', 3030: 'Night Horde', 3040: 'Margit', 3050: 'Augur',
+         3060: 'Gnoster', 3070: 'Libra', 3080: 'Frenzy Tower', 3090: 'Magic Tower', 3110: 'Caligo', 3120: 'Gladius',
+         3130: 'Balancers', 505: 'Extra night boss', 530: 'Extra night boss', 510: 'Caligo', 520: 'Gladius', 540: 'Augur',
+         550: 'Gnoster', 560: 'Libra'}
 # the night bosses, by the ids the patterns give them (LotResultPlayAreaParam): named by the boss felled at that night in
 # real runs, and against seed-finder (seed 040: Night's Cavalry, then Ancient Dragon); the DLC's left blank are not seen yet
 NIGHT = {4770: 'Tibia Mariner', 4780: 'Gaping Dragon', 4790: 'Centipede Demon', 4800: "Duke's Dear Freja", 4810: 'Smelter Demon',
@@ -90,7 +97,8 @@ def main(path):
         elif a == 756: p.setdefault('c', [-1, -1, -1, 0, 0])[2] = name(FORMIDABLE.get(sb, ''))
         elif sb in FORMIDABLE: p['s'].append([1, x, y, name(FORMIDABLE[sb])])
         elif sb in MINOR: p['s'].append([2, x, y, name(MINOR[sb])])
-        elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([3, x, y, name(EVERGAOL.get((sb, var), ''))])
+        # (4: the old evergaol, the event's own: drawn darker)
+        elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([4 if sb == 4680 else 3, x, y, name(EVERGAOL.get((sb, var), ''))])
     # where each night's circle closes (PlayAreaCreateParam: the radius-40 circle it shrinks to, where the night boss is)
     zone = {}
     for rid, o in rows(P['PlayAreaCreateParam.param']):
@@ -104,6 +112,9 @@ def main(path):
             # a second boss that night (the 3000 event: x1 on Night I, x2 on Night II; -1 none)
             if x1 != -1 or x2 != -1: pats[pid]['x'] = [name(NIGHT.get(x, '')) if x != -1 else -1 for x in (x1, x2)]
             if a1 in zone and a2 in zone: pats[pid]['z'] = [zone[a1], zone[a2]]
+    for rid, o in rows(P['LotResultMapPatternFlag.param']):
+        d = P['LotResultMapPatternFlag.param']; pid, cat, val = struct.unpack_from('<iii', d, o + 4)
+        if cat in EVENT and val in (800, 801) and pid in pats: pats[pid]['e'] = [name(EVENT[cat]), val - 799]   # [name, day]
     for p in pats.values():
         if 'c' in p and p['c'][0] < 0: del p['c']   # Shifting Earth maps without the castle
     # the Great Hollow's map screen is zoomed in (about 1.26x): fitted to the game's map screen (its two towers, checked on Night II's arena)
