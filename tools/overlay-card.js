@@ -274,37 +274,46 @@
     return { list, bga: r.bga, state: r.state };
   }
   // Puts the blocks into a layout element (made .oc-lay), each where cfg.lay says ({nl: [x, y], ...}, in the card's own
-  // pixels, before Size), or stacked under each other as the one card used to be. A Nightlord with blocks docked at its
+  // pixels, before Size) and as big as cfg.bz says, or stacked under each other as the one card used to be. A Nightlord with blocks docked at its
   // side grows to their height, so two timers fit beside it. Returns the blocks' elements and the layout's size
   function place(el, b, cfg, compact) {
     el.classList.add('oc-lay'); el.style.setProperty('--oc-bga', b.bga);
-    const have = new Map([...el.children].map(c => [c.dataset.b, c]));
+    // (other things in the layout, like the size buttons while you move it, are left alone)
+    const have = new Map([...el.children].filter(c => c.dataset.b).map(c => [c.dataset.b, c]));
+    // each block's own size (cfg.bz: {nl: 1.2, ...}, from its corner button while you move it), on top of Size
+    const bz = cfg && cfg.bz && typeof cfg.bz === 'object' ? cfg.bz : {};
+    const S = k => { const v = +bz[k]; return v >= .5 && v <= 3 ? v : 1; };
     const els = b.list.map(x => { let d = have.get(x.id); if (!d) { d = document.createElement('div'); d.dataset.b = x.id; } have.delete(x.id);
-      if (d.className !== x.cls) d.className = x.cls; if (d.innerHTML !== x.html) d.innerHTML = x.html; d.style.height = ''; return d; });
+      if (d.className !== x.cls) d.className = x.cls; if (d.innerHTML !== x.html) d.innerHTML = x.html; d.style.height = '';
+      const s = S(x.id), tf = s === 1 ? '' : `scale(${s})`; if (d.style.transform !== tf) { d.style.transform = tf; d.style.transformOrigin = tf ? '0 0' : ''; }
+      return d; });
     have.forEach(d => d.remove()); els.forEach(d => { if (d.parentNode !== el) el.appendChild(d); });
+    // a block's size on the layout, its own size included
+    const ow = d => d.offsetWidth * S(d.dataset.b), oh = d => d.offsetHeight * S(d.dataset.b);
     const lay = cfg && cfg.lay && typeof cfg.lay === 'object' ? cfg.lay : null;
     let y = 0; const pos = {};
     els.forEach(d => { const k = d.dataset.b, p = lay && Array.isArray(lay[k]) ? lay[k] : null;
-      pos[k] = p ? [+p[0] || 0, +p[1] || 0] : [0, y]; if (!p) y += d.offsetHeight; });
+      pos[k] = p ? [+p[0] || 0, +p[1] || 0] : [0, y]; if (!p) y += oh(d); });
     // a block docked at the Nightlord's left or right side: the Nightlord reaches down as far as they do
     const nl = els.find(d => d.dataset.b === 'nl');
-    if (nl) { const [nx, ny] = pos.nl, nw = nl.offsetWidth; let bot = ny + nl.offsetHeight;
-      els.forEach(d => { if (d === nl) return; const [x, yy] = pos[d.dataset.b], w = d.offsetWidth, h = d.offsetHeight;
-        if ((Math.abs(x - (nx + nw)) < 2 || Math.abs(x + w - nx) < 2) && yy < ny + nl.offsetHeight + 2 && yy + h > ny - 2 && yy >= ny - 2) bot = Math.max(bot, yy + h); });
-      if (bot > ny + nl.offsetHeight) nl.style.height = (bot - ny) + 'px'; }
+    if (nl) { const [nx, ny] = pos.nl, nw = ow(nl), nh = oh(nl); let bot = ny + nh;
+      els.forEach(d => { if (d === nl) return; const [x, yy] = pos[d.dataset.b], w = ow(d), h = oh(d);
+        if ((Math.abs(x - (nx + nw)) < 2 || Math.abs(x + w - nx) < 2) && yy < ny + nh + 2 && yy + h > ny - 2 && yy >= ny - 2) bot = Math.max(bot, yy + h); });
+      if (bot > ny + nh) nl.style.height = (bot - ny) / S('nl') + 'px'; }
     // compact (the Settings preview): blocks spread to the screen's corners are drawn close, with any empty stretch wider
     // than 24 px across or down cut to 24 px; blocks docked together stay as they are
     if (compact) for (const ax of [0, 1]) {
-      const iv = els.map(d => { const a = pos[d.dataset.b][ax]; return [a, a + (ax ? d.offsetHeight : d.offsetWidth)]; }).sort((p, q) => p[0] - q[0]);
+      const iv = els.map(d => { const a = pos[d.dataset.b][ax]; return [a, a + (ax ? oh(d) : ow(d))]; }).sort((p, q) => p[0] - q[0]);
       const cuts = []; let end = iv.length ? iv[0][1] : 0;
       for (const [a, e] of iv.slice(1)) { if (a - end > 24) cuts.push([end, a - end - 24]); end = Math.max(end, e); }
       const lo = iv.length ? iv[0][0] : 0;
       els.forEach(d => { const k = d.dataset.b, v = pos[k][ax]; let sh = lo; cuts.forEach(([at, by]) => { if (v >= at) sh += by; }); pos[k] = ax ? [pos[k][0], v - sh] : [v - sh, pos[k][1]]; });
     }
-    let W = 0, H = 0;
-    els.forEach(d => { const [x, yy] = pos[d.dataset.b]; d.style.left = x + 'px'; d.style.top = yy + 'px'; W = Math.max(W, x + d.offsetWidth); H = Math.max(H, yy + d.offsetHeight); });
+    let W = 0, H = 0; const sz = {};
+    els.forEach(d => { const [x, yy] = pos[d.dataset.b], w = ow(d), h = oh(d); sz[d.dataset.b] = [w, h];
+      d.style.left = x + 'px'; d.style.top = yy + 'px'; W = Math.max(W, x + w); H = Math.max(H, yy + h); });
     el.style.width = W + 'px'; el.style.height = H + 'px';
-    return { els, w: W, h: H, pos };
+    return { els, w: W, h: H, pos, sz };
   }
 
   // The OBS page's row (the planner sends d; the page and the Settings preview both draw it with this), left to right:

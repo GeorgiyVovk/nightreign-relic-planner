@@ -4174,11 +4174,13 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.zones=o.safe.a===o.safe.b?[{c:'r',a:0,b:o.cycle}]:[{c:'g',a:o.safe.a,b:o.safe.b},{c:'r',a:o.safe.b,b:o.safe.a}];
   return o; }
 function ovlSet(o){ try{ localStorage.setItem(OVL_KEY,JSON.stringify(o)); }catch(e){} }
-const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,skey:o.skey,dkey:o.dkey,press:hkN(o.press),spress:hkN(o.spress),dpress:hkN(o.dpress),day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50,frame:o.frame,lay:o.lay,tide:o.tide,tideFrame:o.tideFrame,tideZone:o.tideZone,tideSq:o.tideSq});
+const ovlCfg = o => ({daySync:o.daySync,dayTicks:o.dayTicks,key:o.key,skey:o.skey,dkey:o.dkey,press:hkN(o.press),spress:hkN(o.spress),dpress:hkN(o.dpress),day:o.day,cycle:o.cycle,start:o.start,zones:o.zones,nl:o.nl,timer:o.timer,showTime:o.showTime,showBar:o.showBar,barH:o.barH,mk:o.mk,simple:o.simple,showZone:o.showZone,nlName:o.nlName,bg:100-o.tr,zoom:o.size/50,frame:o.frame,lay:o.lay,tide:o.tide,tideFrame:o.tideFrame,tideZone:o.tideZone,tideSq:o.tideSq,bz:o.bz||{}});
 // where the overlay's blocks sit ({nl: [x, y], day: [...], dreg: [...]}, the card's own pixels), or null: stacked as one card
 function ovlLay(l){ if(!l||typeof l!=='object'||Array.isArray(l)) return null; const r={};
   for(const k of ['nl','day','dreg','tide']) if(Array.isArray(l[k])&&l[k].length===2&&l[k].every(v=>isFinite(+v))) r[k]=[Math.round(+l[k][0]),Math.round(+l[k][1])];
   return Object.keys(r).length?r:null; }
+// each block's own size, from its corner button while you move the overlay ({nl: 1.2, ...}; 1 as made)
+function ovlBz(z){ const r={}; if(z&&typeof z==='object') for(const k of ['nl','day','dreg','tide']){ const v=+z[k]; if(v>=.5&&v<=3&&v!==1) r[k]=Math.round(v*100)/100; } return r; }
 // the cycle drawn as a bar: each zone's share of it, split in two when it wraps past the end
 const zoneSegs=(z,c)=>z.a===z.b?[]:z.a<z.b?[[z.a,z.b-z.a]]:[[z.a,c-z.a],[0,z.b]];
 const zoneTrack=o=>`<div class="ztrack">${o.zones.flatMap(z=>zoneSegs(z,o.cycle).map(([x,w])=>`<i class="z${z.c}" style="left:${(x/o.cycle*100).toFixed(2)}%;width:${(w/o.cycle*100).toFixed(2)}%"></i>`)).join('')}<b style="left:${(o.start/o.cycle*100).toFixed(2)}%;background:${mkAt(o,o.start)}" title="Start point"></b></div><div class="zticks"><span>0 s</span><span class="zleg"><i aria-hidden="true" style="background:${mkAt(o,o.start)}"></i>start ${o.start} s</span><span>${o.cycle} s</span></div>`;
@@ -4968,7 +4970,7 @@ async function startApp(){
     if(APP.overlay.onTimer) APP.overlay.onTimer(p=>{ ovTimerEpoch=p&&p.epoch?+p.epoch:null; ovDayEpoch=p&&p.dayEpoch?+p.dayEpoch:null; ovDayN=p&&+p.day||0; });
     // the overlay window only hears settings sent after it has loaded: once it says it's ready, send them again
     if(APP.overlay.onPinMe) APP.overlay.onPinMe(async()=>{ if(!ovlMoving) return; await ovlLock(true); if($('#setdlg')) openOverlayDlg(); });
-    if(APP.overlay.onPlaced) APP.overlay.onPlaced(p=>{ const o=ovlGet(); if(Number.isFinite(p.px)&&Number.isFinite(p.py)){ o.px=p.px; o.py=p.py; } o.lay=ovlLay(p.lay); ovlSet(o); APP.overlay.config(ovlCfg(o)); });
+    if(APP.overlay.onPlaced) APP.overlay.onPlaced(p=>{ const o=ovlGet(); if(Number.isFinite(p.px)&&Number.isFinite(p.py)){ o.px=p.px; o.py=p.py; } o.lay=ovlLay(p.lay); if(p.bz) o.bz=ovlBz(p.bz); ovlSet(o); APP.overlay.config(ovlCfg(o)); });
     if(APP.overlay.onReady) APP.overlay.onReady(()=>{ const n=ovlGet(); if(!n.on) return; APP.overlay.config(ovlCfg(n)); APP.overlay.run(runCard(ovlCur())); if(ovlDayLast&&APP.overlay.daySync) APP.overlay.daySync(ovlDayLast); if(ovlMoving) APP.overlay.example(ovlExample()); });
     if(APP.overlay.toggleKey){ APP.overlay.toggleKey(o.tkey).catch(e=>toast(`Overlay hotkey: ${e}`,'bad')); APP.overlay.onToggle(ovlToggle); }
     if(o.on) ovlApply(o); }
