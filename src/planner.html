@@ -4755,10 +4755,12 @@ function dcDelta(d){return d>0?'▲\u00a0+'+int(d):d<0?'▼\u00a0−'+int(-d):'�
 const dcDay = d => 'Day '+(d>=4?3:d>=2?2:1);
 // the run's own player: the game keeps one run list for all profiles in the save, so a run played on another profile than the
 // one loaded says that profile's name, and gets no preset (those are the loaded profile's)
+// which game the save is from, by its file: .co2 Seamless Co-op, .db2 the Daybreak mod, else the game as it ships
+const saveMode = f => /\.co2$/i.test(f||'') ? 'Seamless' : /\.db2$/i.test(f||'') ? 'Daybreak' : 'Vanilla';
 function dcRunText(r,prof,wait){ const me=r.pl[0].name||prof, own=!prof||!r.pl[0].name||r.pl[0].name===prof, don=r.mode===2, pm=own?runPreset(r):null, mates=r.pl.slice(1);
-  return [`**${dcEsc(me)}** · ${nfName(r.pl[0].ch)}${pm?' · '+dcEsc(pm.p.name):''}`,
+  return [`**${dcEsc(me)}** as ${nfName(r.pl[0].ch)} (${saveMode(lastFile)})${pm?' · '+dcEsc(pm.p.name):''}`,
     `${r.win?'🏆 Victory':'☠️ Defeat on '+dcDay(r.day)} vs **${dcEsc(runNl(r))}**${r.dur?' · '+runTime(r.dur):''}${don?(wait?` · DoN ${int(r.rb)} · updating…`:` · DoN ${int(rAfter(r))}\u00a0${dcDelta(rAfter(r)-r.rb)}`):''}`,
-    ...(mates.length?['With '+mates.map(p=>`${nfName(p.ch)} (${dcEsc(p.name)})`).join(' and ')]:[])].join('\n'); }   // same as History: Nightfarer (name), nothing when solo
+    ...(mates.length?['With '+mates.map(p=>`**${dcEsc(p.name)}** as ${nfName(p.ch)}`).join(' & ')]:[])].join('\n'); }   // like the first line: name as Nightfarer; nothing when solo
 // a Deep of Night run whose rating the game hasn't written yet waits for it (up to 3 minutes), so the post shows the new rating
 // a Deep of Night run whose new rating the game hasn't written yet: the rating after is still empty (or the same as before)
 const dnPending = r => (!r.ra&&!r.da)||(r.ra===r.rb&&r.da===r.db);
