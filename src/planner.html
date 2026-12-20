@@ -3966,7 +3966,7 @@ function svRunPassives(entries){ const d=entries.get(1); if(!d) return [];
 // Night's Tide Damage Increased, on a weapon you carry (its two levels' ids)
 const TIDE_PASS=new Set([8770000,8770050]);
 function svCurrentRun(entries){
-  const d=entries.get(10); if(!d) return null;
+  const d=entries.get(10); if(!d) return null; const dbk=/\.db2$/i.test(lastFile||'');   // the save the Daybreak mod writes
   const R=bFind(d,[0x52,0x53,0x43,0x4c]); if(R<64) return null;
   let last=0, lastN=0; for(let k=0;k<100;k++){ const q=R+28+k*1872; if(q+1872>d.length) break; const n=sv32(d,q+4)>>>0; if(!n||n===0xffffffff) continue; last=Math.max(last,sv32(d,q+32)>>>0); lastN=Math.max(lastN,n); }
   // Deep of Night and online runs: a block just before the run history
@@ -3996,11 +3996,13 @@ function svCurrentRun(entries){
   // Deep of Night and online runs: a block just before the run history
   const sig=[0xf2,0xff,0xff,0xff,0x0e,0x00]; if(sig.every((x,i)=>d[R-51+i]===x)){
     const mode=d[R-43], nl=d[R-42], ev=d[R-41], stamp=sv32(d,R-39)>>>0;
-    if(mode<=2&&NLORD[nl]&&ev<=1&&stamp>last) return {mode,nl,ev:ev===1,stamp,...extra}; }
+    // (the Daybreak mod's save, .db2: a run that's on, with a number past the history's, is new whatever its stamp,
+    // since there the stamp starts over low while the history's stay high)
+    if(mode<=2&&NLORD[nl]&&ev<=1&&(stamp>last||(dbk&&on))) return {mode,nl,ev:ev===1,stamp,...extra}; }
   // solo normal runs: only the block after the history
   if(!on) return null;
   const stamp=sv32(d,s+33)>>>0, nl=d[s+47], mode=d[s+46]<=2?d[s+46]:0, ev=d[s+48]===1;
-  if(!NLORD[nl]||stamp<=last) return null;
+  if(!NLORD[nl]||(stamp<=last&&!dbk)) return null;
   return {mode,nl,ev,stamp,...extra};
 }
 async function parseSave(buffer){
