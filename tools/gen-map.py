@@ -106,10 +106,10 @@ def main(path):
             if a1 in zone and a2 in zone: pats[pid]['z'] = [zone[a1], zone[a2]]
     for p in pats.values():
         if 'c' in p and p['c'][0] < 0: del p['c']   # Shifting Earth maps without the castle
-    # the Great Hollow's map screen is zoomed in (about 1.3x): its spots fitted to the game's own Great Hollow map
+    # the Great Hollow's map screen is zoomed in (about 1.26x): fitted to the game's map screen (its two towers, checked on Night II's arena)
     d = P['LotResultMapPatternFlag.param']
     hollow = {struct.unpack_from('<i', d, o + 4)[0] for rid, o in rows(d) if struct.unpack_from('<ii', d, o + 8) == (0, 14)}
-    gx, gy = lambda x: round(x * 1.308 - 164), lambda y: round(y * 1.299 - 271)
+    gx, gy = lambda x: round(x * 1.258 - 144), lambda y: round(y * 1.272 - 222)
     for pid in hollow & set(pats):
         p = pats[pid]
         for s in p['s']: s[1], s[2] = gx(s[1]), gy(s[2])
