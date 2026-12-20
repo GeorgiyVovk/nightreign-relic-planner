@@ -468,7 +468,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:232px;gap:8px}   /* every card one fixed size */
 #pbody .relics{grid-auto-rows:auto}   /* the relic picker: a card only as tall as its effects */
 .relics .relic .fxl{min-height:0;overflow:hidden} .relics .relic .fxl li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden}
-.relics .relic .fxl li{padding-left:12px;background:radial-gradient(circle at 2px 2px,var(--faint) 1.6px,transparent 2.2px) 0 12px/4px 4px no-repeat} .relics .relic .fxl li.curse{background-image:radial-gradient(circle at 2px 2px,var(--bad) 1.6px,transparent 2.2px)} .relics .relic .fxl li::before{content:none}   /* a clamped line can't hold the flex dot: it's drawn as the line's background */
+.relics .relic .fxl li::before{content:none}   /* relic cards: no bullet, as before (a clamped line can't hold the flex one anyway) */
 .relic{border:1px solid var(--line);border-radius:var(--r-md);padding:8px;display:flex;flex-direction:column;gap:8px;background:var(--surface);min-width:0}
 .relic .rh{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .relic .rh .gem{margin-top:1px}
