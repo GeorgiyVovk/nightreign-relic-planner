@@ -48,8 +48,8 @@ BASEMENT = {4681: 'Black Knife Assassin', 4682: 'Red Wolf of Radagon', 4686: 'Le
 COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
 # an evergaol's prisoner, by its piece and variation: only the ones seen felled so far
 EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Warriors',
-            (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Knight',
-            (4650, 2): 'Omen', (4670, 4): 'Crucible Knight', (4680, 0): 'Death Rite Bird',
+            (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Sword',
+            (4650, 2): 'Omen', (4670, 4): 'Crucible Spear', (4680, 0): 'Death Rite Bird',
             (4650, 5): 'Beastly Brigade', (4680, 1): 'Ancient Dragon'}
 # the night bosses, by the ids the patterns give them (LotResultPlayAreaParam): named by the boss felled at that night in
 # real runs, and against seed-finder (seed 040: Night's Cavalry, then Ancient Dragon); the DLC's left blank are not seen yet
