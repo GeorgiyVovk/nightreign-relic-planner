@@ -23,8 +23,10 @@
     return {
       castle: p.c ? {court: COURT[p.c[0]] || '', basement: N[p.c[1]] || '', roof: N[p.c[2]] || '', x: p.c[3], y: p.c[4]} : null,
       night: p.n ? p.n.map(i => N[i] || '') : ['', ''],
+      extra: p.x ? p.x.map(i => i < 0 ? null : N[i] || '') : [null, null],   // a second boss that night: null none, '' unknown
       zones: p.z || null,   // where each night's circle closes: [[x, y] Night I, [x, y] Night II]
       sites: p.s.map(([k, x, y, n]) => ({k: K[k], x, y, name: N[n] || ''})),
+      towers: (p.t || []).map(([x, y, ...b]) => ({x, y, bosses: b.map(i => N[i] || '')})),   // Great Hollow's boss rush: three bosses, first one first
     };
   }
   // the SVG: show = {castle, formidable, minor, evergaol, night, icons (false: names only, over the game's own icons)}; opt.grid draws the 8 x 8 lines, opt.outline SVG under it all,
@@ -61,7 +63,9 @@
         if (I) out += `<circle cx="${x}" cy="${y}" r="40" fill="rgba(90,169,230,.3)" stroke="#000" stroke-width="9"/>`
           + `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#2f6fb3" stroke-width="5" stroke-dasharray="14 9"/>`;
         taken.push([x - 44, y - 44, x + 44, y + 44]);
-        names.push([x, y, 45, `${SN(i ? 'Night II' : 'Night I')}: ${SN(p.night[i]) || '?'}`, BLUE]);
+        const pre = `${SN(i ? 'Night II' : 'Night I')}: `;
+        // a second boss that night: its name on the line below, under the first boss's
+        names.push([x, y, 45, pre + (SN(p.night[i]) || '?'), BLUE, p.extra[i] != null ? SN(p.extra[i]) || '?' : '', W(pre) - 8]);
       });
       // the castle's three lines stay where they are, right of its square
       const c = p.castle;
@@ -72,13 +76,21 @@
         taken.push([x0 - 4, c.y - 48, x0 + cw, c.y + 48]);
         L.forEach((t, i) => { out += T(Math.round(x0), c.y - 24 + i * 32, t, GOLD); });
       }
-      for (const [x, y, r, t, col] of names){
-        if (!t) continue; const w = W(t);
+      // Great Hollow's boss-rush towers: the three bosses stacked like its floors, the first at the bottom
+      if (show.formidable) for (const t of p.towers){
+        const {x, y} = t, L = t.bosses.map(b => SN(b) || '?').reverse(), tw = Math.max(...L.map(W));
+        if (I) out += `<rect x="${x-13}" y="${y-13}" width="26" height="26" fill="${RED}" stroke="#000" stroke-width="5"/>`;
+        taken.push([x - 17, y - 17, x + 17, y + 17], [x + 20, y - 48, x + 20 + tw, y + 48]);
+        L.forEach((b, i) => { out += T(x + 22, y - 24 + i * 32 + 10, b, RED); });
+      }
+      for (const [x, y, r, t, col, sub, sx = 0] of names){
+        if (!t) continue; const w = sub ? Math.max(W(t), sx + W(sub)) : W(t), h = sub ? H + 32 : H;
         // always right of the mark; if that spot is taken, a little higher or lower, still on the right
         const spots = [0, -16, 16, -32, 32, -48, 48, -64, 64].map(dy => [x + r + 5, y - 13 + dy]);
-        const at = spots.find(q => free([q[0], q[1], q[0] + w, q[1] + H])) || spots[0];
-        taken.push([at[0], at[1], at[0] + w, at[1] + H]);
+        const at = spots.find(q => free([q[0], q[1], q[0] + w, q[1] + h])) || spots[0];
+        taken.push([at[0], at[1], at[0] + w, at[1] + h]);
         out += T(Math.round(at[0]), Math.round(at[1] + 22), t, col);
+        if (sub) out += T(Math.round(at[0] + sx), Math.round(at[1] + 54), sub, col);
       }
     }
     // labels: bold, black outline so they read on the map
