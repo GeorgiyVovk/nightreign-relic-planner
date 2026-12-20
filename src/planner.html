@@ -83,7 +83,12 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .pages{padding-block:0 16px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
 .wgroup{display:flex;flex-direction:column;gap:12px}
-.tgl input:disabled ~ *{opacity:.45;cursor:not-allowed}
+.tgl:has(input:disabled){cursor:not-allowed}
+.tgl input:disabled + .knob,.tgl input:disabled:checked + .knob{background:transparent;border-style:dashed;border-color:var(--line2);opacity:.6}
+.tgl input:disabled + .knob::after,.tgl input:disabled:checked + .knob::after{background:var(--line2)}
+.tgl input:disabled ~ .tt,.tgl input:disabled:checked ~ .tt{color:var(--faint)}
+.tgl:has(input:disabled):hover .knob{background-image:none}
+.tsub{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-left:38px}   /* switches that need the one above: under its label */
 .tabs button{border:0;background:transparent;padding:8px 16px 8px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:var(--r-sm) var(--r-sm) 0 0}
 .tabs button:hover{color:var(--fg)}
 .tabs button[aria-pressed="true"]{color:var(--fg);border-bottom-color:var(--accent)}
@@ -110,7 +115,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .bkbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .bklims{display:flex;gap:16px;flex-wrap:wrap} .bklims .field{flex:1 1 180px;max-width:220px}
 .bkask{display:flex;flex-direction:column;gap:8px;padding:12px 16px;background:var(--bad-soft);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)} .bkask b{color:var(--fg)} .bkask .bkbtns{margin:8px 0 0;justify-content:flex-end}
-.bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+.bklist{display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)} .bklist > .msg{margin:0;padding:8px}
 .bkrow{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 8px;cursor:pointer;list-style:none;border-bottom:1px solid var(--line)}
 .bkrow::-webkit-details-marker{display:none}
 .bkrow::before{content:"";width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);justify-self:center;transition:transform .15s}
@@ -128,7 +133,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;border:1px solid v
 .bkrow .bkm{display:flex;flex-direction:column;min-width:0} .bkrow .bkm .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bkfold{display:inline-flex;align-items:center;gap:8px} .bkfold svg{flex:none}
 /* the date, and beside it why the backup was made */
-.bkt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .bkt .bkr{font-size:14px;color:var(--muted)} .bkrow.pin .bkpin{color:var(--accent)} .bkpin{display:inline-flex;align-items:center;gap:8px} .bkrow.pin .bkpin .pinic path{fill:currentColor}
+.bkt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .bkt .bkr{font-size:14px;color:var(--muted)} .bkrow.pin .bkpin{color:var(--accent)} .bkpin{display:inline-flex;align-items:center;gap:8px;min-width:78px;justify-content:flex-start}   /* Pin and Pinned one width: Show stays put */ .bkrow.pin .bkpin .pinic path{fill:currentColor}
 .verline{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
 @media (max-width:600px){ .verline:not(:has(.vup)){display:none} }   /* on a phone only a new version shows there */
 .verline:empty{display:none}
@@ -168,6 +173,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .zsw{width:14px;height:14px;border-radius:3px;flex:none} .zsw.zg{background:var(--good)} .zsw.zr{background:var(--bad)}
 .fhelp{font-size:12px;color:var(--muted)}
 .btn.lnk{height:auto;padding:0 4px;vertical-align:baseline}
+.ovnow .btn.lnk{border:0;background:none;padding:0;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px}   /* Load your save, in the Nightlord's status line */
 /* the live preview of the overlay card: sticks to the top of the timer page while you scroll its settings */
 .ocprev{display:flex;flex-direction:column;gap:8px;min-width:0}
 /* the preview on the left, the overlay's own settings beside it; under them one row each for what the card shows */
@@ -178,7 +184,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 /* Settings > Discord: Status (switches beside a preview of the status, as Overlay has the card) and Run posts */
 .dcsec{display:flex;flex-direction:column;gap:12px}
 .dcsec + .dcsec{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
-.dcsec h5{margin:0;font-family:var(--f-display);font-size:16px;font-weight:600;color:var(--fg)}
+.dcsec h5,.setsec > h5{margin:0;font-family:var(--f-display);font-size:16px;font-weight:600;color:var(--fg)}
+.setsec{display:flex;flex-direction:column;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)} .setsec > .fhelp{margin:0}
 .dctop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 20px;align-items:start}
 .dcside{display:flex;flex-direction:column;gap:12px;min-width:0} .dcside .fhelp{margin:0}
 .dcstg{display:flex;align-items:center;padding:12px}
@@ -188,8 +195,8 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .obsprev{display:flex;flex-direction:column;gap:8px;margin-bottom:16px} .obsside{max-width:460px}
 .obshow{display:flex;gap:16px;flex-wrap:wrap}
 .twcode{margin:0;font-size:16px} .twcode b{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-size:20px;font-weight:600;letter-spacing:.08em;padding:0 4px} .twerr{color:var(--bad)}
-.twcmds{display:grid;gap:8px;margin-top:12px} .twcmd{display:grid;grid-template-columns:auto 140px minmax(0,1fr);align-items:center;gap:12px} .twcmd .tgl{margin:0} .twcmd .search{width:100%;height:32px} .twcmd .fhelp{margin:0} .twcmd.twown{grid-template-columns:auto 140px minmax(0,1fr) auto} .twcmd select{height:32px;min-width:0} .fb-l{display:block;margin:16px 0 4px;font-size:14px} .fb-text{width:100%;height:auto;min-height:120px;padding:8px;resize:vertical;font:inherit;font-size:15px;line-height:1.5} .fb-in{width:100%;max-width:320px} .fb-det{margin:4px 0 0}
-.twsub{margin:32px 0 4px;font-size:16px} .twsub + .fhelp{margin:0}
+.twcmds{display:grid;gap:8px;margin-top:12px} .twcmd{display:grid;grid-template-columns:auto 140px minmax(0,1fr);align-items:center;gap:12px} .twcmd .tgl{margin:0} .twcmd .search{width:100%;height:var(--h)} .twcmd .fhelp{margin:0} .twcmd.twown{grid-template-columns:auto 140px minmax(0,1fr) auto} .twcmd select{height:var(--h);min-width:0} .fb-l{display:block;margin:16px 0 4px;font-size:14px} .fb-text{width:100%;height:auto;min-height:120px;padding:8px;resize:vertical;font:inherit;font-size:15px;line-height:1.5} .fb-in{width:100%;max-width:320px} .fb-det{margin:4px 0 0}
+
 .strow{display:flex;align-items:center;gap:16px;flex-wrap:wrap} .twlogin{font-size:16px;font-weight:600;color:var(--fg)}
 .stdot{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)} .stdot i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .stdot.st-ok{color:var(--good)} .stdot.st-ok i{background:var(--good)} .stdot.st-bad{color:var(--bad)} .stdot.st-bad i{background:var(--bad)} .stdot.st-wait i{background:var(--accent)}
@@ -223,7 +230,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .accs{display:flex;flex-direction:column}
 .acc{border-top:1px solid var(--line)} .acc:last-child{border-bottom:1px solid var(--line)}
 .acch{display:flex;align-items:center;gap:12px;min-height:52px}
-.acchb{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;border:0;background:transparent;padding:12px 4px;text-align:left;cursor:pointer;color:var(--fg)}
+.acchb{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;border:0;background:transparent;padding:12px 0;text-align:left;cursor:pointer;color:var(--fg)}
 .acchb .an{font-family:var(--f-display);font-size:16px;font-weight:600}
 .acchb .as{font-size:14px;color:var(--muted)}
 .acchb:focus-visible,.acch .car:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -236,7 +243,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .acch .car i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid currentColor}
 .acc.open .car i{transform:rotate(180deg)}
 @media (prefers-reduced-motion: no-preference){ .acch .car i{transition:transform .15s} }
-.accb{display:flex;flex-direction:column;gap:12px;padding:4px 4px 16px} .accb .msg{margin:0}
+.accb{display:flex;flex-direction:column;gap:12px;padding:4px 0 16px} .accb .msg{margin:0}
 .ovsec > .seg{align-self:flex-start}
 .ovsec .sh3{text-transform:none}
 .ocstage{flex:1;display:flex;align-items:flex-start;min-height:70px;overflow:auto;padding:16px;border-radius:var(--r-md);background:linear-gradient(135deg,#2a3029,#1b2120 55%,#2d2b24);border:1px solid var(--line)}
@@ -403,7 +410,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .fxl li{display:flex;gap:8px;align-items:baseline;min-width:0}
 .fxl li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--faint);flex:none;transform:translateY(-2px)}
 .fxl li.curse{color:var(--bad)}
-.fxl li.off{opacity:.35}
+.fxl li.off{opacity:.6}
 .fxl li.dup{text-decoration:line-through;text-decoration-thickness:1.5px}
 .slot .fxl li > span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
 .relic{position:relative}
@@ -459,7 +466,9 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 /* library */
 .libbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:232px;gap:8px}   /* every card one fixed size */
-.relics .relic .fxl{min-height:0;overflow:hidden} .relics .relic .fxl li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pbody .relics{grid-auto-rows:auto}   /* the relic picker: a card only as tall as its effects */
+.relics .relic .fxl{min-height:0;overflow:hidden} .relics .relic .fxl li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden}
+.relics .relic .fxl li{padding-left:12px;background:radial-gradient(circle at 2px 2px,var(--faint) 1.6px,transparent 2.2px) 0 12px/4px 4px no-repeat} .relics .relic .fxl li.curse{background-image:radial-gradient(circle at 2px 2px,var(--bad) 1.6px,transparent 2.2px)} .relics .relic .fxl li::before{content:none}   /* a clamped line can't hold the flex dot: it's drawn as the line's background */
 .relic{border:1px solid var(--line);border-radius:var(--r-md);padding:8px;display:flex;flex-direction:column;gap:8px;background:var(--surface);min-width:0}
 .relic .rh{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .relic .rh .gem{margin-top:1px}
@@ -533,7 +542,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 /* fight */
 .sub{font-family:var(--f-display);font-size:16px;font-weight:600;margin:16px 0 8px;color:var(--muted)}
 /* armament slots: top row right hand, bottom row left hand, left column = in hand */
-.arms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.arms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .arms > .armlab{grid-column:1 / -1;margin-bottom:-4px} .arms > .armlab ~ .armlab{margin-top:8px}
 .arm{display:flex;flex-direction:column;gap:8px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:var(--r-md)}
 .arm.held{border-color:var(--line2);background:var(--surface2)}
 .arm .field label{font-size:12px}
@@ -568,7 +577,9 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .field input,.field select{border:1px solid var(--line2);background-color:var(--surface2);border-radius:var(--r-md);height:var(--h);padding:0 12px;min-width:0;width:100%}
 .conds{display:flex;flex-wrap:wrap;gap:8px}
 .cond{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:4px 8px;font-size:12px;background:var(--surface)}
-.cond input{accent-color:var(--accent);margin:0}
+.cond input{appearance:none;flex:none;width:16px;height:16px;margin:0;border:1px solid var(--line2);background:transparent;cursor:pointer}
+.cond input:checked{background:var(--accent);box-shadow:inset 0 0 0 3px var(--surface)}
+.cond input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}   /* square, like the Soul Stifler box beside them */
 .cond.on{border-color:var(--accent);background:var(--accent-soft)}
 .cond.na{opacity:.5}
 .enconds{margin:0 0 16px}
@@ -627,7 +638,7 @@ table.bt{border-collapse:collapse;width:100%;font-size:12px;min-width:600px}
 .alist li .n{font-weight:500;min-width:0}
 .alist li .x{color:var(--muted);grid-column:1 / -1}
 .alist li .st{font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.st.ok{color:var(--good)} .st.off{color:var(--faint)} .st.dup{color:var(--warn)} .st.no{color:var(--bad)}
+.st.ok{color:var(--good)} .st.off{color:var(--muted)} .st.dup{color:var(--warn)} .st.no{color:var(--bad)}
 .foot{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.5}
 .foot a{color:var(--accent)}
 
@@ -661,7 +672,7 @@ table.bt{border-collapse:collapse;width:100%;font-size:12px;min-width:600px}
 .sbar.ar{--c:var(--accent)}
 .sbar.ar .bk{font-size:12px;font-weight:500;letter-spacing:0}
 .sbar.ar .bl{color:var(--muted)}
-.sbar.ar .track{display:none}
+.sbar.ar .track{visibility:hidden}   /* keeps its height: Scaling lines up with Attack beside it */
 .enwhere{margin:-8px 0 16px;font-size:12px;color:var(--muted)}
 .enwhere.dgear{margin:8px 0 16px}
 @media (max-width:560px){.sbar.blank{display:none}}
@@ -853,7 +864,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .hfmenu{position:absolute;z-index:30;top:calc(100% + 4px);left:var(--mx,0);width:280px;max-width:calc(100vw - 32px);border:1px solid var(--line2);background:var(--surface2);box-shadow:var(--shadow)}
 .hfmenu .hfmh{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2);font-size:14px;color:var(--muted)}
 .hfmenu .hfq{display:block;width:calc(100% - 16px);margin:8px;height:32px;font-size:14px}
-.hfmenu .hfml{max-height:320px;overflow:auto}
+.hfmenu .hfml{max-height:378px;overflow:auto}   /* ten and a half rows: the half row says it scrolls */
 .hfmenu .hfmi{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:36px;padding:0 12px;border:0;background:none;color:var(--fg);font:inherit;font-size:15px;text-align:left;align-items:center;cursor:pointer}
 .hfmenu .hfmi:hover,.hfmenu .hfmi:focus-visible,.hfmenu .hfmi.cur{background:var(--accent-soft)}
 .hfmenu .hfmi small{color:var(--muted);font-size:13px}
@@ -891,7 +902,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 #d-dorm{margin-top:4px}
 .mapts{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:8px 28px} @media(max-width:560px){.mapts{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}} .mapcol{align-items:flex-start}
 .mapnms summary{cursor:pointer;color:var(--muted)} .mapnml{display:grid;gap:8px;margin:8px 0;max-width:460px;max-height:340px;overflow:auto;padding-right:8px}
-.mapnm{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px} .mapnm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)} .mapnm input{width:100%;min-width:0;height:34px;padding:0 8px;border:1px solid var(--line2);background-color:var(--surface2);border-radius:var(--r-md);color:inherit;font:inherit}
+.mapnm{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px} .mapnm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)} .mapnm input{width:100%;min-width:0;height:var(--h);padding:0 8px;border:1px solid var(--line2);background-color:var(--surface2);border-radius:var(--r-md);color:inherit;font:inherit}
 .mapprev{width:min(100%,320px);aspect-ratio:1;background:var(--surface2);border:1px solid var(--line)} .mapprev svg{display:block}
 .ctrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 8px} .ctrs .ctr{min-width:0} @media(max-width:560px){.ctrs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ctr input{width:100%;height:var(--h);border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:0 8px;color:var(--fg);font:inherit;font-variant-numeric:tabular-nums}
@@ -2649,7 +2660,8 @@ function histRunHtml(r){
   const res=r.win?'Victory':'Defeat on '+dayName(r.day);
   // the date goes first on the right, on the same line as the run time, so the row keeps its two lines
   const dur=`<span class="rdate">${runDate(r.t)}</span>`+(r.dur?` · <span class="dur" title="Run time">${runTime(r.dur)}</span>`:'');
-  const rt=don?`<span>${dur}</span><span title="Rating before: ${int(r.rb)}"><span class="dep">Depth ${dAfter(r)}</span> · <b class="rating">${int(rAfter(r))}</b> <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span></span>`:`<span>${dur}</span><span class="dep">Normal</span>`;
+  const known=!!(r.ra||r.da);   // the game sometimes doesn't record the rating after a run: then no change is shown
+  const rt=don?`<span>${dur}</span><span title="${known?'Rating before: '+int(r.rb):'The game didn\'t record the rating after this run'}"><span class="dep">Depth ${runDep(r)}${known&&dAfter(r)!==runDep(r)?' → '+dAfter(r):''}</span> · <b class="rating">${int(rAfter(r))}</b>${known?` <span class="${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ −':'±'}${int(Math.abs(d))}</span>`:''}</span>`:`<span>${dur}</span><span class="dep">Normal</span>`;
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
@@ -2748,7 +2760,7 @@ function renderRuns(){
   const el=$('#pg-history'); if(!el) return; _pm=null;
   if(!runs.length){ el.innerHTML=histEmpty('History'); return; }
   const list=histRuns(), shown=list.slice(0,hist.limit);
-  el.innerHTML=`<section class="panel">${histHead('History',list)}${ratingChart()}${nowRunHtml()}${list.length?`<div class="runs">${shown.map(histRunHtml).join('')}</div>
+  el.innerHTML=`<section class="panel">${histHead('History',list)}${list.length?ratingChart():''}${nowRunHtml()}${list.length?`<div class="runs">${shown.map(histRunHtml).join('')}</div>
     ${list.length>shown.length?`<div class="hpager"><button class="btn" data-act="hmore">Show ${Math.min(20,list.length-shown.length)} more runs</button></div>`:''}`:''}</section>`;
   if(curPage()==='history') drawRatingChart();
 }
@@ -2841,7 +2853,7 @@ function drawRatingChart(){
     xh.setAttribute('x1',px); xh.setAttribute('x2',px); xh.setAttribute('visibility','visible');
     hd.setAttribute('cx',px); hd.setAttribute('cy',py); hd.setAttribute('class','hd '+(r.win?'dw':'dl')); hd.setAttribute('visibility','visible');
     const line=(tag,txt)=>{ const e=document.createElement(tag); e.textContent=txt; return e; };
-    tip.replaceChildren(line('b',int(v[i])), line('span',`${d>0?'+':''}${d?int(d):'±0'} · ${r.win?'Victory':'Defeat · '+dayName(r.day)}`),
+    tip.replaceChildren(line('b',int(v[i])), line('span',`${r.ra||r.da?(d>0?'+':'')+(d?int(d):'±0')+' · ':''}${r.win?'Victory':'Defeat · '+dayName(r.day)}`),
       line('span',`${runNl(r)} · Depth ${runDep(r)}`), line('span',`${runDate(r.t)} · #${r.n}`));
     tip.hidden=false;
     const tw=tip.offsetWidth, th=tip.offsetHeight; let lx=px+14; if(lx+tw>W) lx=px-14-tw; if(lx<0) lx=Math.max(0,Math.min(W-tw,px-tw/2));
@@ -3022,6 +3034,7 @@ function renderPresets(){
   const ch=build.char, v=curVessel(), act=build.activePreset[ch];
   const same=p=>p.vessel===v && JSON.stringify(p.slots)===JSON.stringify(curSlots());
   const groups=NF_ORDER.map(c=>[c,build.presets.filter(p=>p.char===c)]).filter(([,ps])=>ps.length);
+  sel.disabled=!build.presets.length;   // nothing to pick: its one line says why
   sel.innerHTML=`<option value="">${build.presets.length?'Presets…':'No presets yet'}</option>`+groups.map(([c,ps])=>`<optgroup label="${c}">${ps.map(p=>`<option value="${esc(p.id)}" ${c===ch&&p.id===act?'selected':''}>${esc(p.name)}${p.game?' · in game':''}${c===ch&&p.id===act&&!same(p)?' (changed)':''}</option>`).join('')}</optgroup>`).join('');
 }
 function openPresetDlg(){
@@ -3348,7 +3361,7 @@ function renderDorm(){ const host=$('#d-dorm'); if(!host) return; const g=gearSr
 // except Marais and Vengeance, which are the stacks of those two weapons' own passives)
 // the most a run can have: 8 evergaols, 4 Night Invaders, 100 stacks; the places' great enemies (Great Church: max HP,
 // Great Encampment: max stamina, Ruin: Arcane) and the Sorcerer's Rises opened (max FP) count only with their relics
-const CTRS=[['evergaol','Evergaol bosses',8],['invader','Night Invaders',4],['church','Great Church bosses',10],['camp','Encampment bosses',10],['ruin','Ruin bosses',10],['rise',"Sorcerer's Rises",10],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
+const CTRS=[['evergaol','Evergaol bosses',8],['invader','Night Invaders killed',4],['church','Great Church bosses',10],['camp','Encampment bosses',10],['ruin','Ruin bosses',10],['rise',"Sorcerer's Rises opened",10],['marais','Marais stacks',100],['vengeance','Vengeance stacks',100]];
 function renderCtrs(){ const host=$('#d-ctrs'); if(!host) return; const S=build.combat.stacks||(build.combat.stacks={}), g=gearSrc();
   const list=CTRS.concat((g.dorm||[]).includes('dm_grace')?[['grace','Graces found',10]]:[]);
   if(host.dataset.k!==list.map(x=>x[0]).join()){ host.dataset.k=list.map(x=>x[0]).join();
@@ -3410,10 +3423,10 @@ const griefOf=id=>{ const g=WGRIEF[id]; return g?[g[0].replace(/^The /,'').repla
 function renderArms(c=gearSrc()){
   const host=$('#d-arms'); if(!host) return; const A=armsState(), O=wpOptions();
   if(!host.children.length){
-    const card=i=>`<div class="arm${i%3===0?' held':''}${i>=3?' lh':''}" id="arm-${i}">${i%3===0?`<span class="armhand" role="img" aria-label="In hand" title="${WP_SLOTN[i]}, in hand"></span>`:''}<button class="armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}"><span class="plus" aria-hidden="true"></span><span class="al">Grief, passives</span></button>${WP_KIND.map(([k,lab,tip],j)=>
+    const card=i=>`<div class="arm${i%3===0?' held':''}${i>=3?' lh':''}" id="arm-${i}">${i%3===0?`<span class="armhand" role="img" aria-label="In hand" title="${WP_SLOTN[i]}, in hand"></span>`:''}<button class="armadd" data-act="armopen" data-i="${i}" aria-label="Add a Grief or passives to ${WP_SLOTN[i]}"><span class="plus" aria-hidden="true"></span><span class="al">Add Grief or passives</span></button>${WP_KIND.map(([k,lab,tip],j)=>
       j===0?`<div class="field armg"><select id="arm-${i}-0" data-armg="${i}" aria-label="${WP_SLOTN[i]}: Grief, whose" title="${esc(tip)}"><option value="">Grief</option>${GRIEF_NF.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><select id="arm-${i}-0l" data-armgl="${i}" aria-label="${WP_SLOTN[i]}: Grief level"><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select></div>`
       :`<div class="field${j>=2?' armdeep':''}"><select id="arm-${i}-${j}" data-arm="${i}" data-ap="${j}" aria-label="${WP_SLOTN[i]}: ${lab}" title="${esc(tip)}">${O[k]}</select></div>`).join('')}<div class="stabs"><button data-act="armclear" data-i="${i}" aria-label="Remove the Grief and passives from ${WP_SLOTN[i]}">Remove</button></div></div>`;
-    host.innerHTML=`<h3 class="sub">Armaments</h3><div class="arms">${[0,1,2,3,4,5].map(card).join('')}</div>`;
+    host.innerHTML=`<h3 class="sub">Armaments</h3><div class="arms"><div class="flab armlab">Right hand</div>${[0,1,2].map(card).join('')}<div class="flab armlab">Left hand</div>${[3,4,5].map(card).join('')}</div>`;
   }
   A.forEach((card,i)=>{ const [nf,lv]=griefOf(card[0]), c0=$(`#arm-${i}-0`), l0=$(`#arm-${i}-0l`);
     if(c0){ c0.value=nf; c0.classList.toggle('ph0',!nf); c0.title=nf?`The ${nf}'s Grief +${lv}: `+Object.entries(WGRIEF[card[0]][2]).map(([k,v])=>`+${v} ${ABBR[k]||k}`).join(', '):'Grief'; }
@@ -4188,7 +4201,7 @@ function ovlDaySync(readAt){ const o=ovlGet(); if(!APP||!APP.overlay||!APP.overl
   if(d){ ovlDayLast=d; APP.overlay.daySync(d); } }
 function ovlPushRun(){ try{ localStorage.setItem(OVL_RUN,JSON.stringify(runCard(ovlCur()))); }catch(e){}
   if(APP&&APP.overlay&&ovlGet().on) APP.overlay.run(runCard(ovlCur())); }
-function ovlRunStatus(){ if(!appSavePath) return 'Load your save in the app: the Nightlord is read from it.';
+function ovlRunStatus(){ if(!appSavePath) return '<button class="btn lnk" data-act="loadsave">Load your save</button>: the Nightlord is read from it.';
   if(!curRun) return 'No run going on in your save right now.';
   if(!ovlCur()) return 'A Deep of Night run is starting: its Nightlord shows once the match starts.';
   const c=runCard(curRun); return `Run going on now: <b>${c.ev?'<span class="ev">Everdark</span> ':''}${esc(c.name)}</b>, ${esc(c.title)}${c.don?' · Deep of Night':''}`; }
@@ -4261,7 +4274,7 @@ const ovAccItem=(k,name,sub,tg,body)=>{ const open=ovAcc===k, id='ovacc-'+k;
 function overlayPage(){ const o=ovlGet();
   const nl=`<div class="ovnlrow"><span class="flab">Name on the card</span><div class="seg" role="group" aria-label="Name on the card"><button data-act="ovname" data-v="boss" aria-pressed="${o.nlName==='boss'}">Nightlord</button><button data-act="ovname" data-v="exp" aria-pressed="${o.nlName==='exp'}">Expedition</button><button data-act="ovname" data-v="both" aria-pressed="${o.nlName==='both'}">Both</button></div></div>
       ${o.secret?ovTgl('ov-early',!!o.early,'Deep of Night: show it before the match starts',!o.nl):''}
-      <p class="msg">Read from your save as soon as a run starts, so a hidden Nightlord isn't hidden from you. Under its name: the damage types it takes more of, then the statuses it isn't immune to, with a green bar if they build up easily, yellow if slower and red if very slowly.</p>
+      <p class="msg">Under its name: what it's weak to. Status bars: green builds up easily, yellow slower, red very slowly.</p>
       <p class="msg ovnow" id="ov-runst">${ovlRunStatus()}</p>`;
   const day=`${ovTgl('ov-dsync',o.daySync,'Sync with the save',!o.day)}${ovTgl('ov-dticks',o.dayTicks,'Timings under the bar',!o.day)}
       ${APP&&APP.overlay&&APP.overlay.dayKey?hkField('dkey','Hotkey',o.dkey,o.dkey?'Press at DAY I and at DAY II; again within 2 minutes resyncs the same day':'No hotkey: the day timer can\'t start'):''}`;
@@ -4292,7 +4305,7 @@ function zoneWarn(o){ return o.safe.a===o.safe.b?'<p class="msg bad">The safe zo
 // the Dreglord timer's part of the Overlay page
 function timerPage(o){ const full=!o.simple;
   const testWhy=!o.on?'<p class="msg">Test shows the timer on the overlay: turn on Show the overlay above first.</p>':!o.timer?'<p class="msg">Turn on the Dreglord timer to test it.</p>':'';
-  return `<div class="ovsec"><p class="msg">Press the start hotkey when the Dreglord status shows. The card tells you when touching grace is safe.</p>
+  return `<div class="ovsec"><p class="msg">Press the start hotkey when the Dreglord status shows.</p>
       <div class="ovrow">${hkField('key','Start hotkey',o.key,o.key?'Starts the timer, or resyncs it while it runs':'No hotkey: the timer can only start from Test below')}${hkField('skey','Stop hotkey',o.skey,'')}</div>
       <div class="ovrow"><div class="field"><label for="ov-cycle">Cycle, seconds</label><input id="ov-cycle" type="number" min="1" max="600" step="0.1" value="${o.cycle}"></div>
         <div class="field"><label for="ov-start">Start at, seconds</label><input id="ov-start" type="number" min="0" max="${o.cycle}" step="0.1" value="${o.start}" aria-describedby="ov-starthelp"><span class="fhelp" id="ov-starthelp">Where the timer begins when you start it</span></div></div></div>
@@ -4303,7 +4316,7 @@ function timerPage(o){ const full=!o.simple;
       <div id="ov-zwarn">${zoneWarn(o)}</div></div>
     <div class="ovsec"><h5 class="sh3">Timer look</h5>
       <div class="seg" role="group" aria-label="Look"><button data-act="ovlook" data-v="full" aria-pressed="${full}">Full</button><button data-act="ovlook" data-v="simple" aria-pressed="${!full}">Simple</button></div>
-      <p class="msg">${full?'The time, the zone and the bar, each as you set it here.':"Only the card's frame takes the zone's colour: green safe, red danger."}</p>
+      ${full?'':"<p class=\"msg\">Only the card's frame takes the zone's colour: green safe, red danger.</p>"}
       ${full?`<div class="ovshowrow">${ovTgl('ov-time',o.showTime,'Seconds')}${ovTgl('ov-zone',o.showZone,'Zone name')}${ovTgl('ov-bar',o.showBar,'Bar')}</div>`:''}
       ${full?`<div class="ovrow"><div class="field"><label for="ov-barh">Bar height</label><select id="ov-barh" ${o.showBar?'':'disabled'}>${OVL_BARS.map(([h,n])=>`<option value="${h}" ${h===o.barH?'selected':''}>${n} · ${h} px</option>`).join('')}</select></div>
         <div class="field"><label for="ov-mk">Playhead</label><select id="ov-mk" ${o.showBar?'':'disabled'}>${OVL_MK.map(([v,n])=>`<option value="${v}" ${v===o.mk?'selected':''}>${n}</option>`).join('')}</select></div></div>`:''}</div>
@@ -4427,7 +4440,7 @@ function windowSetPage(){ const s=setGet();
       <p class="fhelp">To quit, right-click the tray icon.</p></div>
     <div class="ovsec">${ovTgl('set-mintray',!!s.minTray,'Minimize to the tray')}</div>
     ${APP.autostart?`<div class="ovsec">${ovTgl('set-autostart',autoSt.on,'Start with Windows')}
-      ${ovTgl('set-autotray',autoSt.tray,'Start in the tray',!autoSt.on)}
+      <div class="tsub">${ovTgl('set-autotray',autoSt.tray,'Start in the tray',!autoSt.on)}</div>
       <p class="fhelp">${autoSt.err?`<span class="bad">Couldn't change it: ${esc(autoSt.err)}</span>`:'The overlay and backups run from the tray too.'}</p></div>`:''}`; }
 // Start with Windows: the app keeps it (the registry's Run entry and a marker file), the page only shows and changes it
 let autoSt={on:false,tray:false,err:''};
@@ -4467,13 +4480,13 @@ function feedbackSetPage(){ const bug=fb.kind==='bug';
 function discordSetPage(){ const c=dcCfg(), live=curRun&&NLORD[curRun.nl]&&curRun.team;
   return `<h4 class="spt">Discord</h4>
     <section class="dcsec"><h5>Status</h5>
-      <div class="dctop"><div class="dcside">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}
+      <div class="dctop"><div class="dcside">${ovTgl('set-dcrp',c.rp,'Show the run in my Discord status')}<div class="tsub">${ovTgl('set-dcrate',c.rp&&c.rate,'Show my Deep of Night rating',!c.rp)}</div>
         <p class="fhelp">Discord has to be open on this computer.</p></div>
         <div class="ocstage dcstg" id="dcprev">${dcPreviewHtml(c)}</div><span></span><span class="occap">${c.rp?(live?'Preview, your run now':'Preview, in a run'):'Preview · status off, nothing shown'}</span></div></section>
     <section class="dcsec"><h5>Run posts</h5>
       <div class="field"><label for="set-dchook">Channel webhook</label><div class="dchrow"><input class="search" id="set-dchook" type="${dcHookShow?'url':'password'}" spellcheck="false" autocomplete="off" data-lpignore="true" placeholder="https://discord.com/api/webhooks/…" value="${esc(c.hook)}" aria-describedby="dchookh"><button class="btn dceye" data-act="dceye" aria-pressed="${dcHookShow}" aria-label="${dcHookShow?'Hide':'Show'} the webhook" title="${dcHookShow?'Hide':'Show'} the webhook"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>${dcHookShow?'':'<path d="M3 3l18 18" stroke="currentColor" stroke-width="2"/>'}</svg></button></div><span class="fhelp" id="dchookh">In Discord: channel settings › Integrations › Webhooks › New Webhook › Copy Webhook URL</span></div>
       ${ovTgl('set-dcpost',!!(c.post&&c.hook),'Post each finished run there',!c.hook)}
-      <div class="dctest"><button class="btn sm" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button><span class="fhelp" id="dcmsg">${c.hook?'':'Paste a webhook first'}</span></div></section>`; }
+      <div class="dctest"><button class="btn" data-act="dctest" ${c.hook?'':'disabled'}>Send a test</button><span class="fhelp" id="dcmsg">${c.hook?'':'Paste a webhook first'}</span></div></section>`; }
 // the status line: who you play, against whom, and a clock from the moment the run showed up in the save
 // the same status again only once a minute (so it shows up after Discord is opened later)
 let dcLast='', dcLastAt=0;
@@ -4529,15 +4542,15 @@ function obsSetPage(){ const c=obsCfg(), OC=window.NROverlayCard, on=!!(APP&&APP
   return `<h4 class="spt">OBS</h4>
     <div class="obsprev"><div class="ocstage obstg" id="obs-prev">${OC?OC.obs(obsData()):''}</div><span class="occap">Preview</span></div>
     <div class="dcside obsside">
-      ${on?`<div class="strow">${ovTgl('set-obs',c.on,'OBS page')}${live?(obsErr?stDot('bad',"Isn't running"):obsOk?stDot('ok','Running'):stDot('wait','Starting…')):''}</div>`:'<p class="fhelp">In the Windows app.</p>'}
-      ${live&&obsErr?`<p class="fhelp twerr" role="alert">${esc(obsErr)}</p>`:''}
+      ${on?`<div class="strow">${ovTgl('set-obs',c.on,'Run the OBS page')}${live?(obsErr?stDot('bad',"Isn't running"):obsOk?stDot('ok','Running'):stDot('wait','Starting…')):''}</div>`:'<p class="fhelp">In the Windows app.</p>'}
+      ${live&&obsErr?`<p class="fhelp twerr" role="alert">${esc(obsErr)}</p>`:''}${on&&!c.on?'<p class="fhelp">Turn it on to set up the row.</p>':''}
       <div class="field"><label for="obs-url">Browser Source URL</label><div class="obsurl"><input class="search" id="obs-url" readonly value="${esc(obsUrl)}" ${live?'':'disabled'} aria-describedby="obs-help"><button class="btn" data-act="obscopy" ${live?'':'disabled'}>Copy</button></div>
         <p class="fhelp" id="obs-help">${obsHelp()}</p></div>
       ${ovTgl('obs-fr',c.frame,'Frame',!live)}
       <div class="field ovbg"><label for="obs-tr"><span>Background transparency</span><output id="obs-trv" for="obs-tr">${c.tr}%</output></label><input type="range" id="obs-tr" min="0" max="100" step="5" value="${c.tr}" ${live?'':'disabled'}></div>
       <div class="field ovbg"><label for="obs-sz"><span>Size</span><output id="obs-szv" for="obs-sz">${c.size}%</output></label><input type="range" id="obs-sz" min="50" max="200" step="10" value="${c.size}" ${live?'':'disabled'}></div>
       <div class="obshow" role="group" aria-label="What the row shows">${ovTgl('obs-sh-rate',c.show.rate,'Rating',!live)}${ovTgl('obs-sh-today',c.show.today,'Today',!live)}${ovTgl('obs-sh-nl',c.show.nl,'Nightlord',!live)}</div>
-      <div class="obstoday">${obsTodayHtml()}<button class="btn sm" data-act="obsreset">Reset</button></div>
+      <div class="obstoday">${obsTodayHtml()}<button class="btn" data-act="obsreset">Reset today</button></div>
     </div>`; }
 // ---- Settings > Twitch: the chat bot ----
 // Signs in as you (Twitch's device code: a code you enter at twitch.tv/activate) and answers in your chat:
@@ -4671,11 +4684,11 @@ const TW_READY=true;
 function twitchSetPage(){ const c=twCfg();
   if(!APP||!APP.twitch||!TW_READY) return `<h4 class="spt">Twitch</h4><p class="fhelp">In the Windows app.</p>`;
   const cm=twCmds(), what='<p class="fhelp">Answers commands in your chat, as you.</p>';
-  const cmds=`<div class="twcmds">${cm.map(x=>`<div class="twcmd">${ovTgl('twc-on-'+x.k,x.on,'')}<input class="search" id="twc-n-${x.k}" value="${esc(x.n)}" spellcheck="false" autocomplete="off" aria-label="Command for: ${esc(x.d)}"><span class="fhelp">${esc(x.d)}</span></div>`).join('')}</div>`;
+  const cmds=`<div class="twcmds">${cm.map(x=>`<div class="twcmd">${ovTgl('twc-on-'+x.k,x.on,`<span class="sr">${esc(x.n)}</span>`)}<input class="search" id="twc-n-${x.k}" value="${esc(x.n)}" spellcheck="false" autocomplete="off" aria-label="Command for: ${esc(x.d)}"><span class="fhelp">${esc(x.d)}</span></div>`).join('')}</div>`;
   const pre=(build.presets||[]).slice().sort((a,b)=>a.char.localeCompare(b.char)||a.name.localeCompare(b.name));
   const opts=sel=>(pre.some(p=>p.id===sel)?'':'<option value="" selected>Deleted preset</option>')+pre.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(twPresetName(p))}</option>`).join('');
-  const own=`<h4 class="twsub">Your commands</h4><p class="fhelp">Each one shows a preset in the chat.</p><div class="twcmds">${twCustom().map(x=>`<div class="twcmd twown">${ovTgl('twu-on-'+x.id,x.on!==false,'')}<input class="search" id="twu-n-${x.id}" value="${esc(x.n)}" spellcheck="false" autocomplete="off" aria-label="Command name"><select id="twu-p-${x.id}" aria-label="Preset it shows">${opts(x.p)}</select><button class="btn sm ghost danger" data-act="twudel" data-id="${x.id}">Remove</button></div>`).join('')}</div>
-    <div class="dctest"><button class="btn" data-act="twuadd" ${pre.length?'':'disabled'}>Add command</button>${pre.length?'':'<span class="fhelp">Save a preset first</span>'}</div>`;
+  const own=`<section class="setsec"><h5>Your commands</h5><p class="fhelp">Each one shows a preset in the chat.</p><div class="twcmds">${twCustom().map(x=>`<div class="twcmd twown">${ovTgl('twu-on-'+x.id,x.on!==false,`<span class="sr">${esc(x.n)}</span>`)}<input class="search" id="twu-n-${x.id}" value="${esc(x.n)}" spellcheck="false" autocomplete="off" aria-label="Command name"><select id="twu-p-${x.id}" aria-label="Preset it shows">${opts(x.p)}</select><button class="btn sm ghost danger" data-act="twudel" data-id="${x.id}">Remove</button></div>`).join('')}</div>
+    <div class="dctest"><button class="btn" data-act="twuadd" ${pre.length?'':'disabled'}>Add command</button>${pre.length?'':'<span class="fhelp">Save a preset first</span>'}</div></section>`;
   const st=tw.st==='In your chat'?stDot('ok','In your chat'):tw.st?stDot('wait',tw.st):stDot('off','Off');
   const body=tw.dev?`${what}<p class="twcode">Enter <b>${esc(tw.dev.user_code)}</b> at twitch.tv/activate</p>${stDot('wait','Waiting for Twitch…')}<div class="dctest"><button class="btn" data-act="twopen">Open Twitch</button><button class="btn ghost" data-act="twcancel">Cancel</button></div>`
     :c.token?`<div class="strow"><span class="twlogin">${esc(c.login)}</span>${c.on?st:stDot('off','Off')}<button class="btn sm ghost danger" data-act="twout">Disconnect</button></div>${ovTgl('set-tw',c.on,'Answer commands in my chat')}${cmds}${own}`
@@ -4786,11 +4799,11 @@ function backupsSetPage(){ if(!APP||!APP.backup) return `<h4 class="spt">Backups
         `<div class="field"><label for="${id}">${l}</label><input class="search num" id="${id}" type="number" inputmode="numeric" min="0" max="999" step="1" value="${bkAsk&&bkAsk.k===k?bkAsk.v:c[k]}"></div>`).join('')}</div>
       ${bkAsk?bkAskHtml():`<p class="fhelp">0 keeps them all. Pinned ones are never removed.</p>`}</div>
     <div class="ovsec"><div class="flab">Back up the save</div>
-      ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!c.win,'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
+      ${ovTgl('set-bkrun',!!c.run,'After each run')}${ovTgl('set-bkwin',!!(c.run||c.win),'After each victory',!!c.run)}${ovTgl('set-bkstart',!!c.start,'When the app starts')}${ovTgl('set-bkclose',!!c.close,'When the app closes')}</div>
     <div class="ovsec"><div class="bkbtns"><button class="btn pri" data-act="bknow">Back up now</button><button class="btn" data-act="bkopen">Open backups folder</button></div>
       <p class="fhelp">To restore: close the game, copy a backup over your save.</p></div>
     <div class="ovsec"><div class="flab">Backups</div><div id="bklist" class="bklist"><p class="msg">Loading…</p></div></div>
-    <h5 class="sh3">Your data</h5>${dataSetPage()}`; }
+    <section class="setsec"><h5>Your data</h5>${dataSetPage()}</section>`; }
 /* What's inside a backup: open its row to see the characters with their relics and presets, and the runs the save had.
    Read from the copy itself with the same reader as the save, once per copy. */
 const bkOpen=new Set(), bkPeekCache=new Map();
@@ -4968,7 +4981,8 @@ function mergeRuns(hs, prof){
   const keep=keepRunsN(), A=lsGet(LS_RA)||{}, cur=saveInfo&&saveInfo.name;
   let prev;
   if(cur===prof) prev=runs; else { if(cur&&runs.length) A[cur]=runs; prev=A[prof]||[]; delete A[prof]; lsSet(LS_RA,A); }
-  const m=new Map(prev.filter(r=>r&&r.v===HIST_V).map(r=>[r.n,r])); hs.forEach(r=>m.set(r.n,r));
+  // runs kept from earlier versions may hold another profile's runs (the game keeps one list for the save): only this profile's
+  const m=new Map(prev.filter(r=>r&&r.v===HIST_V&&(!r.pl||!r.pl[0]||!r.pl[0].name||!prof||r.pl[0].name===prof)).map(r=>[r.n,r])); hs.forEach(r=>m.set(r.n,r));
   const all=[...m.values()].sort((a,b)=>b.n-a.n);
   return all.slice(0,Math.max(keep,hs.length)); }
 // Settings > History > Runs to keep: 100 to 99,999 (unset: 1000)
