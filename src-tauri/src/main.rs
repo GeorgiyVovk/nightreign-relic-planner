@@ -110,17 +110,17 @@ fn save_root() -> PathBuf {
 }
 
 fn has_save_ext(p: &Path) -> bool {
-    matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("sl2") | Some("co2"))
+    matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("sl2") | Some("co2") | Some("db2"))
 }
 
-/// NR0000.sl2 (normal game) and NR0000.co2 (Seamless Co-op / alt saves); never .bak or other files.
+/// NR0000.sl2 (normal game), NR0000.co2 (Seamless Co-op / alt saves) and NR0000.db2 (the Daybreak mod); never .bak or other files.
 fn is_save_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     let (stem, ext) = match lower.rsplit_once('.') {
         Some(x) => x,
         None => return false,
     };
-    (ext == "sl2" || ext == "co2") && stem.len() == 6 && stem.starts_with("nr") && stem[2..].chars().all(|c| c.is_ascii_digit())
+    (ext == "sl2" || ext == "co2" || ext == "db2") && stem.len() == 6 && stem.starts_with("nr") && stem[2..].chars().all(|c| c.is_ascii_digit())
 }
 
 fn mtime_ms(meta: &fs::Metadata) -> f64 {
@@ -134,7 +134,8 @@ fn describe(p: &Path) -> Option<SaveInfo> {
     }
     let file = p.file_name()?.to_string_lossy().to_string();
     let folder = p.parent().and_then(|d| d.file_name()).map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-    let kind = if file.to_ascii_lowercase().ends_with(".co2") { "seamless" } else { "normal" };
+    let lf = file.to_ascii_lowercase();
+    let kind = if lf.ends_with(".co2") { "seamless" } else if lf.ends_with(".db2") { "daybreak" } else { "normal" };
     Some(SaveInfo { path: p.to_string_lossy().to_string(), file, folder, kind: kind.into(), mtime: mtime_ms(&meta), size: meta.len() })
 }
 
@@ -200,7 +201,7 @@ fn read_save(path: String, state: State<AppState>) -> Result<Response, String> {
 
 #[tauri::command]
 async fn pick_save(app: AppHandle, state: State<'_, AppState>) -> Result<Option<SaveInfo>, String> {
-    let mut dlg = app.dialog().file().set_title("Pick a Nightreign save").add_filter("Nightreign save", &["sl2", "co2"]);
+    let mut dlg = app.dialog().file().set_title("Pick a Nightreign save").add_filter("Nightreign save", &["sl2", "co2", "db2"]);
     let root = save_root();
     if root.is_dir() {
         dlg = dlg.set_directory(root);
@@ -208,7 +209,7 @@ async fn pick_save(app: AppHandle, state: State<'_, AppState>) -> Result<Option<
     let Some(chosen) = dlg.blocking_pick_file() else { return Ok(None) };
     let p = chosen.into_path().map_err(|e| e.to_string())?;
     if !has_save_ext(&p) {
-        return Err("Pick a .sl2 or .co2 save".into());
+        return Err("Pick a .sl2, .co2 or .db2 save".into());
     }
     if let Ok(mut picked) = state.picked.lock() {
         if !picked.contains(&p) {
@@ -1932,6 +1933,7 @@ mod tests {
     fn save_names() {
         assert!(is_save_name("NR0000.sl2"));
         assert!(is_save_name("NR0000.co2"));
+        assert!(is_save_name("NR0000.db2"));
         assert!(is_save_name("nr0001.SL2"));
         assert!(!is_save_name("NR0000.sl2.bak"));
         assert!(!is_save_name("NRBossArenaProgression.sl2"));

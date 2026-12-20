@@ -1299,7 +1299,7 @@ body{background:radial-gradient(900px 520px at 70% 108%,color-mix(in srgb,var(--
     </div>
     <div class="libsearch"><label for="libq">Search effects <span>· a comma adds another effect</span></label>
     <input class="search" id="libq" type="search" placeholder="aff atk 2, vigor" autocomplete="off"></div>
-    <input type="file" id="savefile" accept=".sl2,.co2" hidden>
+    <input type="file" id="savefile" accept=".sl2,.co2,.db2" hidden>
     <div id="library"></div>
   </section>
 </main>
@@ -4035,11 +4035,11 @@ function openSaveDlg(st){
   st=st||{step:'intro'}; let body=''; endBusyToast();
   if(APP && st.step==='intro'){ openSaveDlg({step:'busy',msg:'Looking for your saves…'}); APP.listSaves().then(r=>{ appSaves=r.saves||[]; openSaveDlg({step:'applist',root:r.root}); }).catch(()=>openSaveDlg({step:'applist'})); return; }
   if(st.step==='applist') body=`<p class="msg" style="margin:0">Pick a save. The app keeps an eye on it and updates your relics every time the game saves. Relics you made by hand are replaced. The save itself is only read, never changed.</p>
-    ${appSaves.length?`<div class="savelist">${appSaves.map((x,i)=>`<button class="saveitem" data-act="appsave" data-i="${i}"><b>${x.kind==='seamless'?'Seamless Co-op':'Normal game'}</b><span class="mono">${esc(x.file)}</span><span class="msg">${esc(new Date(x.mtime).toLocaleString())}</span></button>`).join('')}</div>`:`<p class="msg bad" style="margin:0">No saves found${st.root?` in ${esc(st.root)}`:''}.</p>`}
+    ${appSaves.length?`<div class="savelist">${appSaves.map((x,i)=>`<button class="saveitem" data-act="appsave" data-i="${i}"><b>${x.kind==='seamless'?'Seamless Co-op':x.kind==='daybreak'?'Daybreak':'Normal game'}</b><span class="mono">${esc(x.file)}</span><span class="msg">${esc(new Date(x.mtime).toLocaleString())}</span></button>`).join('')}</div>`:`<p class="msg bad" style="margin:0">No saves found${st.root?` in ${esc(st.root)}`:''}.</p>`}
     <div class="dh"><span></span><button class="btn" data-act="apppick">Browse…</button></div>`;
   else if(st.step==='intro') body=`<p class="msg" style="margin:0">Pick your save file. Everything in My relics, including relics you made by hand, is replaced with what's in the save. The file itself is only read here in the browser, never changed.</p>
     <div class="field"><label for="savepath">Save folder: paste this into the address bar of the file window</label><div class="efrow"><input class="search mono" id="savepath" readonly value="%APPDATA%\\Nightreign"><button class="btn sm" data-act="copypath">Copy</button></div></div>
-    <p class="msg" style="margin:0">Inside it, open the folder named with your Steam ID and pick <b>NR0000.sl2</b>. For Seamless Co-op pick the <b>.co2</b> file next to it.</p>
+    <p class="msg" style="margin:0">Inside it, open the folder named with your Steam ID and pick <b>NR0000.sl2</b>. For Seamless Co-op pick the <b>.co2</b> file next to it, for Daybreak the <b>.db2</b>.</p>
     <div class="dh"><span></span><button class="btn pri" data-act="choosesave" data-autofocus>Choose save file</button></div>`;
   else if(st.step==='menu'){ const cur=saveInfo||{};
     body=`<p class="msg" style="margin:0">Loaded <b>${esc(cur.name||'profile')}</b>${cur.file?` from ${esc(cur.file)}`:''}${cur.at?`, ${esc(new Date(cur.at).toLocaleString())}`:''}.${lastProfiles.length?'':' To switch profiles, load the save again.'}</p>`
