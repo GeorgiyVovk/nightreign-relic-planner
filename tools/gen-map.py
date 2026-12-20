@@ -47,7 +47,7 @@ BASEMENT = {4681: 'Black Knife Assassin', 4682: 'Red Wolf of Radagon', 4686: 'Le
             4688: 'Royal Revenant', 4691: 'Grafted Scion', 4695: 'Ancient Hero of Zamor'}
 COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
 # an evergaol's prisoner, by its piece and variation: only the ones seen felled so far
-EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Swordstress',
+EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Warriors',
             (4670, 0): 'Dragonkin Soldier', (4670, 1): 'Godskin Apostle', (4670, 2): 'Godskin Noble', (4670, 3): 'Crucible Knight',
             (4650, 2): 'Omen', (4670, 4): 'Crucible Knight', (4680, 0): 'Death Rite Bird',
             (4650, 5): 'Beastly Brigade', (4680, 1): 'Ancient Dragon'}
