@@ -296,7 +296,7 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .saveitem .msg{grid-column:1 / -1}
 .savepill button{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}
 .savepill button:hover{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
-.savepill .nm{font-weight:600;color:var(--fg)}
+.savepill .nm{color:var(--fg)}
 .savepill .fl{color:var(--bad);font-weight:600}
 .savepill .fl:hover{color:var(--bad)}
 .savepill .live{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
@@ -3050,7 +3050,7 @@ function renderSavePill(){
   if(!saveRelics.length){ sp.innerHTML=`<button class="nm" data-act="loadsave" title="Pull your relics from the game's save file">Load save</button>`; return; }
   const k=flaggedCount(), live=APP&&appSavePath?appSavePath.split(/[\\/]/).pop():'';
   const fn=(saveInfo&&saveInfo.file)||'';
-  sp.innerHTML=`${live?`<i class="live" title="Live: your relics update by themselves every time the game saves"></i>`:''}${fn?`<button class="fn" data-act="pillprof" title="Switch profile or load another save">${esc(fn)}</button><span class="sep" aria-hidden="true"></span>`:''}<button class="nm" data-act="pillprof" title="Switch profile or load another save">${esc((saveInfo&&(saveInfo.name||saveInfo.file))||'Save')}</button><span>·</span><button data-act="pillall" title="Show all your relics">${saveRelics.length} relics</button>${k?`<span>·</span><button data-act="pillflag" class="fl" title="Show flagged relics">${k} flagged</button>`:''}${APP&&APP.backup&&appSavePath?'<span class="sep" aria-hidden="true"></span><button class="bkseg" id="bkchip" data-act="bknow"></button>':''}`;
+  sp.innerHTML=`${live?`<i class="live" title="Live: your relics update by themselves every time the game saves"></i>`:''}${fn?`<button class="fn" data-act="pillfile" title="Pick another save file">${esc(fn)}</button><span class="sep" aria-hidden="true"></span>`:''}<button class="nm" data-act="pillprof" title="Switch profile">${esc((saveInfo&&(saveInfo.name||saveInfo.file))||'Save')}</button><span>·</span><button data-act="pillall" title="Show all your relics">${saveRelics.length} relics</button>${k?`<span>·</span><button data-act="pillflag" class="fl" title="Show flagged relics">${k} flagged</button>`:''}${APP&&APP.backup&&appSavePath?'<span class="sep" aria-hidden="true"></span><button class="bkseg" id="bkchip" data-act="bknow"></button>':''}`;
   renderBkChip();
 }
 const flaggedCount = () => saveRelics.reduce((n,r)=>n+(r.bad&&r.bad.length?1:0),0);
@@ -4061,8 +4061,9 @@ async function onSaveFile(file){
     const slots=(await parseSave(await file.arrayBuffer())).filter(x=>x.relics.length);
     if(!slots.length) throw new SaveParseError('No relics found in this save.');
     lastProfiles=slots;
-    if(slots.length>1){ pendingSave=slots; openSaveDlg({step:'pick',slots}); return; }
-    await importSaveSlot(slots[0]);
+    const pf=profForFile(lastFile), seen=slots.length>1&&pf&&slots.find(x=>x.name===pf);   // the profile last open in this file
+    if(slots.length>1&&!seen){ pendingSave=slots; openSaveDlg({step:'pick',slots}); return; }
+    await importSaveSlot(seen||slots[0]);
   }catch(e){ openSaveDlg({step:'error',msg:e instanceof SaveParseError?e.message:"Couldn't read this file. Pick NR0000.sl2 from the Nightreign save folder."}); }
 }
 // the save's presets replace the ones from an earlier load; presets made in the planner stay
@@ -4099,6 +4100,7 @@ async function importSaveSlot(slot, opt={}){
   }
   const hs=slot.hist||[]; lastRowsSig=JSON.stringify([rows,slot.presets||[]]);
   try{ localStorage.setItem(LS_PROF,slot.name||''); }catch(e){}   // the profile you chose: restarts and reloads open this one
+  profForFile(lastFile,slot.name);   // and per save file: picking that file again opens it
   closeOv(); toast(`Loading ${slot.name}: ${rows.length} relics…`,'busy');   // the dialog goes at once; storing takes a moment
   if(hs.length){ setRuns(mergeRuns(hs,slot.name),Date.now()); await storeRuns(); }
   const err=await storeSaveRows(rows,info);
@@ -4130,6 +4132,8 @@ async function loadAppSave(p, opt={}){
     // picked, else take the one you played your last run on (not just the first one in the save)
     let mine=''; try{ mine=localStorage.getItem(LS_PROF)||''; }catch(e){}
     let slot=slots.length===1?slots[0]:opt.quiet?((mine&&slots.find(x=>x.name===mine))||lastPlayed(slots)||(saveInfo&&slots.find(x=>x.name===saveInfo.name))||slots[0]):null;
+    // a file you picked yourself opens the profile you last had open in it; asks only the first time
+    if(!slot){ const pf=profForFile(lastFile); slot=pf&&slots.find(x=>x.name===pf)||null; }
     if(!slot){ pendingSave=slots; openSaveDlg({step:'pick',slots}); return; }
     await importSaveSlot(slot,{quiet:!!opt.quiet}); bkAfterLoad();
   }catch(e){
@@ -4139,6 +4143,9 @@ async function loadAppSave(p, opt={}){
 }
 // overlay (desktop app only): settings live in localStorage, which the overlay window shares
 const OVL_KEY='nr-overlay', OVL_RUN='nr-overlay-run', LS_PROF='nrp.profile';
+// the profile last opened in each save file ({'NR0000.db2': 'BadRedMan', ...}): picking that file opens it again
+function profForFile(file,name){ if(!file) return ''; let m={}; try{ m=JSON.parse(localStorage.getItem('nrp.profByFile')||'{}')||{}; }catch(e){}
+  if(name===undefined) return m[file]||''; m[file]=name||''; try{ localStorage.setItem('nrp.profByFile',JSON.stringify(m)); }catch(e){} return m[file]; }
 // Hotkeys are any key, with Ctrl, Alt, Shift or Win if you like, written as the app registers them: "F8", "Ctrl+Shift+KeyO".
 const HK_OK=/^((Ctrl|Alt|Shift|Super)\+)*[A-Za-z][A-Za-z0-9]*$/;
 const keyName=k=>!k?'Off':k.split('+').map(t=>t==='Super'?'Win':t.replace(/^Key(?=[A-Z]$)/,'').replace(/^Digit(?=\d$)/,'').replace(/^Numpad/,'Num ').replace(/^Arrow/,'')).join(' + ');
@@ -5175,6 +5182,7 @@ document.addEventListener('click', async ev=>{
   if(a==='pillflag'&&!flaggedCount()){ toast('No flagged relics: none of your relics look edited.'); return; }
   if(a==='pillall'||a==='pillflag'){ ui.lf=a==='pillflag'?'f':'all'; ui.q=''; const q=$('#libq'); if(q) q.value=''; ui.limit=60; renderLibrary();
     if(curPage()!=='library'){ history.pushState(null,'',location.pathname+location.search+'#relics'); showPage(); } window.scrollTo(0,0); return; }
+  if(a==='pillfile'){ openSaveDlg({step:'intro'}); return; }   // the file name: pick a save file
   if(a==='pillprof'){ pendingSave=lastProfiles.length>1?lastProfiles:null; openSaveDlg({step:'menu'}); return; }
   if(a==='presetdlg'){ openPresetDlg(); return; }
   if(a==='settings'||a==='overlay'){ openSettings(upd.st==='new'?'updates':null); return; }
