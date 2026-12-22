@@ -1027,7 +1027,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .rtlc .tl-pop .gitem.gw{border:1px solid var(--rc,var(--line2));padding:8px;background:var(--surface)}
 .rtlc .tl-pop ul.gfx{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.4;color:var(--fg)}
 .rtlc .tl-pop .msg{margin:8px 0 0;font-size:12px}
-.rtlc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;max-width:960px}
+.rtlc{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 32px}
 @media (max-width:560px){.rtlc{grid-template-columns:minmax(0,1fr)}}
 .rtlc h5{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--fg)}
 .rtlc h5 time,.rtlc ol > li > time{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12px;font-weight:400;color:var(--muted)}
@@ -2762,8 +2762,8 @@ function histTimeline(r){
     return best||(pat.castle&&Math.hypot(pat.castle.x-x,pat.castle.y-y)<90?'Castle boss':''); };
   // what the app has no name for, as in the gear window: said so, its id on hover
   const unk=(what,id)=>`<span class="unk" title="Not in the game data the app has (${what} ${id})">Unknown ${what}</span>`;
-  // the nights and the Nightlord are rows of their own, in their day's column
-  const ev=tl.p.filter(p=>p[0]===1||p[0]===3||p[0]===4).map(p=>({t:p[1],h:TL_PH[p[0]],c:'tl-ph'}));
+  // the nights are rows of their own, in their day's column
+  const ev=tl.p.filter(p=>p[0]===1||p[0]===3).map(p=>({t:p[1],h:TL_PH[p[0]],c:'tl-ph'}));
   let n1=0;
   for(const [t,id,boss,x,y] of tl.k){
     let h;
@@ -2780,8 +2780,8 @@ function histTimeline(r){
   if(!r.win){ const by=tl.by&&ENEMY[tl.by]; ev.push({t:r.dur||((ev[ev.length-1]||{}).t||0),h:`<span class="tl-lost">Defeat</span>${by?' · '+esc(by):''}`,c:'tl-end'}); }
   else ev.push({t:r.dur||0,h:'<span class="tl-win">Victory</span>',c:'tl-end'});
   ev.sort((a,b)=>a.t-b.t||(a.c==='tl-end')-(b.c==='tl-end'));
-  // two columns: Day I with Night I, Day II with Night II and then the Nightlord
-  const cols=[['Day I',0,tD2==null?Infinity:tD2,''],...(tD2!=null?[['Day II',tD2,Infinity,runTime(tD2)]]:[])];
+  // a column per day: Day I with Night I, Day II with Night II, Day III the Nightlord
+  const cols=[['Day I',0,tD2==null?Infinity:tD2,''],...(tD2!=null?[['Day II',tD2,tF==null?Infinity:tF,runTime(tD2)]]:[]),...(tF!=null?[['Day III',tF,Infinity,runTime(tF)]]:[])];
   const li=e=>`<li class="${e.c}"><time>${runTime(e.t)}</time><span>${e.h}</span></li>`;
   return `<details class="rtl" data-run="${r.n}"${tlOpen.has(r.n)?' open':''}><summary><span class="tl-lbl">Timeline<svg class="chev" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span></summary><div class="rtlc">${cols.map(([nm,a,b,start])=>{ const list=ev.filter(e=>e.t>=a&&e.t<b||(e.c==='tl-end'&&b===Infinity&&e.t>=a));
     return `<section><h5>${nm}${start?`<time>${start}</time>`:''}</h5><ol>${list.map(li).join('')||'<li class="tl-ph"><span>Nothing logged</span></li>'}</ol></section>`; }).join('')}</div></details>`;
@@ -2810,7 +2810,7 @@ function openPlayerDlg(n,i){
   const tabs=r.pl.length>1?`<div class="tabs ptabs" role="tablist" aria-label="Player">${r.pl.map((q,j)=>`<button role="tab" data-act="hplayer" data-run="${r.n}" data-p="${j}" aria-pressed="${j===i}" aria-selected="${j===i}"${j===i?' data-focusnow':''}><span class="pnf">${nfName(q.ch)}</span><span class="pnick">${esc(q.name)}</span>${j&&playerEdited(q)?'<span class="pnick redit">Edited relics</span>':''}</button>`).join('')}</div>`:'';
   const res=r.win?'Victory':'Defeat on '+dayName(r.day);
   openOv(`<div class="dlg pdlg" role="dialog" aria-modal="true" aria-label="${esc(p.name)}: gear"><div class="dh"><div class="pdh"><h3>${esc(runNl(r))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}</small></h3><span class="msg"><span class="${r.win?'pwin':'ploss'}">${res}</span> · ${runDate(r.t)}${r.seed!=null?` · Seed ${r.seed}`:''}</span></div><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"${tabs?'':' data-autofocus'}></button></div>${tabs}
-    <div class="pstat">${tabs?'':`<span><b>${esc(p.name)}</b> ${nfName(p.ch)}</span>`}<span>Lv <b>${p.lv}</b></span><span><b>${p.kills}</b> kills</span><span><b>${int(p.runes)}</b> runes</span><button class="btn sm pcalc" data-act="runcalc" data-run="${r.n}" data-p="${i}" title="Put ${esc(p.name)}'s relics, talismans and weapons from this run on the Build page and in the Damage calculator">Try this build</button></div><div class="rpl pgear">${histGear(p)}</div></div>`);
+    <div class="pstat">${tabs?'':`<span><b>${esc(p.name)}</b> ${nfName(p.ch)}</span>`}<span>Lv <b>${p.lv}</b></span><span><b>${p.kills}</b> kills</span><span><b>${int(p.runes)}</b> runes</span>${p.fl!=null?`<span><b>${p.fl}</b> ${p.fl===1?'flask':'flasks'}</span>`:''}<button class="btn sm pcalc" data-act="runcalc" data-run="${r.n}" data-p="${i}" title="Put ${esc(p.name)}'s relics, talismans and weapons from this run on the Build page and in the Damage calculator">Try this build</button></div><div class="rpl pgear">${histGear(p)}</div></div>`);
 }
 // History (the runs) and Stats (totals, the rating chart and the tables) share the two filters
 // the Add filter menu: under the button, or under the chip being changed; first item (or the search) focused
