@@ -635,7 +635,19 @@ fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 /// A backup is a folder named by when and why it was made ("2026.12.03_10-55_manual", so they sort by name) holding the save under its own
-/// name (NR0000.sl2), so putting it back is copying that file over. The list keys it as "folder/NR0000.sl2".
+/// name (NR0000.sl2), so putting it back is copying that file over. Each game's save has its own folder for them (Vanilla, Seamless,
+/// Daybreak). The list keys it as "Vanilla/folder/NR0000.sl2".
+fn bk_kind(file: &str) -> &'static str {
+    let f = file.to_ascii_lowercase();
+    if f.ends_with(".co2") {
+        "Seamless"
+    } else if f.ends_with(".db2") {
+        "Daybreak"
+    } else {
+        "Vanilla"
+    }
+}
+
 fn bk_path(dir: &Path, key: &str) -> PathBuf {
     key.split('/').fold(dir.to_path_buf(), |p, part| p.join(part))
 }
@@ -669,7 +681,8 @@ fn load_index(dir: &Path) -> BTreeMap<String, BackupMeta> {
     // "NR0000 2026-12-01 03-26-05 manual.sl2", "2026-12-01 03-26-05/", "03.12.2026_10-55_manual/", "03.12.2026 10-55 manual/",
     // "2026.12.03 10-55 manual (2) pinned/" (spaces, up to 0.106)
     let new_fmt = |f: &str| f.len() >= 10 && f.as_bytes()[..10].iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == b'.' } else { c.is_ascii_digit() });
-    let old_fmt = |k: &str| !k.contains('/') || !k.split('/').next().is_some_and(|f| new_fmt(f) && !f.contains(' '));
+    let in_kind = |k: &str| k.split('/').count() == 3 && matches!(k.split('/').next(), Some("Vanilla" | "Seamless" | "Daybreak"));
+    let old_fmt = |k: &str| !in_kind(k) && (!k.contains('/') || !k.split('/').next().is_some_and(|f| new_fmt(f) && !f.contains(' ')));
     let flat: Vec<String> = idx.keys().filter(|k| old_fmt(k)).cloned().collect();
     let mut moved = false;
     for old in flat {
@@ -702,6 +715,21 @@ fn load_index(dir: &Path) -> BTreeMap<String, BackupMeta> {
         } else {
             idx.insert(old, m);
         }
+    }
+    // copies from before 0.114.61 ("folder/NR0000.sl2") move into their game's folder
+    let flat2: Vec<String> = idx.keys().filter(|k| !in_kind(k) && k.split('/').count() == 2).cloned().collect();
+    for old in flat2 {
+        let Some(m) = idx.remove(&old) else { continue };
+        let (folder, file) = old.split_once('/').unwrap_or((&old, ""));
+        let kind = bk_kind(file);
+        let to = bk_folder(&dir.join(kind), folder);
+        let key = format!("{}/{}/{}", kind, to, file);
+        if fs::create_dir_all(dir.join(kind)).is_ok() && fs::rename(dir.join(folder), dir.join(kind).join(&to)).is_ok() {
+            idx.insert(key, m);
+        } else {
+            idx.insert(old, m);
+        }
+        moved = true;
     }
     // copies the player deleted by hand leave the list
     idx.retain(|key, _| bk_path(dir, key).is_file());
@@ -757,10 +785,14 @@ fn is_manual(m: &BackupMeta) -> bool {
 
 /// Removes the oldest copies past their limit (0 = no limit): automatic ones (runs, victories, start, close) past `max`,
 /// the ones made by hand (the button, the tray) past `max_manual`. Pinned ones never go and count toward neither.
+/// Each save has its own limits: copies of the Daybreak save don't push out the vanilla save's.
 fn prune(dir: &Path, idx: &mut BTreeMap<String, BackupMeta>, max: u32, max_manual: u32) {
-    for (manual, limit) in [(false, max), (true, max_manual)] {
-        if limit > 0 {
-            prune_some(dir, idx, limit, |m| is_manual(m) == manual);
+    let srcs: std::collections::BTreeSet<String> = idx.values().map(|m| m.src.clone()).collect();
+    for src in srcs {
+        for (manual, limit) in [(false, max), (true, max_manual)] {
+            if limit > 0 {
+                prune_some(dir, idx, limit, |m| m.src == src && is_manual(m) == manual);
+            }
         }
     }
 }
@@ -795,8 +827,9 @@ fn do_backup(app: &AppHandle, src: &Path, reason: &str, label: &str, max: u32, t
     }
     let at = now_ms();
     let file = src.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "NR0000.sl2".into());
-    let folder = bk_folder(&dir, &folder_name(&stamp_name(at, tz_min), reason));
-    fs::create_dir_all(dir.join(&folder)).map_err(|e| e.to_string())?;
+    let kind = bk_kind(&file);
+    let folder = format!("{}/{}", kind, bk_folder(&dir.join(kind), &folder_name(&stamp_name(at, tz_min), reason)));
+    fs::create_dir_all(bk_path(&dir, &folder)).map_err(|e| e.to_string())?;
     let name = format!("{}/{}", folder, file);
     fs::write(bk_path(&dir, &name), &bytes).map_err(|e| e.to_string())?;
     idx.insert(name.clone(), BackupMeta { src: src_s, label: label.into(), reason: reason.into(), at, hash, pinned: false });
@@ -867,12 +900,14 @@ fn backup_pin(name: String, pinned: bool, app: AppHandle) -> Result<String, Stri
     let mut m = idx.remove(&name).ok_or("No such backup")?;
     m.pinned = pinned;
     let mut key = name.clone();
-    if let Some((folder, file)) = name.split_once('/') {
+    if let Some((path, file)) = name.rsplit_once('/') {
+        let (kind, folder) = path.rsplit_once('/').map(|(k, f)| (Some(k), f)).unwrap_or((None, path));
+        let base = kind.map(|k| bk_path(&dir, k)).unwrap_or_else(|| dir.clone());
         let want = pin_folder(folder, pinned);
         if want != folder {
-            let to = bk_folder(&dir, &want);
-            if fs::rename(dir.join(folder), dir.join(&to)).is_ok() {
-                key = format!("{}/{}", to, file);
+            let to = bk_folder(&base, &want);
+            if fs::rename(base.join(folder), base.join(&to)).is_ok() {
+                key = match kind { Some(k) => format!("{}/{}/{}", k, to, file), None => format!("{}/{}", to, file) };
             }
         }
     }
@@ -1844,6 +1879,7 @@ mod tests {
         assert_eq!(pin_folder("2026.12.03_10-55_manual", true), "2026.12.03_10-55_manual_pinned");
         assert_eq!(pin_folder("2026.12.03_10-55_manual_2_pinned", false), "2026.12.03_10-55_manual_2");
         assert_eq!(pin_folder("2026.12.03_10-55_run_pinned", true), "2026.12.03_10-55_run_pinned");
+        assert_eq!((bk_kind("NR0000.sl2"), bk_kind("NR0000.co2"), bk_kind("NR0000.DB2")), ("Vanilla", "Seamless", "Daybreak"));
         // hand-made copies have their own limit (0 = all stay), automatic ones theirs
         let mut km = BTreeMap::new();
         for i in 0..4 {
@@ -1858,8 +1894,17 @@ mod tests {
         let mut b = km.clone();
         prune(&tmp, &mut b, 1, 1);
         assert_eq!(b.keys().cloned().collect::<Vec<_>>(), vec!["m2.sl2", "m3.sl2"]);
+        // each save its own limit
+        let mut two = BTreeMap::new();
+        for i in 0..4 {
+            let n = format!("s{}.sl2", i);
+            fs::write(tmp.join(&n), b"x").unwrap();
+            two.insert(n, BackupMeta { at: i as f64, reason: "run".into(), src: if i < 2 { "NR0000.sl2".into() } else { "NR0000.db2".into() }, ..Default::default() });
+        }
+        prune(&tmp, &mut two, 1, 0);
+        assert_eq!(two.keys().cloned().collect::<Vec<_>>(), vec!["s1.sl2", "s3.sl2"]);
         let _ = fs::remove_dir_all(&tmp);
-        // copies live in folders under the save's own name; an old flat copy moves into one; pruning drops the folder
+        // copies live in folders under the save's own name, in their game's folder (Vanilla, Seamless, Daybreak); an old flat copy moves into one; pruning drops the folder
         let tmp = std::env::temp_dir().join(format!("nrp-bkf-{}", std::process::id()));
         fs::create_dir_all(&tmp).unwrap();
         fs::write(tmp.join("NR0000 2026-12-01 03-26-05 manual.sl2"), b"old").unwrap();
@@ -1867,11 +1912,11 @@ mod tests {
         idx.insert("NR0000 2026-12-01 03-26-05 manual.sl2".to_string(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "manual".into(), at: 1.0, ..Default::default() });
         save_index(&tmp, &idx);
         let idx = load_index(&tmp);
-        assert_eq!(idx.keys().cloned().collect::<Vec<_>>(), vec!["2026.12.01_03-26_manual/NR0000.sl2"]);
-        assert_eq!(fs::read(tmp.join("2026.12.01_03-26_manual").join("NR0000.sl2")).unwrap(), b"old");
+        assert_eq!(idx.keys().cloned().collect::<Vec<_>>(), vec!["Vanilla/2026.12.01_03-26_manual/NR0000.sl2"]);
+        assert_eq!(fs::read(tmp.join("Vanilla").join("2026.12.01_03-26_manual").join("NR0000.sl2")).unwrap(), b"old");
         assert_eq!(folder_name("2026-12-03 10-55-12", "tray"), "2026.12.03_10-55_manual");
         assert_eq!(folder_name("2026-12-03 10-55-12", "win"), "2026.12.03_10-55_win");
-        assert_eq!(bk_folder(&tmp, "2026.12.01_03-26_manual"), "2026.12.01_03-26_manual_2");
+        assert_eq!(bk_folder(&tmp.join("Vanilla"), "2026.12.01_03-26_manual"), "2026.12.01_03-26_manual_2");
         // a 0.88.0 folder ("2026-12-02 09-15-30") gets the new name too
         fs::create_dir_all(tmp.join("2026-12-02 09-15-30")).unwrap();
         fs::write(tmp.join("2026-12-02 09-15-30").join("NR0000.sl2"), b"mid").unwrap();
@@ -1879,10 +1924,10 @@ mod tests {
         i2.insert("2026-12-02 09-15-30/NR0000.sl2".into(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "win".into(), at: 0.5, ..Default::default() });
         save_index(&tmp, &i2);
         let i2 = load_index(&tmp);
-        assert!(i2.contains_key("2026.12.02_09-15_win/NR0000.sl2") && !tmp.join("2026-12-02 09-15-30").exists());
+        assert!(i2.contains_key("Vanilla/2026.12.02_09-15_win/NR0000.sl2") && !tmp.join("2026-12-02 09-15-30").exists());
         let mut i2 = i2;
-        i2.remove("2026.12.02_09-15_win/NR0000.sl2");
-        let _ = fs::remove_dir_all(tmp.join("2026.12.02_09-15_win"));
+        i2.remove("Vanilla/2026.12.02_09-15_win/NR0000.sl2");
+        let _ = fs::remove_dir_all(tmp.join("Vanilla").join("2026.12.02_09-15_win"));
         save_index(&tmp, &i2);
         fs::create_dir_all(tmp.join("02.12.2026_08-00_run")).unwrap();
         fs::write(tmp.join("02.12.2026_08-00_run").join("NR0000.sl2"), b"u").unwrap();
@@ -1890,9 +1935,9 @@ mod tests {
         i3.insert("02.12.2026_08-00_run/NR0000.sl2".into(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "run".into(), at: 0.4, ..Default::default() });
         save_index(&tmp, &i3);
         let mut i3 = load_index(&tmp);
-        assert!(i3.contains_key("2026.12.02_08-00_run/NR0000.sl2") && !tmp.join("02.12.2026_08-00_run").exists());
-        i3.remove("2026.12.02_08-00_run/NR0000.sl2");
-        let _ = fs::remove_dir_all(tmp.join("2026.12.02_08-00_run"));
+        assert!(i3.contains_key("Vanilla/2026.12.02_08-00_run/NR0000.sl2") && !tmp.join("02.12.2026_08-00_run").exists());
+        i3.remove("Vanilla/2026.12.02_08-00_run/NR0000.sl2");
+        let _ = fs::remove_dir_all(tmp.join("Vanilla").join("2026.12.02_08-00_run"));
         save_index(&tmp, &i3);
         fs::create_dir_all(tmp.join("02.12.2026 07-30 close")).unwrap();
         fs::write(tmp.join("02.12.2026 07-30 close").join("NR0000.sl2"), b"d").unwrap();
@@ -1900,9 +1945,9 @@ mod tests {
         i4.insert("02.12.2026 07-30 close/NR0000.sl2".into(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "close".into(), at: 0.3, ..Default::default() });
         save_index(&tmp, &i4);
         let mut i4 = load_index(&tmp);
-        assert!(i4.contains_key("2026.12.02_07-30_close/NR0000.sl2"), "{:?}", i4.keys().collect::<Vec<_>>());
-        i4.remove("2026.12.02_07-30_close/NR0000.sl2");
-        let _ = fs::remove_dir_all(tmp.join("2026.12.02_07-30_close"));
+        assert!(i4.contains_key("Vanilla/2026.12.02_07-30_close/NR0000.sl2"), "{:?}", i4.keys().collect::<Vec<_>>());
+        i4.remove("Vanilla/2026.12.02_07-30_close/NR0000.sl2");
+        let _ = fs::remove_dir_all(tmp.join("Vanilla").join("2026.12.02_07-30_close"));
         save_index(&tmp, &i4);
         // a folder from up to 0.106 (spaces) gets underscores
         fs::create_dir_all(tmp.join("2026.12.03 10-55 manual (2) pinned")).unwrap();
@@ -1911,20 +1956,32 @@ mod tests {
         i5.insert("2026.12.03 10-55 manual (2) pinned/NR0000.sl2".into(), BackupMeta { src: "C:/x/NR0000.sl2".into(), reason: "manual".into(), at: 0.2, pinned: true, ..Default::default() });
         save_index(&tmp, &i5);
         let mut i5 = load_index(&tmp);
-        assert!(i5.contains_key("2026.12.03_10-55_manual_2_pinned/NR0000.sl2") && !tmp.join("2026.12.03 10-55 manual (2) pinned").exists(), "{:?}", i5.keys().collect::<Vec<_>>());
-        i5.remove("2026.12.03_10-55_manual_2_pinned/NR0000.sl2");
-        let _ = fs::remove_dir_all(tmp.join("2026.12.03_10-55_manual_2_pinned"));
+        assert!(i5.contains_key("Vanilla/2026.12.03_10-55_manual_2_pinned/NR0000.sl2") && !tmp.join("2026.12.03 10-55 manual (2) pinned").exists(), "{:?}", i5.keys().collect::<Vec<_>>());
+        i5.remove("Vanilla/2026.12.03_10-55_manual_2_pinned/NR0000.sl2");
+        let _ = fs::remove_dir_all(tmp.join("Vanilla").join("2026.12.03_10-55_manual_2_pinned"));
         save_index(&tmp, &i5);
+        // a Daybreak copy from before 0.114.61 goes to the Daybreak folder
+        fs::create_dir_all(tmp.join("2026.12.05_10-00_run")).unwrap();
+        fs::write(tmp.join("2026.12.05_10-00_run").join("NR0000.db2"), b"db").unwrap();
+        let mut i6 = load_index(&tmp);
+        i6.insert("2026.12.05_10-00_run/NR0000.db2".into(), BackupMeta { src: "C:/x/NR0000.db2".into(), reason: "run".into(), at: 0.1, ..Default::default() });
+        save_index(&tmp, &i6);
+        let mut i6 = load_index(&tmp);
+        assert_eq!(fs::read(tmp.join("Daybreak").join("2026.12.05_10-00_run").join("NR0000.db2")).unwrap(), b"db", "{:?}", i6.keys().collect::<Vec<_>>());
+        i6.remove("Daybreak/2026.12.05_10-00_run/NR0000.db2").expect("keyed in its folder");
+        let _ = fs::remove_dir_all(tmp.join("Daybreak"));
+        save_index(&tmp, &i6);
         let mut idx = load_index(&tmp);
         prune(&tmp, &mut idx, 0, 0);
         assert_eq!(idx.len(), 1, "0 keeps everything");
-        idx.get_mut("2026.12.01_03-26_manual/NR0000.sl2").unwrap().at = 1.0;
+        idx.get_mut("Vanilla/2026.12.01_03-26_manual/NR0000.sl2").unwrap().at = 1.0;
         let mut more = idx.clone();
         fs::create_dir_all(tmp.join("b")).unwrap();
         fs::write(tmp.join("b").join("NR0000.sl2"), b"new").unwrap();
-        more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, reason: "manual".into(), ..Default::default() });
+        let src = more["Vanilla/2026.12.01_03-26_manual/NR0000.sl2"].src.clone();   // the same save: the limit is per save
+        more.insert("b/NR0000.sl2".into(), BackupMeta { at: 2.0, reason: "manual".into(), src, ..Default::default() });
         prune(&tmp, &mut more, 0, 1);
-        assert!(!tmp.join("2026.12.01_03-26_manual").exists(), "the pruned copy's folder goes too");
+        assert!(!tmp.join("Vanilla").join("2026.12.01_03-26_manual").exists(), "the pruned copy's folder goes too");
         assert!(tmp.join("b").join("NR0000.sl2").exists());
         let _ = fs::remove_dir_all(&tmp);
     }
