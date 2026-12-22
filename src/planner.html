@@ -983,17 +983,6 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run .meta .you{color:var(--fg);white-space:nowrap} .run .meta .mate{color:var(--fg)}
 .run .meta button.mate{border:0;background:none;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
 .run .meta button.mate:hover{text-decoration-color:var(--fg)}
-/* a teammate's page: your runs together */
-.matedlg .mstats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0}
-.matedlg .mstats b{color:var(--fg);font-variant-numeric:tabular-nums}
-.matedlg .mnf{display:flex;flex-wrap:wrap;gap:8px}
-.matedlg .mnf span{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);background:var(--surface2,var(--surface));font-size:13px}
-.matedlg .mnf img{width:20px;height:20px}
-.matedlg h4{margin:16px 0 8px;font-size:12px;color:var(--muted);font-weight:500}
-.matedlg .mruns{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.matedlg .mruns > div{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
-.matedlg .mruns .w{color:var(--good)} .matedlg .mruns .l{color:var(--bad)}
-.matedlg .mruns .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .redit{color:var(--bad)} .rpl .st.redit,.ptabs .pnick.redit{color:var(--bad)} .rpl .st.redit{font-weight:600}
 .run .meta .old,.htab .old{color:var(--muted)}
 .htab tr.faintrow td{color:var(--muted)}
@@ -2590,7 +2579,8 @@ const HF={
   nf:{name:'Your Nightfarer',keys:r=>[r.pl[0].ch],label:k=>nfName(+k)},
   pre:{name:'Preset',keys:r=>{ const m=runPreset(r); return [m?m.p.id:'none']; },label:(k,r)=>{ if(k==='none') return 'No preset'; const m=r&&runPreset(r); return m?m.p.name+(m.p.gone?' (old)':''):(k.split(':').pop()||k); }},
   mate:{name:'Teammate',keys:r=>[...new Set(r.pl.slice(1).map(p=>p.name))],label:k=>k},
-  mnf:{name:"Teammate's Nightfarer",keys:r=>[...new Set(r.pl.slice(1).map(p=>p.ch).filter(Boolean))],label:k=>nfName(+k)},
+  // (with a teammate picked: that teammate's Nightfarer, not whoever else was in the run)
+  mnf:{name:"Teammate's Nightfarer",keys:r=>[...new Set(r.pl.slice(1).filter(p=>!hist.f.mate||p.name===hist.f.mate).map(p=>p.ch).filter(Boolean))],label:k=>nfName(+k)},
   w:{name:'Weapon',keys:r=>[...new Set(r.pl[0].w.filter(w=>w[0]!==110000).map(w=>wName(w[0],w[5],1)).filter(Boolean))],label:k=>k},
   s:{name:'Spell',keys:r=>[...new Set(r.pl[0].w.flatMap(w=>[w[6],w[7]]).map(spName).filter(Boolean))],label:k=>k},
 };
@@ -2696,21 +2686,9 @@ function mateRating(r){
 // a run's time as h:mm:ss, or mm:ss under an hour; the same folded or open
 const runTime=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s/60)%60, x=String(s%60).padStart(2,'0');
   return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${String(m).padStart(2,'0')}:${x}`; };
-// a teammate's page (their name in History): your runs together, how they went, who they played, the last few
-function openMate(name){
-  const rs=runs.filter(r=>r.pl.slice(1).some(p=>p.name===name)); if(!rs.length) return;
-  const wins=rs.filter(r=>r.win).length, nf={};
-  for(const r of rs){ const p=r.pl.slice(1).find(q=>q.name===name); nf[p.ch]=(nf[p.ch]||0)+1; }
-  const nfs=Object.entries(nf).sort((a,b)=>b[1]-a[1]).map(([c,k])=>`<span>${gameIcon('NF'+c,'')}${esc(nfName(+c))} <b>×${k}</b></span>`).join('');
-  const last=rs.slice(0,8).map(r=>{ const p=r.pl.slice(1).find(q=>q.name===name);
-    return `<div><span class="d">${runDate(r.t,true)}</span><span>${esc(runNl(r))} · as ${esc(nfName(p.ch))}</span><span class="${r.win?'w':'l'}">${r.win?'Victory':'Defeat'}</span></div>`; }).join('');
-  openOv(`<div class="dlg sm matedlg" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="dh"><h3>${esc(name)}</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
-    <p class="mstats"><span><b>${rs.length}</b> ${rs.length===1?'run':'runs'} together</span><span><b>${wins}</b> won (<b>${Math.round(wins*100/rs.length)}%</b>)</span><span>last ${runDate(rs[0].t,true)}</span></p>
-    <h4>Played as</h4><div class="mnf">${nfs}</div>
-    <h4>Last runs together</h4><div class="mruns">${last}</div></div>`); }
 function histRunHtml(r){
   // you first (your Nightfarer and the preset you took), then who you played with
-  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<button type="button" class="mate" data-act="mate" data-name="${esc(p.name)}" title="Your runs with ${esc(p.name)}">${esc(p.name)}</button>)`).join(' and ');   // teammates: Nightfarer (name); the name opens their page
+  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<button type="button" class="mate" data-act="mate" data-name="${esc(p.name)}" title="Show your runs with ${esc(p.name)}">${esc(p.name)}</button>)`).join(' and ');   // teammates: Nightfarer (name); the name filters History to them
   const team=`<span class="you">${esc(nfName(r.pl[0].ch))}${pm?' · '+presetChip(pm):''}</span>${others?' · with '+others:''}`;
   const edited=r.pl.slice(1).filter(p=>playerEdited(p)).map(p=>p.name), flag=edited.length?` · <span class="redit" title="Relics the game can't make: an edited save">Edited relics: ${esc(edited.join(', '))}</span>`:'';
   const res=r.win?'Victory':'Defeat on '+dayName(r.day);
@@ -2802,8 +2780,8 @@ function renderHistory(){ _pm=null; renderRuns(); renderStats(); }
 // been going, and (Deep of Night) the depth and rating it's played at
 const nowSecs=r=>r.start?Math.max(0,(Date.now()-r.start-new Date(r.start).getTimezoneOffset()*60000)/1000):0;
 function nowRunHtml(){ const r=curRun; if(!r||!r.team||!NLORD[r.nl]) return '';
-  // (a teammate you've played with before: their name opens their page, as in History)
-  const mates=(r.mates||[]).map(p=>`${esc(nfName(p.ch))} (${runs.some(x=>x.pl.slice(1).some(q=>q.name===p.name))?`<button type="button" class="mate" data-act="mate" data-name="${esc(p.name)}" title="Your runs with ${esc(p.name)}">${esc(p.name)}</button>`:`<span class="mate">${esc(p.name)}</span>`})`).join(' and ');
+  // (a teammate you've played with before: their name filters History to them, as in History)
+  const mates=(r.mates||[]).map(p=>`${esc(nfName(p.ch))} (${runs.some(x=>x.pl.slice(1).some(q=>q.name===p.name))?`<button type="button" class="mate" data-act="mate" data-name="${esc(p.name)}" title="Show your runs with ${esc(p.name)}">${esc(p.name)}</button>`:`<span class="mate">${esc(p.name)}</span>`})`).join(' and ');
   const who=r.ch||r.nf, don=r.mode===2&&r.db, team=['','Solo','Duo','Trio'][r.team];
   const day=r.phase==null?'':dcDay(r.phase)+(r.phase%2&&r.phase<4?' boss':'');
   const right2=don?`<span>${team} · <span class="dep">Depth ${r.db}</span> · <b class="rating">${int(r.rb)}</b></span>`:`<span class="dep">${team} · ${r.mode===2?'Deep of Night':'Normal'}</span>`;
@@ -5185,7 +5163,8 @@ document.addEventListener('click', async ev=>{
   if(t.dataset.hp){ build.combat.hp=t.dataset.hp; saveBuildSoon(); renderCombat(); renderResults(); return; }
   if(t.dataset.ptab){ pickerTab=t.dataset.ptab; renderPicker(($('#psearch')||{}).value||''); return; }
   const a=t.dataset.act; if(!a) return;
-  if(a==='mate'){ ev.preventDefault(); openMate(t.dataset.name); return; }   // (inside a run's summary: don't open the run too)
+  // a teammate's name: History filtered to your runs with them (their Nightfarer is then the next filter to pick)
+  if(a==='mate'){ ev.preventDefault(); hist.f.mate=t.dataset.name; delete hist.f.mnf; hist.menu=null; hist.limit=20; renderHistory(); const h=$(".hfbar"); if(h&&h.scrollIntoView) h.scrollIntoView({block:'nearest'}); return; }
   // the Builder
   if(a==='badd'){ bldOpenPicker('e',t.dataset.g,-1,false,t); return; }
   if(a==='bpick'){ bldOpenPicker('e',t.dataset.g,+t.dataset.i,false,t); return; }
