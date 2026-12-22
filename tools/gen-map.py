@@ -45,6 +45,15 @@ MINOR = {4651: 'Red Wolf of Radagon', 4655: 'Leonine Misbegotten', 4657: 'Elder 
          4677: 'Demi-Human Queen', 4551: 'Black Knife Assassin'}
 BASEMENT = {4681: 'Black Knife Assassin', 4682: 'Red Wolf of Radagon', 4686: 'Leonine Misbegotten', 4687: 'Bell Bearing Hunter',
             4688: 'Royal Revenant', 4691: 'Grafted Scion', 4695: 'Ancient Hero of Zamor'}
+# the big bases (forts, camps, ruins, great churches), by piece and its variant: who's in it, named from real runs
+BASES = {(3000, 0): 'Lordsworn Captain', (3000, 1): 'Abductor Virgins', (3030, 0): 'Guardian Golem', (3030, 1): 'Crystalians',
+         (3200, 0): 'Banished Knights', (3200, 1): 'Elder Lion', (3210, 0): 'Misbegotten', (3210, 1): 'Redmane Knights',
+         (3210, 2): 'Royal Knights', (3220, 0): 'Flame Chariots', (3220, 1): 'Frenzied Troll', (3400, 0): 'Watchdogs',
+         (3400, 1): 'Sanguine Nobles', (3400, 2): 'Heroes of Zamor', (3400, 3): 'Albinaurics', (3410, 0): 'Perfumers',
+         (3410, 1): 'Heroes of Zamor', (3410, 2): 'Battlemages', (3410, 3): 'Albinauric Archers', (3410, 4): 'Runebear',
+         (3420, 0): 'Wormface', (3430, 0): 'Beastmen', (3800, 0): 'Oracle Envoys', (3800, 1): 'Guardian Golem',
+         (3810, 0): 'Fire Monks', (3810, 1): 'Mausoleum Knight'}
+BASE_KIND = {30: 5, 32: 6, 34: 7, 38: 8}   # fort, camp, ruins, great church
 COURTYARD = {4941: 'Banished Knights', 4942: 'Trolls', 4943: 'Crucible Knights'}
 # an evergaol's prisoner, by its piece and variation: only the ones seen felled so far
 EVERGAOL = {(4650, 3): 'Grave Warden Duelist', (4660, 2): 'Crystalian', (4660, 3): 'Alabaster Lord', (4660, 5): 'Nox Warriors',
@@ -98,6 +107,9 @@ def main(path):
         elif sb in FORMIDABLE: p['s'].append([1, x, y, name(FORMIDABLE[sb])])
         elif sb in MINOR: p['s'].append([2, x, y, name(MINOR[sb])])
         # (4: the old evergaol, the event's own: drawn darker)
+        elif (sb, var) in BASES and 100 <= a < 200: p['s'].append([BASE_KIND[sb // 100], x, y, name(BASES[(sb, var)])])
+        elif sb in (4100, 4101) and 300 <= a < 400: p['s'].append([9, x, y, -1])   # a church (Sacred Flask charges); no name
+        elif sb in (4000, 4001) and 300 <= a < 400: p['s'].append([10, x, y, -1])   # a Sorcerer's Rise (light the candle); no name
         elif 600 <= a <= 607 and sb in (4650, 4660, 4670, 4680): p['s'].append([4 if sb == 4680 else 3, x, y, name(EVERGAOL.get((sb, var), ''))])
     # where each night's circle closes (PlayAreaCreateParam: the radius-40 circle it shrinks to, where the night boss is)
     zone = {}

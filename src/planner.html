@@ -981,6 +981,19 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .run .meta{font-size:14px;color:var(--muted);min-width:0}
 /* your part of the line (Nightfarer and preset) a step lighter than the rest, same weight */
 .run .meta .you{color:var(--fg);white-space:nowrap} .run .meta .mate{color:var(--fg)}
+.run .meta button.mate{border:0;background:none;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.run .meta button.mate:hover{text-decoration-color:var(--fg)}
+/* a teammate's page: your runs together */
+.matedlg .mstats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0}
+.matedlg .mstats b{color:var(--fg);font-variant-numeric:tabular-nums}
+.matedlg .mnf{display:flex;flex-wrap:wrap;gap:8px}
+.matedlg .mnf span{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);background:var(--surface2,var(--surface));font-size:13px}
+.matedlg .mnf img{width:20px;height:20px}
+.matedlg h4{margin:16px 0 8px;font-size:12px;color:var(--muted);font-weight:500}
+.matedlg .mruns{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.matedlg .mruns > div{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.matedlg .mruns .w{color:var(--good)} .matedlg .mruns .l{color:var(--bad)}
+.matedlg .mruns .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .redit{color:var(--bad)} .rpl .st.redit,.ptabs .pnick.redit{color:var(--bad)} .rpl .st.redit{font-weight:600}
 .run .meta .old,.htab .old{color:var(--muted)}
 .htab tr.faintrow td{color:var(--muted)}
@@ -2009,6 +2022,9 @@ if(RULES.get(7110000)) RULES.get(7110000).c='B'; // rolls on deep relics too, th
 function relicIssues(row){
   const [h,item,sk,ef,cu,ver]=row; const it=RITEM.get(item); const out=[];
   if(!it || it[1]==='1') return out;
+  // the Daybreak mod's save (.db2): the mod rolls relics by its own rules and adds its own effects, so the game's rules
+  // below would flag relics it made; none are checked
+  if(/\.db2$/i.test((saveInfo&&saveInfo.file)||lastFile||'')) return out;
   const deep=it[1]==='2', size=+it[2]||0, random=item>=1000000, nm=e=>{ const c=EBY[CTMAP[e]]; return c?c.n:'#'+e; };
   if(size && ef.length!==size) out.push(`${ef.length} effect${ef.length===1?'':'s'} on a ${['','Delicate','Polished','Grand'][size]} relic`);
   let prev=null; const groups=new Set();
@@ -2130,7 +2146,7 @@ const relicById = id => relics.find(r=>r.id===id) || saveMap.get(id) || guarMap.
 // a relic as the game stores it: item and effects with their curses, whatever order; the same in the relic list and in a run's record
 const relSig=(item,ef,cu)=>item+'|'+(ef||[]).filter(x=>x!==-1).sort((a,b)=>a-b).join(',')+'|'+(cu||[]).filter(x=>x!==-1&&x!==0).sort((a,b)=>a-b).join(',');
 function relicFromRow(row){ const [h,item,sk,ef,cu]=row; const v=RITEM.get(item)||'R0'; return {id:'s'+h, src:'save', gs:relSig(item,ef,cu), sk, guar:item>=2000&&item<1000000, color:v[0]==='W'?'R':v[0], deep:v[1]==='2', name:UNAME[item]||'', effects:(ef||[]).map(x=>CTMAP[x]).filter(Boolean), curses:(cu||[]).filter(x=>x!=null&&x!==-1).map(x=>CTMAP[x]).filter(Boolean), bad:relicIssues(row)}; }
-function setSaveRows(rows, info){ saveRelics=rows.map(relicFromRow).sort((a,b)=>b.sk-a.sk); saveMap=new Map(saveRelics.map(r=>[r.id,r])); saveInfo=info||null; }
+function setSaveRows(rows, info){ saveInfo=info||null; saveRelics=rows.map(relicFromRow).sort((a,b)=>b.sk-a.sk); saveMap=new Map(saveRelics.map(r=>[r.id,r])); }   // (saveInfo first: which save the relics come from decides the checks)
 const toks = t => String(t).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 // one token list per searchable line: each effect, each curse, the relic's name, and a line with its size/color/kind
 const relicLines = r => r._L || (r._L=[...(r.effects||[]).map(e=>toks(EBY[e]?EBY[e].n:e)), ...(r.curses||[]).map(e=>toks((EBY[e]?EBY[e].n:e)+' curse')), ...(r.name?[toks(r.name)]:[]),
@@ -2680,9 +2696,21 @@ function mateRating(r){
 // a run's time as h:mm:ss, or mm:ss under an hour; the same folded or open
 const runTime=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s/60)%60, x=String(s%60).padStart(2,'0');
   return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${String(m).padStart(2,'0')}:${x}`; };
+// a teammate's page (their name in History): your runs together, how they went, who they played, the last few
+function openMate(name){
+  const rs=runs.filter(r=>r.pl.slice(1).some(p=>p.name===name)); if(!rs.length) return;
+  const wins=rs.filter(r=>r.win).length, nf={};
+  for(const r of rs){ const p=r.pl.slice(1).find(q=>q.name===name); nf[p.ch]=(nf[p.ch]||0)+1; }
+  const nfs=Object.entries(nf).sort((a,b)=>b[1]-a[1]).map(([c,k])=>`<span>${gameIcon('NF'+c,'')}${esc(nfName(+c))} <b>×${k}</b></span>`).join('');
+  const last=rs.slice(0,8).map(r=>{ const p=r.pl.slice(1).find(q=>q.name===name);
+    return `<div><span class="d">${runDate(r.t,true)}</span><span>${esc(runNl(r))} · as ${esc(nfName(p.ch))}</span><span class="${r.win?'w':'l'}">${r.win?'Victory':'Defeat'}</span></div>`; }).join('');
+  openOv(`<div class="dlg sm matedlg" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="dh"><h3>${esc(name)}</h3><button class="btn sm xclose" data-act="close" aria-label="Close" title="Close"></button></div>
+    <p class="mstats"><span><b>${rs.length}</b> ${rs.length===1?'run':'runs'} together</span><span><b>${wins}</b> won (<b>${Math.round(wins*100/rs.length)}%</b>)</span><span>last ${runDate(rs[0].t,true)}</span></p>
+    <h4>Played as</h4><div class="mnf">${nfs}</div>
+    <h4>Last runs together</h4><div class="mruns">${last}</div></div>`); }
 function histRunHtml(r){
   // you first (your Nightfarer and the preset you took), then who you played with
-  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(' and ');   // teammates: Nightfarer (name), the name stands out
+  const don=r.mode===2, d=rAfter(r)-r.rb, pm=runPreset(r), others=r.pl.slice(1).map(p=>`${esc(nfName(p.ch))} (<button type="button" class="mate" data-act="mate" data-name="${esc(p.name)}" title="Your runs with ${esc(p.name)}">${esc(p.name)}</button>)`).join(' and ');   // teammates: Nightfarer (name); the name opens their page
   const team=`<span class="you">${esc(nfName(r.pl[0].ch))}${pm?' · '+presetChip(pm):''}</span>${others?' · with '+others:''}`;
   const edited=r.pl.slice(1).filter(p=>playerEdited(p)).map(p=>p.name), flag=edited.length?` · <span class="redit" title="Relics the game can't make: an edited save">Edited relics: ${esc(edited.join(', '))}</span>`:'';
   const res=r.win?'Victory':'Defeat on '+dayName(r.day);
@@ -2774,7 +2802,8 @@ function renderHistory(){ _pm=null; renderRuns(); renderStats(); }
 // been going, and (Deep of Night) the depth and rating it's played at
 const nowSecs=r=>r.start?Math.max(0,(Date.now()-r.start-new Date(r.start).getTimezoneOffset()*60000)/1000):0;
 function nowRunHtml(){ const r=curRun; if(!r||!r.team||!NLORD[r.nl]) return '';
-  const mates=(r.mates||[]).map(p=>`${esc(nfName(p.ch))} (<span class="mate">${esc(p.name)}</span>)`).join(' and ');
+  // (a teammate you've played with before: their name opens their page, as in History)
+  const mates=(r.mates||[]).map(p=>`${esc(nfName(p.ch))} (${runs.some(x=>x.pl.slice(1).some(q=>q.name===p.name))?`<button type="button" class="mate" data-act="mate" data-name="${esc(p.name)}" title="Your runs with ${esc(p.name)}">${esc(p.name)}</button>`:`<span class="mate">${esc(p.name)}</span>`})`).join(' and ');
   const who=r.ch||r.nf, don=r.mode===2&&r.db, team=['','Solo','Duo','Trio'][r.team];
   const day=r.phase==null?'':dcDay(r.phase)+(r.phase%2&&r.phase<4?' boss':'');
   const right2=don?`<span>${team} · <span class="dep">Depth ${r.db}</span> · <b class="rating">${int(r.rb)}</b></span>`:`<span class="dep">${team} · ${r.mode===2?'Deep of Night':'Normal'}</span>`;
@@ -4175,7 +4204,7 @@ function ovlGet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(OVL_KEY)||'{
   o.showTime=o.showTime!==false; o.showBar=o.showBar!==false; if(!OVL_BARS.some(b=>b[0]===+o.barH)) o.barH=12; o.barH=+o.barH;
   if(o.key!==''&&!HK_OK.test(o.key||'')) o.key='F8'; if(o.tkey!==''&&!HK_OK.test(o.tkey||'')) o.tkey='F9'; if(o.tkey&&o.tkey===o.key) o.tkey='';
   if(o.dkey!==''&&!HK_OK.test(o.dkey||'')) o.dkey='F7'; if(o.dkey&&(o.dkey===o.key||o.dkey===o.tkey)) o.dkey=''; o.nl=o.nl!==false; o.timer=o.timer!==false; o.day=o.day!==false;
-  o.map=o.map===true; if(o.mkey!==''&&!HK_OK.test(o.mkey||'')) o.mkey='F6'; o.mapCastle=o.mapCastle!==false; o.mapFor=o.mapFor!==false; o.mapMin=o.mapMin!==false; o.mapGaol=o.mapGaol===true; o.mapNight=o.mapNight!==false; o.mapIcons=o.mapIcons!==false; if(!o.mnames||typeof o.mnames!=='object'||Array.isArray(o.mnames)) o.mnames={}; for(const k of Object.keys(o.mnames)) if(typeof o.mnames[k]!=='string') delete o.mnames[k]; else o.mnames[k]=o.mnames[k].slice(0,24); o.mtr=Math.min(70,Math.max(0,Math.round((+o.mtr||0)/5)*5));
+  o.map=o.map===true; if(o.mkey!==''&&!HK_OK.test(o.mkey||'')) o.mkey='F6'; o.mapCastle=o.mapCastle!==false; o.mapFor=o.mapFor!==false; o.mapMin=o.mapMin!==false; o.mapGaol=o.mapGaol===true; o.mapBases=o.mapBases!==false; o.mapMiss=o.mapMiss===true; o.mapNight=o.mapNight!==false; o.mapIcons=o.mapIcons!==false; if(!o.mnames||typeof o.mnames!=='object'||Array.isArray(o.mnames)) o.mnames={}; for(const k of Object.keys(o.mnames)) if(typeof o.mnames[k]!=='string') delete o.mnames[k]; else o.mnames[k]=o.mnames[k].slice(0,24); o.mtr=Math.min(70,Math.max(0,Math.round((+o.mtr||0)/5)*5));
   o.cycle=Math.min(600,Math.max(1,r1(+o.cycle)||20)); o.start=Math.min(o.cycle,Math.max(0,r1(+o.start)||0));
   // one safe zone (it may wrap past the end, 15 to 2); the rest of the cycle is danger. Older settings with a list
   // of zones keep their first safe one.
@@ -4262,7 +4291,7 @@ async function ovlLock(lock){ const O=APP&&APP.overlay; if(!O) return; ovlMoving
 // seed the save keeps, there from the run's first save). With a hotkey it shows when you press it (open the game's map,
 // press it); without one it stays up. Move lets you drag it onto the game's map and stretch it from the corner
 let mapVis=false, mapMoving=false;
-const mapShow=o=>({castle:o.mapCastle,formidable:o.mapFor,minor:o.mapMin,evergaol:o.mapGaol,night:o.mapNight,icons:o.mapIcons});
+const mapShow=o=>({castle:o.mapCastle,formidable:o.mapFor,minor:o.mapMin,evergaol:o.mapGaol,bases:o.mapBases,missing:o.mapMiss,night:o.mapNight,icons:o.mapIcons});
 const mapOp=o=>(100-o.mtr)/100;   // how solid the marks are: 100% minus the transparency
 const mapSeed=()=>curRun&&curRun.seed!=null?curRun.seed:null;
 // while you move it, or in the preview with no run going on: this run's seed, else your last run's, else one to show
@@ -4282,7 +4311,7 @@ async function mapLock(lock){ const M=APP&&APP.map; if(!M) return; mapMoving=!lo
 // the Map part of the Overlay page: what it shows, its hotkey, Move, and a preview of this run's map (or your last run's)
 function mapPage(o){ const s=mapSeed(), M=window.NRMapOverlay, p=s!=null&&M?M.pattern(s):null;
   const st=s==null?'No run going on: the map shows once a run starts.':p?`This run: seed ${s}`:`This run: seed ${s}, not in the map data`;
-  return `<div class="ovsec"><div class="mapts">${ovTgl('ov-mm',o.mapMin,'Minor field bosses',!o.map)}${ovTgl('ov-mf',o.mapFor,'Formidable field bosses',!o.map)}${ovTgl('ov-mn',o.mapNight,'Night bosses',!o.map)}${ovTgl('ov-mc',o.mapCastle,'Castle',!o.map)}${ovTgl('ov-mg',o.mapGaol,'Evergaols',!o.map)}${ovTgl('ov-mi',o.mapIcons,'Icons',!o.map)}</div>
+  return `<div class="ovsec"><div class="mapts">${ovTgl('ov-mm',o.mapMin,'Minor field bosses',!o.map)}${ovTgl('ov-mf',o.mapFor,'Formidable field bosses',!o.map)}${ovTgl('ov-mn',o.mapNight,'Night bosses',!o.map)}${ovTgl('ov-mc',o.mapCastle,'Castle',!o.map)}${ovTgl('ov-mg',o.mapGaol,'Evergaols',!o.map)}${ovTgl('ov-mb',o.mapBases,'Bases',!o.map)}${ovTgl('ov-mx',o.mapMiss,'Missing map information',!o.map||!o.mapBases)}${ovTgl('ov-mi',o.mapIcons,'Icons',!o.map)}</div>
       <div class="field ovbg"><label for="ov-mtr"><span>Transparency</span><output id="ov-mtrv" for="ov-mtr">${o.mtr}%</output></label><input type="range" id="ov-mtr" min="0" max="70" step="5" value="${o.mtr}" ${o.map?'':'disabled'}></div>
       <div class="ovrow">${APP&&APP.map?hkField('mkey','Show/hide hotkey',o.mkey,o.mkey?'Open the map in the game, then press it':'No hotkey: the map overlay stays on screen'):''}
         <div class="field"><span class="flab">Place</span><span ${mapMoving?'title="Pin it on the bar at the top of the screen"':''}><button class="btn ovmv" data-act="mapmove" ${o.map&&APP&&APP.map&&!mapMoving?'':'disabled'}${mapMoving?' aria-describedby="map-movewhy"':''}>Move</button>${mapMoving?'<span class="sr" id="map-movewhy">Pin it on the bar at the top of the screen</span>':''}</span><span class="fhelp">Drag it onto the game's map, stretch from the corner</span></div></div>
@@ -5156,6 +5185,7 @@ document.addEventListener('click', async ev=>{
   if(t.dataset.hp){ build.combat.hp=t.dataset.hp; saveBuildSoon(); renderCombat(); renderResults(); return; }
   if(t.dataset.ptab){ pickerTab=t.dataset.ptab; renderPicker(($('#psearch')||{}).value||''); return; }
   const a=t.dataset.act; if(!a) return;
+  if(a==='mate'){ ev.preventDefault(); openMate(t.dataset.name); return; }   // (inside a run's summary: don't open the run too)
   // the Builder
   if(a==='badd'){ bldOpenPicker('e',t.dataset.g,-1,false,t); return; }
   if(a==='bpick'){ bldOpenPicker('e',t.dataset.g,+t.dataset.i,false,t); return; }
@@ -5398,8 +5428,8 @@ document.addEventListener('change', ev=>{
   if(t.id==='ov-early'){ const o=ovlGet(); o.early=t.checked; ovlSet(o); ovlPushRun(); const st=$('#ov-runst'); if(st) st.innerHTML=ovlRunStatus(); return; }
   if(t.id==='ov-frame'){ const o=ovlGet(); o.frame=t.checked; ovlSet(o); if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(o)); return; }
   if(t.id==='ov-dticks'){ const o=ovlGet(); o.dayTicks=t.checked; ovlSet(o); if(o.on&&APP&&APP.overlay) APP.overlay.config(ovlCfg(o)); return; }
-  if(t.id==='ov-map'||t.id==='ov-mc'||t.id==='ov-mf'||t.id==='ov-mm'||t.id==='ov-mg'||t.id==='ov-mn'||t.id==='ov-mi'){ const o=ovlGet();
-    if(t.id==='ov-map'){ o.map=t.checked; if(o.map) ovAcc='map'; } else if(t.id==='ov-mc') o.mapCastle=t.checked; else if(t.id==='ov-mf') o.mapFor=t.checked; else if(t.id==='ov-mm') o.mapMin=t.checked; else if(t.id==='ov-mn') o.mapNight=t.checked; else if(t.id==='ov-mi') o.mapIcons=t.checked; else o.mapGaol=t.checked;
+  if(t.id==='ov-map'||t.id==='ov-mc'||t.id==='ov-mf'||t.id==='ov-mm'||t.id==='ov-mg'||t.id==='ov-mn'||t.id==='ov-mi'||t.id==='ov-mb'||t.id==='ov-mx'){ const o=ovlGet();
+    if(t.id==='ov-map'){ o.map=t.checked; if(o.map) ovAcc='map'; } else if(t.id==='ov-mc') o.mapCastle=t.checked; else if(t.id==='ov-mf') o.mapFor=t.checked; else if(t.id==='ov-mm') o.mapMin=t.checked; else if(t.id==='ov-mn') o.mapNight=t.checked; else if(t.id==='ov-mi') o.mapIcons=t.checked; else if(t.id==='ov-mb') o.mapBases=t.checked; else if(t.id==='ov-mx') o.mapMiss=t.checked; else o.mapGaol=t.checked;
     ovlSet(o); if(t.id==='ov-map'){ mapApply(o).then(()=>openSettings('overlay')); return; } mapPush(); openSettings('overlay'); return; }
   if(t.id==='ov-dsync'){ const o=ovlGet(); o.daySync=t.checked; ovlSet(o); openSettings(); if(o.on&&APP&&APP.overlay){ APP.overlay.config(ovlCfg(o)); ovlDaySync(); } return; }
   if(['ov-tide','ov-tfr','ov-tzn','ov-tsq'].includes(t.id)){ const o=ovlGet(); o[{'ov-tide':'tide','ov-tfr':'tideFrame','ov-tzn':'tideZone','ov-tsq':'tideSq'}[t.id]]=t.checked; ovlSet(o); openSettings();

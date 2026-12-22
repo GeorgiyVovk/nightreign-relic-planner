@@ -33,8 +33,17 @@ const overlayCard = fs.readFileSync(path.join(root, 'tools', 'overlay-card.js'),
 if (overlayCard.includes('/*@game-icons*/')) throw new Error('the game icons were not inlined into overlay-card.js');
 // the map overlay's drawing, with every map pattern's bosses and castle (tools/data/map-patterns.json, from tools/gen-map.py)
 // inlined: shared by the map overlay window and its preview in Settings
+// and the game's own damage type and status icons, for the big bases' damage badges
 const mapOverlay = fs.readFileSync(path.join(root, 'tools', 'map-overlay.js'), 'utf8')
-  .replace('/*@map-data*/null', () => fs.readFileSync(path.join(root, 'tools', 'data', 'map-patterns.json'), 'utf8').trim());
+  .replace('/*@map-data*/null', () => fs.readFileSync(path.join(root, 'tools', 'data', 'map-patterns.json'), 'utf8').trim())
+  .replace('/*@game-icons*/{}', () => JSON.stringify(Object.fromEntries(['Physical', 'Magic', 'Fire', 'Lightning', 'Holy', 'Poison', 'Rot', 'Bleed', 'Frost', 'Sleep', 'Madness', 'Blight'].map(n => [n, gameImg[n]]))))
+  // the game map's own pictures for the places (tools/game-icons/map*.webp, 64 px tall): [data URI, width]
+  .replace('/*@map-icons*/{}', () => JSON.stringify(Object.fromEntries(['fort', 'greatchurch', 'camp', 'ruins', 'trader', 'church', 'rise', 'marsh', 'forge'].map(n => {
+    const b = fs.readFileSync(path.join(root, 'tools', 'game-icons', 'map' + n + '.webp'));
+    const w = (b.readUInt32LE(21) & 0x3fff) + 1;   // a lossless WebP's width: the low 14 bits after its VP8L signature byte
+    return [n, ['data:image/webp;base64,' + b.toString('base64'), w]]; }))));
+if (mapOverlay.includes('/*@game-icons*/')) throw new Error('the game icons were not inlined into map-overlay.js');
+if (mapOverlay.includes('/*@map-icons*/')) throw new Error('the map icons were not inlined into map-overlay.js');
 if (mapOverlay.includes('/*@map-data*/')) throw new Error('the map data was not inlined into map-overlay.js');
 const src = fs.readFileSync(path.join(root, 'src', 'planner.html'), 'utf8').replace(/__APP_VERSION__/g, pkg.version)
   .replace('/*@overlay-card*/', () => overlayCard).replace('/*@map-overlay*/', () => mapOverlay)

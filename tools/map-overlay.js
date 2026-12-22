@@ -5,7 +5,30 @@
 (function(g){
   const DATA = /*@map-data*/null;
   const COURT = ['Banished Knights', 'Trolls', 'Crucible Knights'];
-  const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff', DPURPLE = '#8848d8', BLUE = '#5aa9e6';
+  // the big bases' marks on a 24-unit grid: a tower for a fort, a tent for a camp, broken columns for ruins, a spired
+  // church for a great church
+  const BASE_ICON = {
+    fort: 'M4 22V8h2.5V5h2.5v3h2V5h2v3h2V5h2.5v3H20v14h-5.5v-5a2.5 2.5 0 0 0-5 0v5Z',
+    camp: 'M12 2.5 1.5 21.5h7.2L12 14.5l3.3 7h7.2ZM12 2.5v-1',
+    ruins: 'M2 22v-2.5h20V22ZM4 19.5V7.5h1V6h4v1.5h1v12ZM10.5 19.5v-6l1.6-1.2 1 1.4 1.4-1v6.8ZM15 19.5V4h1V2.5h4V4h1v4.2l-1.6 1.2.8 1.6-.2 8.5Z',
+    church: 'M11 1h2v2.5h2.5v2H13v2.4l6.5 4.6V22h-5v-4.5a2.5 2.5 0 0 0-5 0V22h-5V12.5l6.5-4.6V5.5H8.5v-2H11Z',
+    // a church (the small one, with the flask charge): just a bold cross, so it's never taken for a great church
+    chapel: 'M9.5 1h5v6.5H21v5h-6.5V23h-5V12.5H3v-5h6.5Z',
+    // a Sorcerer's Rise (the magic tower with the candle): a slim spired tower with a lit window
+    rise: 'M12 .5 18.5 9H16v12h3v2.5H5V21h3V9H5.5ZM10.5 12.5v4h3v-4a1.5 1.5 0 0 0-3 0Z'
+  };
+  // what the enemies in a base hit with: the game's own damage type and status icons (inlined at build time)
+  const DMG_IMG = /*@game-icons*/{};
+  // the game map's own pictures for the places, [data URI, width at 64 px tall] (inlined at build time)
+  const MAP_IMG = /*@map-icons*/{};
+  const PLACE_IMG = {fort: 'fort', camp: 'camp', ruins: 'ruins', church: 'greatchurch', chapel: 'church', rise: 'rise'};
+  // a place's picture, its foot centred on (x, y + h/2), h units tall; '' if the build has none
+  const placeImg = (k, x, y, h) => { const m = MAP_IMG[PLACE_IMG[k]]; if (!m) return ''; const w = m[1] * h / 64;
+    return `<image href="${m[0]}" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}"/>`; };
+  const BASE_DMG = {'Perfumers': 'Poison', 'Heroes of Zamor': 'Frost', 'Wormface': 'Blight', 'Beastmen': 'Lightning',
+    'Fire Monks': 'Fire', 'Redmane Knights': 'Fire', 'Flame Chariots': 'Fire', 'Sanguine Nobles': 'Bleed',
+    'Frenzied Troll': 'Madness', 'Battlemages': 'Magic', 'Oracle Envoys': 'Holy', 'Crystalians': 'Magic', 'Albinaurics': 'Magic'};
+  const RED = '#ff4d4d', ORANGE = '#ffa632', GOLD = '#ffd75a', PURPLE = '#c98cff', DPURPLE = '#8848d8', BLUE = '#5aa9e6', TEAL = '#4fd1c5', BONE = '#e9dfc4';   // BONE: the bases' marks, light so the damage icon on them stands out
   // how wide a name is drawn (27px bold, its outline included): measured where there's a page, else guessed
   let ctx = null;
   try { ctx = document.createElement('canvas').getContext('2d'); ctx.font = '700 27px system-ui,Segoe UI,sans-serif'; } catch(e) { ctx = null; }
@@ -13,13 +36,13 @@
   // the short names the overlay shows by default; a player's own (opt.names, full name: short) go over them, and an
   // empty one shows the full name. LABELS are the overlay's own words, renamed the same way
   const LABELS = ['Night I', 'Night II', 'Castle', 'Basement', 'Roof', 'Day I', 'Day II'];
-  const SHORT = {"Night I": "N1", "Night II": "N2", "Draconic Tree Sentinel": "DTS", "Tree Sentinel": "TS", "Royal Carian Knight": "Loretta", "Bell Bearing Hunter": "BBH", "Flying Dragon": "Dragon", "Ulcerated Tree Spirit": "Worm", "Ancestor Spirit": "Deer", "Black Blade Kindred": "BBK", "Erdtree Avatar": "Tree", "Magma Wyrm": "Makar", "Death Rite Bird": "Chiken", "Red Wolf of Radagon": "Red Wolf", "Leonine Misbegotten": "Leonine", "Elder Lion": "Lion", "Royal Revenant": "Revenant", "Night's Cavalry": "Nightrider", "Grafted Scion": "Grafted", "Ancient Hero of Zamor": "Zamor", "Miranda Blossom": "Miranda", "Golden Hippopotamus": "Hippo", "Demi-Human Queen": "Maggie", "Banished Knights": "Banisheds", "Crucible Knights": "Crucibles", "Black Knife Assassin": "Black Knife", "Duke's Dear Freja": "Freja", "Large Wormface": "Wormface", "Battlefield Commander": "Commander", "Valiant Gargoyle": "Gargoyle", "Tibia Mariner": "Tibia", "Great Wyrm": "Makar", "Centipede Demon": "Centipede", "Fallingstar Beast": "Fallingstar", "Godrick the Grafted": "Godrick", "Nameless King": "Nameless", "Dancer of the Boreal Valley": "Dancer", "Divine Beast and Curseblade": "Belurat duo", "Demon from Below": "Demons", "Great Red Bear": "Red Bear", "Divine Beast Dancing Lion": "Dancing Lion", "Artorias": "GOAT", "Alabaster Lord": "Alabaster", "Dragonkin Soldier": "Dragonkin", "Godskin Apostle": "Apostle", "Godskin Noble": "Noble", "Grave Warden Duelist": "Duelist", "Nox Swordstress": "Nox"};
+  const SHORT = {"Night I":"N1","Night II":"N2","Draconic Tree Sentinel":"DTS","Tree Sentinel":"TS","Royal Carian Knight":"Loretta","Bell Bearing Hunter":"BBH","Flying Dragon":"Dragon","Ulcerated Tree Spirit":"Worm","Ancestor Spirit":"Deer","Black Blade Kindred":"BBK","Erdtree Avatar":"Tree","Magma Wyrm":"Makar","Death Rite Bird":"Chiken","Red Wolf of Radagon":"Red Wolf","Leonine Misbegotten":"Leonine","Elder Lion":"Lion","Royal Revenant":"Revenant","Night's Cavalry":"Nightrider","Grafted Scion":"Grafted","Ancient Hero of Zamor":"Zamor","Miranda Blossom":"Miranda","Golden Hippopotamus":"Hippo","Demi-Human Queen":"Maggie","Banished Knights":"Banished","Crucible Knights":"Crucibles","Black Knife Assassin":"Black Knife","Duke's Dear Freja":"Freja","Large Wormface":"Wormface","Battlefield Commander":"Commander","Valiant Gargoyle":"Gargoyle","Tibia Mariner":"Tibia","Great Wyrm":"Makar","Centipede Demon":"Centipede","Fallingstar Beast":"Fallingstar","Godrick the Grafted":"Godrick","Nameless King":"Nameless","Dancer of the Boreal Valley":"Dancer","Divine Beast and Curseblade":"Belurat duo","Demon from Below":"Demons","Great Red Bear":"Red Bear","Divine Beast Dancing Lion":"Dancing Lion","Artorias":"GOAT","Alabaster Lord":"Alabaster","Dragonkin Soldier":"Dragonkin","Godskin Apostle":"Apostle","Godskin Noble":"Noble","Grave Warden Duelist":"Duelist","Nox Swordstress":"Nox","Lordsworn Captain":"Knight","Abductor Virgins":"Virgin","Guardian Golem":"Golem","Misbegotten":"Leonine","Redmane Knights":"Redmanes","Royal Knights":"Royals","Flame Chariots":"Chariots","Frenzied Troll":"Troll","Sanguine Nobles":"Sanguine","Heroes of Zamor":"Zamor","Albinaurics":"Albinauric","Albinauric Archers":"Archers","Runebear":"Bears","Oracle Envoys":"Oracle","Fire Monks":"Monk","Mausoleum Knight":"Knight"};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // what a seed holds: {castle: {court, basement, roof, x, y} | null, night: [Night I's boss, Night II's] ('' unknown), zones,
   // sites: [{k: 'formidable'|'minor'|'evergaol'|'oldgaol', x, y, name}], event: {name, day} | null}
   function pattern(seed){
     const p = DATA && DATA.p[String(seed)]; if (!p) return null; const N = DATA.names;
-    const K = ['', 'formidable', 'minor', 'evergaol', 'oldgaol'];
+    const K = ['', 'formidable', 'minor', 'evergaol', 'oldgaol', 'fort', 'camp', 'ruins', 'church', 'chapel', 'rise'];
     return {
       castle: p.c ? {court: COURT[p.c[0]] || '', basement: N[p.c[1]] || '', roof: N[p.c[2]] || '', x: p.c[3], y: p.c[4]} : null,
       night: p.n ? p.n.map(i => N[i] || '') : ['', ''],
@@ -57,8 +80,30 @@
       for (const s of p.sites){
         // the old evergaol (the event's own) goes with the evergaols, in a darker purple
         const og = s.k === 'oldgaol', k = og ? 'evergaol' : s.k, col = og ? DPURPLE : PURPLE;
-        if (!show[k]) continue;
         const {x, y} = s;
+        // a church or a Sorcerer's Rise: a small mark, no name (nothing to fight there)
+        if (s.k === 'chapel' || s.k === 'rise'){
+          if (!show.bases) continue;
+          // (a Sorcerer's Rise: magic blue, like the magic it holds)
+          // (the game's map draws these itself; only Missing map information, where it draws nothing, needs them)
+          if (!show.missing) continue;
+          if (I) out += placeImg(s.k, x, y, 40);
+          taken.push([x - 16, y - 20, x + 16, y + 20]); continue;
+        }
+        // the big bases: who's in them, in teal; the mark's shape says what it is
+        if (s.k === 'fort' || s.k === 'camp' || s.k === 'ruins' || s.k === 'church'){
+          if (!show.bases) continue;
+          // the mark: the base's own kind (tower, tent, columns, church), and at its bottom right, small, the game's icon for
+          // the damage its enemies deal (Physical when it's none of the others)
+          if (I){
+            const dm = DMG_IMG[BASE_DMG[s.name] || 'Physical'];
+            // the place's picture only under Missing map information: the game's map has its own there otherwise
+            if (show.missing) out += placeImg(s.k, x, y, 46);
+            if (dm) out += `<image href="${dm}" x="${x + 12}" y="${y + 8}" width="22" height="22"/>`;
+          }
+          taken.push([x - 30, y - 23, x + 34, y + 30]); names.push([x, y, 30, SN(s.name), TEAL]); continue;
+        }
+        if (!show[k]) continue;
         if (I) out += k === 'formidable' ? `<path d="M${x} ${y-15}L${x+15} ${y}L${x} ${y+15}L${x-15} ${y}Z" fill="${RED}" stroke="#000" stroke-width="5"/>`
           : k === 'minor' ? `<circle cx="${x}" cy="${y}" r="12" fill="${ORANGE}" stroke="#000" stroke-width="5"/>`
           : `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${col}" stroke-width="5"/>`;
