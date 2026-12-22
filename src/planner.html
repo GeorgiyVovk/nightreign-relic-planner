@@ -289,15 +289,16 @@ html{scrollbar-gutter:stable;scroll-padding-top:var(--chrome-h,120px)}
 .ovsec .msg,.ovsec .fhelp{margin:0}
 .ovnow b{color:var(--fg)} .ovnow .ev{color:var(--rar2);font-weight:600}
 .savepill{display:inline-flex;align-items:center;gap:8px;height:30px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 12px;font-size:12px;color:var(--muted)}
-.savepill .fn{color:var(--muted)}
+.savepill .fn{color:var(--muted);width:73px;text-align:left}   /* fits NR0000.db2, the widest of .sl2/.co2/.db2: the pill keeps its size */
+.savepill .rc{min-width:58px;text-align:left;font-variant-numeric:tabular-nums}   /* up to 9999 relics */
 .savepill .sep{width:1px;height:14px;background:var(--line2)}
 .savelist{display:flex;flex-direction:column;gap:8px}
 .saveitem{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;text-align:left;border:1px solid var(--line2);background:var(--surface2);border-radius:var(--r-md);padding:8px 12px}
 .saveitem .msg{grid-column:1 / -1}
 .savepill button{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}
 .savepill button:hover{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
-.savepill .nm{color:var(--fg)}
-.savepill .fl{color:var(--bad);font-weight:600}
+.savepill .nm{color:var(--fg);width:15ch;text-align:left;overflow:hidden;text-overflow:ellipsis}   /* room for the game's longest name, 15 characters, so the pill keeps its size */
+.savepill .fl{color:var(--bad)}
 .savepill .fl:hover{color:var(--bad)}
 .savepill .live{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
 
@@ -3050,7 +3051,7 @@ function renderSavePill(){
   if(!saveRelics.length){ sp.innerHTML=`<button class="nm" data-act="loadsave" title="Pull your relics from the game's save file">Load save</button>`; return; }
   const k=flaggedCount(), live=APP&&appSavePath?appSavePath.split(/[\\/]/).pop():'';
   const fn=(saveInfo&&saveInfo.file)||'';
-  sp.innerHTML=`${live?`<i class="live" title="Live: your relics update by themselves every time the game saves"></i>`:''}${fn?`<button class="fn" data-act="pillfile" title="Pick another save file">${esc(fn)}</button><span class="sep" aria-hidden="true"></span>`:''}<button class="nm" data-act="pillprof" title="Switch profile">${esc((saveInfo&&(saveInfo.name||saveInfo.file))||'Save')}</button><span>·</span><button data-act="pillall" title="Show all your relics">${saveRelics.length} relics</button>${k?`<span>·</span><button data-act="pillflag" class="fl" title="Show flagged relics">${k} flagged</button>`:''}${APP&&APP.backup&&appSavePath?'<span class="sep" aria-hidden="true"></span><button class="bkseg" id="bkchip" data-act="bknow"></button>':''}`;
+  sp.innerHTML=`${live?`<i class="live" title="Live: your relics update by themselves every time the game saves"></i>`:''}${fn?`<button class="fn" data-act="pillfile" title="Pick another save file">${esc(fn)}</button><span class="sep" aria-hidden="true"></span>`:''}<button class="nm" data-act="pillprof" title="Switch profile">${esc((saveInfo&&(saveInfo.name||saveInfo.file))||'Save')}</button><span>·</span>${k?`<button data-act="pillflag" class="rc fl" title="${k} flagged: ${k===1?'this relic looks':'these relics look'} edited or cheated. Click to show ${k===1?'it':'them'}">${saveRelics.length} relics</button>`:`<button data-act="pillall" class="rc" title="Show all your relics">${saveRelics.length} relics</button>`}${APP&&APP.backup&&appSavePath?'<span class="sep" aria-hidden="true"></span><button class="bkseg" id="bkchip" data-act="bknow"></button>':''}`;
   renderBkChip();
 }
 const flaggedCount = () => saveRelics.reduce((n,r)=>n+(r.bad&&r.bad.length?1:0),0);
