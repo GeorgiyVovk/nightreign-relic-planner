@@ -943,10 +943,18 @@ fn backup_state(path: String, app: AppHandle, state: State<AppState>) -> Result<
     Ok(BackupStateOut { latest: latest.map(|m| m.at), current })
 }
 
-/// Opens the backups folder in Explorer (the path is the app's own, the page passes nothing).
+/// Opens the backups folder in Explorer: the loaded save's own folder in it, when the page says which save (the path is the app's own).
 #[tauri::command]
-fn open_backups(app: AppHandle) -> Result<(), String> {
-    let dir = backup_dir(&app)?;
+fn open_backups(app: AppHandle, file: Option<String>) -> Result<(), String> {
+    // the loaded save's own folder (Vanilla, Seamless or Daybreak), by its file's extension only
+    let dir = match file.as_deref().map(|f| Path::new(f).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()) {
+        Some(name) if !name.is_empty() => {
+            let d = backup_dir(&app)?.join(bk_kind(&name));
+            fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+            d
+        }
+        _ => backup_dir(&app)?,
+    };
     #[cfg(windows)]
     let r = std::process::Command::new("explorer").arg(&dir).spawn();
     #[cfg(target_os = "macos")]

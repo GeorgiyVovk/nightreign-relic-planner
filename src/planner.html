@@ -1004,6 +1004,41 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .rcount{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin-bottom:8px}
 .rcount b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600}
 .rplayers{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+/* the run's timeline: a column per day, the night inside it */
+/* opened from a centred label between two rules at the foot of the run (the whole row is the toggle);
+   the chevron points down, up once open */
+.rtl{margin-top:12px}
+.rtl > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:4px 0;font-size:14px;color:var(--muted)}
+.rtl > summary::before,.rtl > summary::after{content:"";flex:1;height:1px;background:var(--line)}
+.rtl > summary::-webkit-details-marker{display:none}
+.rtl > summary:hover,.rtl[open] > summary{color:var(--fg)}
+.rtl > summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rtl .tl-lbl{display:inline-flex;align-items:center;gap:6px}
+.rtl > summary .chev{flex:none;transition:transform .15s}
+.rtl[open] > summary .chev{transform:rotate(180deg)}
+.rtl[open] > summary{margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.rtl > summary .chev{transition:none}}
+/* a found weapon's card, under its row on hover or focus */
+.rtlc ol > li.tl-w{position:relative}
+.rtlc .tl-it{cursor:default;border-radius:2px}
+.rtlc .tl-it:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rtlc .tl-pop{display:none;position:absolute;left:48px;top:100%;z-index:20;width:300px;max-width:calc(100vw - 48px);padding:8px;background:var(--surface2);border:1px solid var(--line2);box-shadow:var(--shadow)}
+.rtlc ol > li.tl-w:hover .tl-pop,.rtlc .tl-it:focus + .tl-pop{display:block}
+.rtlc .tl-pop .gitem.gw{border:1px solid var(--rc,var(--line2));padding:8px;background:var(--surface)}
+.rtlc .tl-pop ul.gfx{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.4;color:var(--fg)}
+.rtlc .tl-pop .msg{margin:8px 0 0;font-size:12px}
+.rtlc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;max-width:960px}
+@media (max-width:560px){.rtlc{grid-template-columns:minmax(0,1fr)}}
+.rtlc h5{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--fg)}
+.rtlc h5 time,.rtlc ol > li > time{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12px;font-weight:400;color:var(--muted)}
+.rtlc > section > ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.rtlc ol > li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:baseline;font-size:14px;line-height:1.5}
+.rtlc ol > li.tl-ph{color:var(--muted);margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
+.rtlc ol > li.tl-boss > span{font-weight:600}
+.rtlc .tl-wn{color:var(--rc)} .rtlc .unk{color:var(--muted);font-style:italic}
+.rtlc .tl-wi{display:inline-block;vertical-align:-2px;margin-right:6px;color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rtlc ol > li.tl-end > span{font-weight:600} .rtlc .tl-win{color:var(--good)} .rtlc .tl-lost{color:var(--bad)}
 .rpl{background:var(--surface2);border-radius:var(--r-md);padding:8px 12px;min-width:0}
 .rpl .who{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
 .rpl .who b{font-weight:600;overflow-wrap:anywhere}
@@ -1086,6 +1121,7 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .hplot .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .hplot .dw{fill:var(--accent);stroke:var(--surface);stroke-width:2}
 .hplot .dl{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+.hchart.filt .ln{opacity:.4} .hplot .off{opacity:.25}   /* filtered: the line and the runs left out step back */
 .hplot .hd{stroke-width:2.5}
 .hplot .xh{stroke:var(--line2);stroke-width:1}
 .htip{position:absolute;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:1px;padding:8px 8px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow);font-size:12px;color:var(--muted);white-space:nowrap}
@@ -2702,20 +2738,64 @@ function histRunHtml(r){
   const counts=[['enemies felled',r.c[0]],['great enemies felled',r.c[1]],['treasure found',r.c[2]],['allies rescued',r.c[4]]];
   const mr=mateRating(r), mates=mr==null?'':`<span title="The game keeps the team's average rating; this is it without yours"><b>${int(mr)}</b> ${r.pl.length>2?'teammates\' average rating':'teammate\'s rating'}</span>`;
   const players=r.pl.map((p,i)=>`<button class="rpl rplb${nfBg(p.ch)}" data-act="hplayer" data-run="${r.n}" data-p="${i}"><span class="who"><b>${esc(p.name)}</b><span class="st">${nfName(p.ch)} · Lv <span class="num">${p.lv}</span></span></span>
-      <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
+      <span class="st"><span class="num">${p.kills}</span> kills · <span class="num">${int(p.runes)}</span> runes${p.fl!=null?` · <span class="num">${p.fl}</span> ${p.fl===1?'flask':'flasks'}`:''}</span>${playerEdited(p)?`<span class="st redit">${playerEdited(p)} ${playerEdited(p)===1?'relic looks':'relics look'} edited</span>`:''}<span class="gearln">Weapons, talismans and relics<i class="caret" aria-hidden="true"></i></span></button>`).join('');
   return `<details class="run${r.win?' win':''}"><summary class="${nlBg(r.nl).trim()}">
     <span class="depc">${don?depIcon(runDep(r)):''}</span><span class="nl">${esc(nlName(r.nl))}<small>${esc(NLORD[r.nl%10]?NLORD[r.nl%10][1]:'')}${r.u?' · <span class="nlunk" title="Everdark Sovereign: the stronger version of this Nightlord">Everdark</span>':''}${r.seed!=null?` · <span title="The map's seed, the number seed finders give it">Seed ${r.seed}</span>`:''}</small></span>
     <span class="meta"><span class="res">${res}</span> · ${team}${flag}</span><span class="rt">${rt}</span></summary>
-    <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div></div></details>`;
+    <div class="rbody"><div class="rcount">${counts.map(([k,v])=>`<span><b>${int(v)}</b> ${k}</span>`).join('')}${mates}</div><div class="rplayers">${players}</div>${histTimeline(r)}</div></details>`;
+}
+/* The run day by day (History, under the players), from the run's own log (svTimeline): when each day and night began,
+   the great enemies felled, the night bosses and the Nightlord, and the weapons you picked up. Great enemies are named by
+   their enemy id (ENEMY: learned from where they were felled on known maps), else by the nearest boss or base on this
+   seed's map; night bosses by the map, the Nightlord by the run. */
+const ENEMY={"902100600":"Black Knife Assassin","902130002":"Morgott","902500300":"Crucible Knight","902500301":"Crucible Sword","903010001":"Banished Knights","903050500":"Battlefield Commander","903050600":"Battlefield Commander","903100600":"Bell Bearing Hunter","903150600":"Night's Cavalry","903150610":"Night's Cavalry","903181300":"Red Wolf of Radagon","903201600":"Elder Lion","903250600":"Draconic Tree Sentinel","903251600":"Tree Sentinel","903253500":"Royal Carian Knight","903300562":"Nox Warriors","903400300":"Grave Warden Duelist","903460500":"Leonine Misbegotten","903550541":"Sanguine Nobles","903570000":"Godskin Noble","903620000":"Oracle Envoys","903700301":"Heroes of Zamor","903701000":"Perfumers","903900000":"Fire Monks","903970313":"Beastmen","904020540":"Royal Revenant","904130700":"Demi-Human Queen","904130701":"Demi-Human Queen","904270600":"Elder Lion","904290310":"Fire Monks","904311000":"Lordsworn Captain","904353000":"Royal Knights","904354000":"Redmane Knights","904355000":"Mausoleum Knight","904460000":"Flame Chariots","904470000":"Abductor Virgins","904480312":"Miranda Blossom","904500600":"Flying Dragon","904510601":"Ancient Dragon","904580600":"Large Wormface","904600600":"Frenzied Troll","904630310":"Runebear","904640000":"Ulcerated Tree Spirit","904650600":"Dragonkin Soldier","904650601":"Dragonkin Soldier","904660310":"Guardian Golem","904660320":"Guardian Golem","904670000":"Ancestor Spirit","904680603":"Fallingstar Beast","904690000":"Grafted Scion","904750000":"Godrick the Grafted","904770000":"Valiant Gargoyle","904770001":"Black Blade Kindred","904800003":"Omen","904800600":"Mohg","904810600":"Erdtree Avatar","904910320":"Magma Wyrm","904911320":"Great Wyrm","904950600":"Tibia Mariner","904980600":"Death Rite Bird","905011000":"Golden Hippopotamus","905040600":"Divine Beast and Curseblade","905070600":"Death Knight","905210600":"Divine Beast Dancing Lion","905820600":"Great Red Bear","905860000":"Draconic Tree Sentinel","907100300":"Ancient Hero of Zamor","907100530":"Heroes of Zamor","907700000":"Gaping Dragon","907710000":"Centipede Demon","907720600":"Artorias","907800000":"Duke's Dear Freja","907820000":"Smelter Demon","907900000":"Nameless King","907920000":"Dancer of the Boreal Valley","907930605":"Demon from Below","907930615":"Demon Prince","909820000":"Beastly Brigade"};
+const TL_PH=['Day I','Night I','Day II','Night II','Nightlord'];
+const tlOpen=new Set();   // the runs whose timeline is open (History draws again often)
+document.addEventListener('toggle',ev=>{ const d=ev.target; if(!d.classList||!d.classList.contains('rtl')) return; const n=+d.dataset.run; if(d.open) tlOpen.add(n); else tlOpen.delete(n); },true);
+// a weapon picked up: a small blade before its name (the name in its rarity's colour)
+const TL_WICON='<svg class="tl-wi" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5 6 10M13.5 2.5l-.6 3.2L7.6 11M13.5 2.5l-3.2.6L5 8.4M4 9l3 3M5.5 10.5 2.5 13.5"/></svg>';
+function histTimeline(r){
+  const tl=r.tl; if(!tl||!tl.p||!tl.p.length) return '';
+  const pat=r.seed!=null&&window.NRMapOverlay&&NRMapOverlay.pattern?NRMapOverlay.pattern(r.seed):null;
+  const at=ph=>{ const x=tl.p.find(p=>p[0]===ph); return x?x[1]:null; }, tD2=at(2), tF=at(4);
+  const near=(x,y)=>{ if(!pat) return ''; let best='', bd=60; for(const s of pat.sites){ const d=Math.hypot(s.x-x,s.y-y); if(s.name&&d<bd){ bd=d; best=s.name; } }
+    return best||(pat.castle&&Math.hypot(pat.castle.x-x,pat.castle.y-y)<90?'Castle boss':''); };
+  // what the app has no name for, as in the gear window: said so, its id on hover
+  const unk=(what,id)=>`<span class="unk" title="Not in the game data the app has (${what} ${id})">Unknown ${what}</span>`;
+  // the nights and the Nightlord are rows of their own, in their day's column
+  const ev=tl.p.filter(p=>p[0]===1||p[0]===3||p[0]===4).map(p=>({t:p[1],h:TL_PH[p[0]],c:'tl-ph'}));
+  let n1=0;
+  for(const [t,id,boss,x,y] of tl.k){
+    let h;
+    if(boss&&tF!=null&&t>=tF) h=esc(runNl(r));
+    else if(boss){ const second=tD2!=null&&t>=tD2, nm=ENEMY[id]||(pat?(second?pat.night[1]:(n1++?pat.extra[0]:pat.night[0])):''); h=nm?esc(nm):unk('night boss',id); }
+    else { const nm=ENEMY[id]||near(x,y); h=nm?esc(nm):unk('enemy',id); }
+    ev.push({t,h,c:boss?'tl-boss':''}); }
+  // a found weapon you still had at the end: its card from your gear (skill, passives); otherwise only what the id says
+  const mine=(r.pl[0]&&r.pl[0].w)||[], used=new Set();
+  const kept=id=>{ let i=mine.findIndex((w,j)=>!used.has(j)&&w[0]===id); if(i<0) i=mine.findIndex((w,j)=>!used.has(j)&&Math.floor(w[0]/10000)===Math.floor(id/10000)); if(i<0) return null; used.add(i); return mine[i]; };
+  for(const [t,id] of tl.w){ const n=wName(id,0), rar=wRar(id,0), col=typeof rar==='string'||rar==null?'var(--fg)':`var(--rar${rar})`, w=kept(id);
+    const card=w?gearWeapon(w,r.pl[0].ch):`${gearWeapon([id,0,0,0,0,0,0,0],r.pl[0]&&r.pl[0].ch)}<p class="msg">Not kept to the end: no passives in the save</p>`;
+    ev.push({t,h:`<span class="tl-it" tabindex="0">${TL_WICON}<span class="vh">Found </span>${n?`<span class="tl-wn" style="--rc:${col}">${esc(n)}</span>`:unk('weapon',id)}</span><div class="tl-pop" role="tooltip">${card}</div>`,c:'tl-w'}); }
+  if(!r.win){ const by=tl.by&&ENEMY[tl.by]; ev.push({t:r.dur||((ev[ev.length-1]||{}).t||0),h:`<span class="tl-lost">Defeat</span>${by?' · '+esc(by):''}`,c:'tl-end'}); }
+  else ev.push({t:r.dur||0,h:'<span class="tl-win">Victory</span>',c:'tl-end'});
+  ev.sort((a,b)=>a.t-b.t||(a.c==='tl-end')-(b.c==='tl-end'));
+  // two columns: Day I with Night I, Day II with Night II and then the Nightlord
+  const cols=[['Day I',0,tD2==null?Infinity:tD2,''],...(tD2!=null?[['Day II',tD2,Infinity,runTime(tD2)]]:[])];
+  const li=e=>`<li class="${e.c}"><time>${runTime(e.t)}</time><span>${e.h}</span></li>`;
+  return `<details class="rtl" data-run="${r.n}"${tlOpen.has(r.n)?' open':''}><summary><span class="tl-lbl">Timeline<svg class="chev" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span></summary><div class="rtlc">${cols.map(([nm,a,b,start])=>{ const list=ev.filter(e=>e.t>=a&&e.t<b||(e.c==='tl-end'&&b===Infinity&&e.t>=a));
+    return `<section><h5>${nm}${start?`<time>${start}</time>`:''}</h5><ol>${list.map(li).join('')||'<li class="tl-ph"><span>Nothing logged</span></li>'}</ol></section>`; }).join('')}</div></details>`;
 }
 // a player's weapons (left), talismans and relics (right), for the gear window
+// one weapon as the gear window shows it: name (rarity colour), skill, spells, passives
+function gearWeapon(w,ch){
+  const n=wName(w[0],w[5]), sk=skName(w[1]);
+  const ps=w.slice(2,5).filter(Boolean).map(x=>WPASS[x]?`<li${WPASS[x][1]&4?' class="curse"':''}>${esc(wpLabel(x))}</li>`:WGRIEF[x]?`<li>${esc(WGRIEF[x][0])} +${WGRIEF[x][1]}</li>`:'').join('');
+  const rar=wRar(w[0],w[5]), hero=typeof rar==='string';
+  const sp=[w[6],w[7]].map(spName).filter(Boolean);
+  return `<div class="gitem gw"${rar==null?'':` style="--rc:${hero?'var(--fg)':`var(--rar${rar})`}" title="${hero?(+rar.slice(1)===ch?'Starting weapon':'From a Night invader'):RARN[rar]}"`}><div class="gname">${n?esc(n):`<span class="unk" title="Not in the game data the app has (item ${w[0]})">Unknown weapon</span>`}${sk?`<span class="gsub"> · ${esc(sk)}</span>`:''}</div>${sp.length?`<div class="gspell">${sp.map(esc).join(' · ')}</div>`:''}${ps?`<ul class="gfx">${ps}</ul>`:''}</div>`; }
 function histGear(p){
-  const ws=p.w.filter(w=>w[0]!==110000).map(w=>{
-    const n=wName(w[0],w[5]), sk=skName(w[1]);
-    const ps=w.slice(2,5).filter(Boolean).map(x=>WPASS[x]?`<li${WPASS[x][1]&4?' class="curse"':''}>${esc(wpLabel(x))}</li>`:WGRIEF[x]?`<li>${esc(WGRIEF[x][0])} +${WGRIEF[x][1]}</li>`:'').join('');
-    const rar=wRar(w[0],w[5]), hero=typeof rar==='string';
-    const sp=[w[6],w[7]].map(spName).filter(Boolean);
-    return `<div class="gitem gw"${rar==null?'':` style="--rc:${hero?'var(--fg)':`var(--rar${rar})`}" title="${hero?(+rar.slice(1)===p.ch?'Starting weapon':'From a Night invader'):RARN[rar]}"`}><div class="gname">${n?esc(n):`<span class="unk" title="Not in the game data the app has (item ${w[0]})">Unknown weapon</span>`}${sk?`<span class="gsub"> · ${esc(sk)}</span>`:''}</div>${sp.length?`<div class="gspell">${sp.map(esc).join(' · ')}</div>`:''}${ps?`<ul class="gfx">${ps}</ul>`:''}</div>`; }).join('');
+  const ws=p.w.filter(w=>w[0]!==110000).map(w=>gearWeapon(w,p.ch)).join('');
   const tal=(p.t||[]).map(x=>`<div class="gitem"><div class="gname">${esc(TALN[x]||'Talisman '+x)}</div></div>`).join('');
   const isDeep=x=>(RITEM.get(x[0])||'R0')[1]==='2', nf=nfName(p.ch);
   const std=(p.rel||[]).filter(x=>!isDeep(x)).map(x=>histRelic(x,nf)).join(''), dp=(p.rel||[]).filter(isDeep).map(x=>histRelic(x,nf)).join('');
@@ -2870,6 +2950,8 @@ function drawRatingChart(){
   const box=curPage()==='history'&&$('#hchart .hplot'); if(!box) return;
   // the period applies (the line is your rating over time); the other filters don't, as they'd cut the line into pieces
   const from=histFrom(), pts=runs.filter(r=>r.mode===2&&(!from||r.t>=from)).slice().reverse(), n=pts.length; if(!n){ box.textContent=''; return; }
+  // the runs the other filters leave out stay on the line, faint, so the ones listed below stand out
+  const keep=new Set(histRuns().map(r=>r.n)), filt=pts.some(r=>!keep.has(r.n)); box.parentNode.classList.toggle('filt',filt);
   const W=Math.max(260,Math.floor(box.clientWidth)), H=W<560?180:220, L=48, R=14, T=12, B=26, PW=W-L-R;
   const v=pts.map(rAfter); let lo=Math.min(...v), hi=Math.max(...v);
   const step=[100,250,500,1000,2000].find(st=>Math.max(hi-lo,100)/st<=5)||5000;
@@ -2882,7 +2964,7 @@ function drawRatingChart(){
   // the line breaks where a run doesn't start from the last one's rating (the rating was reset in between)
   g+=`<path class="ln" d="${pts.map((r,i)=>(i&&r.rb===v[i-1]?'L':'M')+f(x(i))+' '+f(y(v[i]))).join('')}"/>`;
   const dots=n===1||PW/(n-1)>=7; box.parentNode.classList.toggle('nodots',!dots);
-  if(dots) g+=pts.map((r,i)=>`<circle class="${r.win?'dw':'dl'}" cx="${f(x(i))}" cy="${f(y(v[i]))}" r="${r.win?4.5:3.5}"/>`).join('');
+  if(dots) g+=pts.map((r,i)=>`<circle class="${r.win?'dw':'dl'}${filt&&!keep.has(r.n)?' off':''}" cx="${f(x(i))}" cy="${f(y(v[i]))}" r="${r.win?4.5:3.5}"/>`).join('');
   g+=`<line class="xh" y1="${T}" y2="${H-B}" x1="0" x2="0" visibility="hidden"/><circle class="hd" r="5" cx="0" cy="0" visibility="hidden"/>`;
   box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Deep of Night rating over ${n} runs, from ${int(v[0])} to ${int(v[n-1])}. Arrow keys step through the runs.">${g}</svg><div class="htip" hidden></div>`;
   const svg=box.querySelector('svg'), xh=svg.querySelector('.xh'), hd=svg.querySelector('.hd'), tip=box.querySelector('.htip');
@@ -3923,7 +4005,7 @@ async function svRunRelics(entries){
     const s=bFind(e,[0x44,0x43,0x53,0],i), a=bFind(e,[0x44,0x43,0x41,0],i); if(s<0||a<0||s-i>128||a-i>128) continue;
     const csz=be(s+8), at=a+be(a+4); if(at+csz>e.length) continue;
     let d; try{ d=new Uint8Array(await new Response(new Blob([e.subarray(at,at+csz)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }catch(err){ continue; }
-    if(d.length>8) out.set(sv32(d,4)>>>0, {sets:svRelicSets(d), seed:svSeed(d)});
+    if(d.length>8) out.set(sv32(d,4)>>>0, {sets:svRelicSets(d), seed:svSeed(d), tl:svTimeline(d)});
     i=at+csz-1;
   }
   return out;
@@ -3931,6 +4013,27 @@ async function svRunRelics(entries){
 // The map's seed, the number seed finders give it (1095): after the run's circles (8: how many, the first 20 bytes from 11,
 // each next one 22), so 31 + 22 per circle past the first
 function svSeed(d){ const c=d[8], o=31+22*(c-1); if(c<1||c>12||o+4>d.length) return null; const v=sv32(d,o)>>>0; return v<100000?v:null; }
+// The run as it went, from the same block: after the seed, [u8, u16 n] n 12-byte map records, [u16 n] n 10-byte map points,
+// the three players' routes ([u16 n] n × 8 bytes, none when solo), then [u16 n] n 25-byte events: +0 time (ms), +4 what
+// (9100 Day I, 9101 Night I, 9102 Day II, 9103 Night II, 9104 the Nightlord; kind 1 at +8: a great enemy felled, its enemy
+// id at +9, 10111 a night boss or the Nightlord, 9500 who beat the team; kind 3 with 1220 / 1230 / 1240: a weapon you
+// picked up, its id at +9), +13 / +17 where on the 1536 map (floats). Checked against the run's counts and the map.
+// Gives {p: [[phase 0-4, s]], k: [[s, enemy, 1 night boss or Nightlord, x, y]], w: [[s, weapon]], by: enemy that won}
+function svTimeline(d){
+  try{
+    const c=d[8]; if(c<1||c>12) return null;
+    const dv=new DataView(d.buffer,d.byteOffset,d.byteLength), u16=q=>dv.getUint16(q,true), u32=q=>dv.getUint32(q,true);
+    let o=31+22*(c-1)+5; o+=2+12*u16(o); o+=2+10*u16(o); for(let i=0;i<3;i++) o+=2+8*u16(o);
+    const n=u16(o); o+=2; if(o+25*n>d.length||!n||u32(o+4)!==9100) return null;
+    const p=[], k=[], w=[]; let by=0;
+    for(let i=0;i<n;i++){ const q=o+25*i, t=Math.round(u32(q)/1000), code=u32(q+4), kind=d[q+8], val=u32(q+9);
+      if(code>=9100&&code<=9104) p.push([code-9100,t]);
+      else if(code===9500) by=kind===1?val:by;
+      else if(kind===1) k.push([t,val,code===10111?1:0,Math.round(dv.getFloat32(q+13,true)),Math.round(dv.getFloat32(q+17,true))]);
+      else if(kind===3&&code>=1220&&code<=1240) w.push([t,val]); }
+    return {p,k,w,...(by?{by}:{})};
+  }catch(e){ return null; }
+}
 function svRelicSets(d){
   const eff=v=>v>=6000000&&v<8000000, sets=[]; let prev=-1;
   for(let i=0;i+28<=d.length;i++){
@@ -4028,7 +4131,7 @@ async function parseSave(buffer){
       try{ c.eq=svEquipped(data,c.relics); }catch(e){ c.eq=null; } slots.push(c); }
   }
   let hl=[]; try{ hl=svHistory(entries); }catch(e){}
-  if(hl.length){ hl.forEach(r=>{ r.seed=null; }); try{ const rel=await svRunRelics(entries); hl.forEach(r=>{ const x=rel.get(r.n), st=x&&x.sets; if(x) r.seed=x.seed; if(st&&st.length===r.pl.length) r.pl.forEach((p,i)=>{ p.rel=st[i]; }); }); }catch(e){} }
+  if(hl.length){ hl.forEach(r=>{ r.seed=null; r.tl=null; }); try{ const rel=await svRunRelics(entries); hl.forEach(r=>{ const x=rel.get(r.n), st=x&&x.sets; if(x){ r.seed=x.seed; r.tl=x.tl||null; } if(st&&st.length===r.pl.length) r.pl.forEach((p,i)=>{ p.rel=st[i]; }); }); }catch(e){} }
   let cur=null; try{ cur=svCurrentRun(entries); }catch(e){}
   // the game keeps one run list for the whole save; each profile sees the runs it played (the run's first player is you,
   // by the name that profile had then), histAll keeps them all
@@ -4089,7 +4192,7 @@ async function importSaveSlot(slot, opt={}){
   const info={name:slot.name,file:lastFile,count:rows.length,at:Date.now()};
   if(opt.quiet){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
-    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0])||!('seed' in runs[0]));   // kept by an older version, with less in it
+    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0])||!('seed' in runs[0])||!('tl' in runs[0]));   // kept by an older version, with less in it
     // the game writes a run's record as it ends and fills in the Deep of Night rating after it on a later save:
     // a record already in History that changed since is taken again
     const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify({...byN.get(r.n),sv:undefined})!==JSON.stringify(r));
@@ -5238,7 +5341,7 @@ document.addEventListener('click', async ev=>{
       .finally(()=>{ if($('#setdlg')&&setPage==='feedback') openSettings('feedback'); }); return; }
   if(a==='dctest'){ const m=$('#dcmsg'), c=dcCfg(); if(!APP||!APP.discord||!c.hook) return; if(m) m.textContent='Sending…';
     APP.discord.post(c.hook,'Nightreign Companion can post here.').then(()=>{ if(m){ m.textContent='Sent. Check the channel.'; } }).catch(e=>{ if(m){ m.innerHTML=`<span class="bad">${esc(String(e))}</span>`; } }); return; }
-  if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open().catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
+  if(a==='bkopen'){ if(APP&&APP.backup) APP.backup.open(appSavePath||'').catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
   if(a==='bkreveal'){ ev.preventDefault(); if(APP&&APP.backup&&APP.backup.reveal) APP.backup.reveal(t.dataset.name).catch(e=>toast(`Couldn't open the folder: ${e}`,'bad')); return; }
   if(a==='bkpin'){ const old=t.dataset.name; if(APP&&APP.backup) APP.backup.pin(old,t.dataset.pin!=='1').then(n=>{ if(n&&n!==old&&bkOpen.delete(old)) bkOpen.add(n); bkRenderList(); }).catch(e=>toast(String(e),'bad')); return; }
   if(a==='updcheck'){ checkUpdates(false); return; }

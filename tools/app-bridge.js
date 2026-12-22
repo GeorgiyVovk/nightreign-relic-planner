@@ -60,7 +60,7 @@
       pin: (name, pinned) => invoke('backup_pin', { name, pinned: !!pinned }),
       prune: (max, maxManual) => invoke('backup_prune', { max, maxManual: maxManual || 0 }),
       state: (path) => invoke('backup_state', { path }),
-      open: () => invoke('open_backups'),
+      open: (file) => invoke('open_backups', { file: file || null }),   // the save's own folder in it
       reveal: (name) => invoke('backup_reveal', { name }),   // the backups folder with this one picked out
       onDone: (cb) => { listen('backup:done', (e) => cb(e.payload)); },
       read: async (name) => new Uint8Array(await invoke('backup_read', { name })),
