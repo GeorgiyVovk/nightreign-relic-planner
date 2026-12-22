@@ -1034,9 +1034,9 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .rtlc > section > ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .rtlc ol > li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:baseline;font-size:14px;line-height:1.5}
 .rtlc ol > li.tl-ph{color:var(--muted);margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
-.rtlc ol > li.tl-boss > span{font-weight:600}
+.rtlc ol > li.tl-boss b{font-weight:600}
+.rtlc .tl-v{color:var(--muted)}   /* the verb (Killed, Found) steps back, what it's about reads first */
 .rtlc .tl-wn{color:var(--rc)} .rtlc .unk{color:var(--muted);font-style:italic}
-.rtlc .tl-wi{display:inline-block;vertical-align:-2px;margin-right:6px;color:var(--muted)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .rtlc ol > li.tl-end > span{font-weight:600} .rtlc .tl-win{color:var(--good)} .rtlc .tl-lost{color:var(--bad)}
 .rpl{background:var(--surface2);border-radius:var(--r-md);padding:8px 12px;min-width:0}
@@ -2752,8 +2752,6 @@ const ENEMY={"902100600":"Black Knife Assassin","902130002":"Morgott","902500300
 const TL_PH=['Day I','Night I','Day II','Night II','Nightlord'];
 const tlOpen=new Set();   // the runs whose timeline is open (History draws again often)
 document.addEventListener('toggle',ev=>{ const d=ev.target; if(!d.classList||!d.classList.contains('rtl')) return; const n=+d.dataset.run; if(d.open) tlOpen.add(n); else tlOpen.delete(n); },true);
-// a weapon picked up: a small blade before its name (the name in its rarity's colour)
-const TL_WICON='<svg class="tl-wi" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5 6 10M13.5 2.5l-.6 3.2L7.6 11M13.5 2.5l-3.2.6L5 8.4M4 9l3 3M5.5 10.5 2.5 13.5"/></svg>';
 function histTimeline(r){
   const tl=r.tl; if(!tl||!tl.p||!tl.p.length) return '';
   const pat=r.seed!=null&&window.NRMapOverlay&&NRMapOverlay.pattern?NRMapOverlay.pattern(r.seed):null;
@@ -2767,16 +2765,17 @@ function histTimeline(r){
   let n1=0;
   for(const [t,id,boss,x,y] of tl.k){
     let h;
-    if(boss&&tF!=null&&t>=tF) h=esc(runNl(r));
-    else if(boss){ const second=tD2!=null&&t>=tD2, nm=ENEMY[id]||(pat?(second?pat.night[1]:(n1++?pat.extra[0]:pat.night[0])):''); h=nm?esc(nm):unk('night boss',id); }
+    if(boss&&tF!=null&&t>=tF) h=`<b>${esc(runNl(r))}</b>`;
+    else if(boss){ const second=tD2!=null&&t>=tD2, nm=ENEMY[id]||(pat?(second?pat.night[1]:(n1++?pat.extra[0]:pat.night[0])):''); h=nm?`<b>${esc(nm)}</b>`:unk('night boss',id); }
     else { const nm=ENEMY[id]||near(x,y); h=nm?esc(nm):unk('enemy',id); }
-    ev.push({t,h,c:boss?'tl-boss':''}); }
+    // every line says what happened: Killed …, Found …
+    ev.push({t,h:`<span class="tl-v">Killed</span> ${h}`,c:boss?'tl-boss':''}); }
   // a found weapon you still had at the end: its card from your gear (skill, passives); otherwise only what the id says
   const mine=(r.pl[0]&&r.pl[0].w)||[], used=new Set();
   const kept=id=>{ let i=mine.findIndex((w,j)=>!used.has(j)&&w[0]===id); if(i<0) i=mine.findIndex((w,j)=>!used.has(j)&&Math.floor(w[0]/10000)===Math.floor(id/10000)); if(i<0) return null; used.add(i); return mine[i]; };
   for(const [t,id] of tl.w){ const n=wName(id,0), rar=wRar(id,0), col=typeof rar==='string'||rar==null?'var(--fg)':`var(--rar${rar})`, w=kept(id);
     const card=w?gearWeapon(w,r.pl[0].ch):`${gearWeapon([id,0,0,0,0,0,0,0],r.pl[0]&&r.pl[0].ch)}<p class="msg">Not kept to the end: no passives in the save</p>`;
-    ev.push({t,h:`<span class="tl-it" tabindex="0">${TL_WICON}<span class="vh">Found </span>${n?`<span class="tl-wn" style="--rc:${col}">${esc(n)}</span>`:unk('weapon',id)}</span><div class="tl-pop" role="tooltip">${card}</div>`,c:'tl-w'}); }
+    ev.push({t,h:`<span class="tl-v">Found</span> <span class="tl-it" tabindex="0">${n?`<span class="tl-wn" style="--rc:${col}">${esc(n)}</span>`:unk('weapon',id)}</span><div class="tl-pop" role="tooltip">${card}</div>`,c:'tl-w'}); }
   if(!r.win){ const by=tl.by&&ENEMY[tl.by]; ev.push({t:r.dur||((ev[ev.length-1]||{}).t||0),h:`<span class="tl-lost">Defeat</span>${by?' · '+esc(by):''}`,c:'tl-end'}); }
   else ev.push({t:r.dur||0,h:'<span class="tl-win">Victory</span>',c:'tl-end'});
   ev.sort((a,b)=>a.t-b.t||(a.c==='tl-end')-(b.c==='tl-end'));
