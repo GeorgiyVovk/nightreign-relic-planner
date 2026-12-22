@@ -1022,8 +1022,13 @@ select:hover{background-image:linear-gradient(to top right,transparent 50%,var(-
 .rtlc ol > li.tl-w{position:relative}
 .rtlc .tl-it{cursor:default;border-radius:2px}
 .rtlc .tl-it:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.rtlc .tl-pop{display:none;position:absolute;left:48px;top:100%;z-index:20;width:300px;max-width:calc(100vw - 48px);padding:8px;background:var(--surface2);border:1px solid var(--line2);box-shadow:var(--shadow)}
-.rtlc ol > li.tl-w:hover .tl-pop,.rtlc .tl-it:focus + .tl-pop{display:block}
+.rtlc .tl-pop{position:fixed;left:0;top:0;z-index:60;width:300px;max-width:calc(100vw - 16px);padding:8px;background:var(--surface2);border:1px solid var(--line2);box-shadow:var(--shadow);pointer-events:none;
+  visibility:hidden;opacity:0;transition:opacity .12s,visibility 0s linear .12s}
+/* on hover it waits 0.4 s, so the mouse passing over while you scroll doesn't open it; from the keyboard it opens at once;
+   while the page scrolls none show (tl-scrolling, set from the wheel and scroll) */
+.rtlc ol > li.tl-w:hover .tl-pop{visibility:visible;opacity:1;transition-delay:.4s,.4s}
+.rtlc .tl-it:focus-visible + .tl-pop{visibility:visible;opacity:1;transition-delay:0s,0s}
+html.tl-scrolling .rtlc ol > li.tl-w .tl-pop{visibility:hidden;opacity:0;transition:none}
 .rtlc .tl-pop .gitem.gw{border:1px solid var(--rc,var(--line2));padding:8px;background:var(--surface)}
 .rtlc .tl-pop ul.gfx{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.4;color:var(--fg)}
 .rtlc .tl-pop .msg{margin:8px 0 0;font-size:12px}
@@ -2751,6 +2756,18 @@ function histRunHtml(r){
 const ENEMY={"902100600":"Black Knife Assassin","902130002":"Morgott","902500300":"Crucible Knight","902500301":"Crucible Sword","903010001":"Banished Knights","903050500":"Battlefield Commander","903050600":"Battlefield Commander","903100600":"Bell Bearing Hunter","903150600":"Night's Cavalry","903150610":"Night's Cavalry","903181300":"Red Wolf of Radagon","903201600":"Elder Lion","903250600":"Draconic Tree Sentinel","903251600":"Tree Sentinel","903253500":"Royal Carian Knight","903300562":"Nox Warriors","903400300":"Grave Warden Duelist","903460500":"Leonine Misbegotten","903550541":"Sanguine Nobles","903570000":"Godskin Noble","903620000":"Oracle Envoys","903700301":"Heroes of Zamor","903701000":"Perfumers","903900000":"Fire Monks","903970313":"Beastmen","904020540":"Royal Revenant","904130700":"Demi-Human Queen","904130701":"Demi-Human Queen","904270600":"Elder Lion","904290310":"Fire Monks","904311000":"Lordsworn Captain","904353000":"Royal Knights","904354000":"Redmane Knights","904355000":"Mausoleum Knight","904460000":"Flame Chariots","904470000":"Abductor Virgins","904480312":"Miranda Blossom","904500600":"Flying Dragon","904510601":"Ancient Dragon","904580600":"Large Wormface","904600600":"Frenzied Troll","904630310":"Runebear","904640000":"Ulcerated Tree Spirit","904650600":"Dragonkin Soldier","904650601":"Dragonkin Soldier","904660310":"Guardian Golem","904660320":"Guardian Golem","904670000":"Ancestor Spirit","904680603":"Fallingstar Beast","904690000":"Grafted Scion","904750000":"Godrick the Grafted","904770000":"Valiant Gargoyle","904770001":"Black Blade Kindred","904800003":"Omen","904800600":"Mohg","904810600":"Erdtree Avatar","904910320":"Magma Wyrm","904911320":"Great Wyrm","904950600":"Tibia Mariner","904980600":"Death Rite Bird","905011000":"Golden Hippopotamus","905040600":"Divine Beast and Curseblade","905070600":"Death Knight","905210600":"Divine Beast Dancing Lion","905820600":"Great Red Bear","905860000":"Draconic Tree Sentinel","907100300":"Ancient Hero of Zamor","907100530":"Heroes of Zamor","907700000":"Gaping Dragon","907710000":"Centipede Demon","907720600":"Artorias","907800000":"Duke's Dear Freja","907820000":"Smelter Demon","907900000":"Nameless King","907920000":"Dancer of the Boreal Valley","907930605":"Demon from Below","907930615":"Demon Prince","909820000":"Beastly Brigade"};
 const TL_PH=['Day I','Night I','Day II','Night II','Nightlord'];
 const tlOpen=new Set();   // the runs whose timeline is open (History draws again often)
+// a found weapon's card goes above its name (the rows you've read), never over the rows under it, which you read next as
+// you scroll down; under it only when the window has no room above
+function tlPlace(li){ const it=li&&li.querySelector('.tl-it'), pop=li&&li.querySelector('.tl-pop'); if(!it||!pop) return;
+  const a=it.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight, W=window.innerWidth, H=window.innerHeight;
+  const x=Math.max(8,Math.min(a.left,W-8-w)); let y=a.top-8-h; if(y<8) y=a.bottom+8;
+  pop.style.left=Math.round(x)+'px'; pop.style.top=Math.round(Math.min(y,H-8-h))+'px'; }
+document.addEventListener('pointerover',ev=>{ const li=ev.target.closest&&ev.target.closest('.rtlc li.tl-w'); if(li) tlPlace(li); });
+document.addEventListener('focusin',ev=>{ const li=ev.target.closest&&ev.target.closest('.rtlc li.tl-w'); if(li) tlPlace(li); });
+let tlScrollT=0;
+const tlScrolling=()=>{ document.documentElement.classList.add('tl-scrolling'); clearTimeout(tlScrollT);
+  tlScrollT=setTimeout(()=>{ document.documentElement.classList.remove('tl-scrolling'); tlPlace(document.querySelector('.rtlc li.tl-w:hover')); },300); };
+window.addEventListener('wheel',tlScrolling,{passive:true}); window.addEventListener('scroll',tlScrolling,{passive:true,capture:true});
 document.addEventListener('toggle',ev=>{ const d=ev.target; if(!d.classList||!d.classList.contains('rtl')) return; const n=+d.dataset.run; if(d.open) tlOpen.add(n); else tlOpen.delete(n); },true);
 function histTimeline(r){
   const tl=r.tl; if(!tl||!tl.p||!tl.p.length) return '';
@@ -2776,6 +2793,9 @@ function histTimeline(r){
   for(const [t,id] of tl.w){ const n=wName(id,0), rar=wRar(id,0), col=typeof rar==='string'||rar==null?'var(--fg)':`var(--rar${rar})`, w=kept(id);
     const card=w?gearWeapon(w,r.pl[0].ch):`${gearWeapon([id,0,0,0,0,0,0,0],r.pl[0]&&r.pl[0].ch)}<p class="msg">Not kept to the end: no passives in the save</p>`;
     ev.push({t,h:`<span class="tl-v">Found</span> <span class="tl-it" tabindex="0">${n?`<span class="tl-wn" style="--rc:${col}">${esc(n)}</span>`:unk('weapon',id)}</span><div class="tl-pop" role="tooltip">${card}</div>`,c:'tl-w'}); }
+  // rescues: with one teammate it's them; in a trio the teammate the routes point to (svTimeline), else no name
+  for(const [t,mine,who] of tl.r||[]){ const p=r.pl.length===2?r.pl[1]:who?r.pl[who]:null;
+    ev.push({t,h:`<span class="tl-v">${mine?'Rescued':'Rescued by'}</span> ${p?esc(p.name):'a teammate'}`,c:'tl-r'}); }
   if(!r.win){ const by=tl.by&&ENEMY[tl.by]; ev.push({t:r.dur||((ev[ev.length-1]||{}).t||0),h:`<span class="tl-lost">Defeat</span>${by?' · '+esc(by):''}`,c:'tl-end'}); }
   else ev.push({t:r.dur||0,h:'<span class="tl-win">Victory</span>',c:'tl-end'});
   ev.sort((a,b)=>a.t-b.t||(a.c==='tl-end')-(b.c==='tl-end'));
@@ -4017,20 +4037,40 @@ function svSeed(d){ const c=d[8], o=31+22*(c-1); if(c<1||c>12||o+4>d.length) ret
 // (9100 Day I, 9101 Night I, 9102 Day II, 9103 Night II, 9104 the Nightlord; kind 1 at +8: a great enemy felled, its enemy
 // id at +9, 10111 a night boss or the Nightlord, 9500 who beat the team; kind 3 with 1220 / 1230 / 1240: a weapon you
 // picked up, its id at +9), +13 / +17 where on the 1536 map (floats). Checked against the run's counts and the map.
-// Gives {p: [[phase 0-4, s]], k: [[s, enemy, 1 night boss or Nightlord, x, y]], w: [[s, weapon]], by: enemy that won}
+// kind 5 with 5005: you rescued a teammate, 5001: a teammate rescued you (+9: that teammate's place in the session, not
+// the history's order; worked out from who stood still, the one down, just before).
+// Gives {p: [[phase 0-4, s]], k: [[s, enemy, 1 night boss or Nightlord, x, y]], w: [[s, weapon]], r: [[s, 1 you rescued /
+// 0 you were rescued]], by: enemy that won}
 function svTimeline(d){
   try{
     const c=d[8]; if(c<1||c>12) return null;
     const dv=new DataView(d.buffer,d.byteOffset,d.byteLength), u16=q=>dv.getUint16(q,true), u32=q=>dv.getUint32(q,true);
-    let o=31+22*(c-1)+5; o+=2+12*u16(o); o+=2+10*u16(o); for(let i=0;i<3;i++) o+=2+8*u16(o);
+    let o=31+22*(c-1)+5; o+=2+12*u16(o); o+=2+10*u16(o);
+    // the three routes (you, then the teammates in the history's order): [ms, x, y] every few seconds
+    const route=[]; for(let i=0;i<3;i++){ const m=u16(o), pts=[]; for(let j=0;j<m;j++){ const q=o+2+8*j, v=u32(q+4); pts.push([u32(q),2*((v>>>20)&0xfff)-2567,2*((v>>>8)&0xfff)-2567]); } route.push(pts); o+=2+8*m; }
     const n=u16(o); o+=2; if(o+25*n>d.length||!n||u32(o+4)!==9100) return null;
-    const p=[], k=[], w=[]; let by=0;
+    const p=[], k=[], w=[], rs=[], raw=[]; let by=0;
     for(let i=0;i<n;i++){ const q=o+25*i, t=Math.round(u32(q)/1000), code=u32(q+4), kind=d[q+8], val=u32(q+9);
       if(code>=9100&&code<=9104) p.push([code-9100,t]);
       else if(code===9500) by=kind===1?val:by;
       else if(kind===1) k.push([t,val,code===10111?1:0,Math.round(dv.getFloat32(q+13,true)),Math.round(dv.getFloat32(q+17,true))]);
-      else if(kind===3&&code>=1220&&code<=1240) w.push([t,val]); }
-    return {p,k,w,...(by?{by}:{})};
+      else if(kind===3&&code>=1220&&code<=1240) w.push([t,val]);
+      else if(kind===5&&(code===5005||code===5001)){ rs.push([t,code===5005?1:0,0]); raw.push([u32(q),val,code===5005,dv.getFloat32(q+13,true),dv.getFloat32(q+17,true)]); } }
+    // who it was: the rescue gives the teammate's place in the session, not their name. The one you got up lay still where
+    // it happened (a teammate who got you up stood by you): a teammate clearly closer than the other there votes for that
+    // place; one place known gives the other place to the other teammate. Unknown stays 0 ("a teammate").
+    const nearAt=(pts,ms)=>{ let b=null, bd=5001; for(const pt of pts){ const d=Math.abs(pt[0]-ms); if(d<bd){ bd=d; b=pt; } } return b; };
+    const votes={};
+    for(const [ms,val,mine,x,y] of raw){ if(!x&&!y) continue;
+      const d=[1,2].map(i=>{ const pt=route[i]&&nearAt(route[i],ms); return pt?Math.hypot(pt[1]-x,pt[2]-y):Infinity; });
+      const [lim,gap]=mine?[40,15]:[60,40], i=d[0]<lim&&d[1]>d[0]+gap?1:d[1]<lim&&d[0]>d[1]+gap?2:0;
+      if(i){ const v=votes[val]||(votes[val]={1:0,2:0}); v[i]++; } }
+    const place={}; for(const [val,v] of Object.entries(votes)) if(v[1]!==v[2]) place[val]=v[1]>v[2]?1:2;
+    const vals=[...new Set(raw.map(x=>x[1]))], known=vals.filter(v=>place[v]);
+    if(known.length===2&&place[known[0]]===place[known[1]]) known.forEach(v=>{ delete place[v]; });   // both on one teammate: unsure
+    else if(known.length===1&&vals.length===2){ const other=vals.find(v=>!place[v]); place[other]=3-place[known[0]]; }
+    raw.forEach((x,i)=>{ rs[i][2]=place[x[1]]||0; });
+    return {p,k,w,r:rs,...(by?{by}:{})};
   }catch(e){ return null; }
 }
 function svRelicSets(d){
@@ -4191,7 +4231,7 @@ async function importSaveSlot(slot, opt={}){
   const info={name:slot.name,file:lastFile,count:rows.length,at:Date.now()};
   if(opt.quiet){
     const hs=slot.hist||[], fresh=hs.length&&(!runs.length||runs[0].n!==hs[0].n)?hs.filter(r=>!runs.length||r.n>runs[0].n).length:0;
-    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0])||!('seed' in runs[0])||!('tl' in runs[0]));   // kept by an older version, with less in it
+    const old=!fresh&&hs.length&&runs.length&&(runs[0].v!==HIST_V||!('bd' in runs[0])||!('seed' in runs[0])||!('tl' in runs[0])||!!(runs[0].tl&&!runs[0].tl.r));   // kept by an older version, with less in it
     // the game writes a run's record as it ends and fills in the Deep of Night rating after it on a later save:
     // a record already in History that changed since is taken again
     const byN=new Map(runs.slice(0,5).map(r=>[r.n,r])), upd=!fresh&&!old&&hs.slice(0,5).some(r=>byN.has(r.n)&&JSON.stringify({...byN.get(r.n),sv:undefined})!==JSON.stringify(r));

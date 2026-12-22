@@ -1,6 +1,6 @@
 [package]
 name = "nightreign-relic-planner"
-version = "0.114.64"
+version = "0.114.65"
 description = "Plan Elden Ring Nightreign relic loadouts from your own save"
 authors = ["GeorgiyVovk"]
 license = "MIT"
